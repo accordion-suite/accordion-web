@@ -1,0 +1,329 @@
+// Templates (decision 30, step 8): the row of templates on Docs' home, the
+// template gallery, and **Save as template**. A template is a document; one
+// of Docs' own, or one in someone's **Templates** folder. Choosing one
+// opens a new document that starts with its contents, as a draft in the
+// browser until something changes, as **Blank document** does.
+
+import { useEffect, useState } from "preact/hooks";
+
+import { NameDialog } from "../drive/dialogs.tsx";
+import { MoreIcon } from "../drive/icons.tsx";
+import { thumbnailAddress } from "../drive/item.ts";
+import { type MessageKey, t } from "../i18n.ts";
+import { Menu, type MenuPlace } from "../shell/menu.tsx";
+import { PageThumbnail } from "../shell/page-thumbnail.tsx";
+import { PageTitle } from "../shell/page.tsx";
+import { followLink, navigate } from "../shell/router.ts";
+import {
+  type BuiltInTemplate,
+  type DocumentInfo,
+  documentPath,
+  listTemplates,
+  NEW_DOCUMENT_PATH,
+  saveAsTemplate,
+  TEMPLATES_PATH,
+  type TemplateGroup,
+  type TemplateSource,
+  type TemplatesView,
+  templateDraftPath,
+  templateThumbnailAddress,
+} from "./docs-api.ts";
+import { BackIcon, DocIcon } from "./icons.tsx";
+
+/** The templates Docs' home shows beside **Blank document**. The gallery
+ * has the rest. */
+const ON_HOME = ["resume", "letter", "meeting-notes", "project-proposal", "recipe"];
+
+const GROUPS: TemplateGroup[] = ["personal", "work", "home"];
+
+/** A built-in template's name, which a new document from it takes too. */
+export function builtInName(id: string): string {
+  return t(`docs.template.${id}` as MessageKey);
+}
+
+/** A document's name without `.html`, as a template's name. */
+export function templateName(document: DocumentInfo): string {
+  return document.name.replace(/\.html$/i, "");
+}
+
+let gallery: Promise<TemplatesView> | null = null;
+
+/** The gallery, fetched once a page and again after a change. */
+function useTemplates(): { templates: TemplatesView | null; failed: boolean } {
+  const [templates, setTemplates] = useState<TemplatesView | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let current = true;
+    gallery ??= listTemplates();
+    gallery.then(
+      (found) => current && setTemplates(found),
+      () => {
+        gallery = null;
+        if (current) setFailed(true);
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+  return { templates, failed };
+}
+
+/** Forgets the gallery, after a template was added. */
+export function templatesChanged() {
+  gallery = null;
+}
+
+/** **Start a new document** on Docs' home: Blank document, a few of Docs'
+ * templates, and the way to the gallery. */
+export function StartRow() {
+  const { templates } = useTemplates();
+  const shown = (templates?.built_in ?? []).filter((template) => ON_HOME.includes(template.id));
+  return (
+    <section class="docs-start" aria-labelledby="docs-start-title">
+      <div class="docs-recent-head">
+        <h2 id="docs-start-title">{t("docs.newTitle")}</h2>
+        <a href={TEMPLATES_PATH} onClick={followLink}>
+          {t("docs.templateGallery")}
+        </a>
+      </div>
+      <ul class="docs-start-row">
+        <li>
+          <BlankCard />
+        </li>
+        {shown.map((template) => (
+          <li key={template.id}>
+            <BuiltInCard template={template} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BlankCard() {
+  return (
+    <a class="docs-template" href={NEW_DOCUMENT_PATH} onClick={followLink}>
+      <span class="docs-blank-page" aria-hidden="true">
+        <span class="docs-blank-plus" />
+      </span>
+      <span class="docs-template-name">{t("docs.new")}</span>
+    </a>
+  );
+}
+
+function BuiltInCard({ template }: { template: BuiltInTemplate }) {
+  return (
+    <TemplateCard
+      source={{ builtIn: template.id }}
+      name={builtInName(template.id)}
+      thumbnail={templateThumbnailAddress(template.id)}
+    />
+  );
+}
+
+function DocumentTemplateCard({
+  document,
+  onMenu,
+}: {
+  document: DocumentInfo;
+  onMenu?: (place: MenuPlace, byKeyboard: boolean) => void;
+}) {
+  return (
+    <TemplateCard
+      source={{ document: document.id, name: templateName(document) }}
+      name={templateName(document)}
+      owner={document.owner}
+      thumbnail={document.thumbnail === "page" && document.sha256 ? thumbnailAddress(document) : null}
+      onMenu={onMenu}
+    />
+  );
+}
+
+/** A template as a small page with its name under it. Choosing it opens a
+ * new document that starts with it. */
+function TemplateCard({
+  source,
+  name,
+  owner,
+  thumbnail,
+  onMenu,
+}: {
+  source: TemplateSource;
+  name: string;
+  owner?: string | null;
+  thumbnail: string | null;
+  onMenu?: (place: MenuPlace, byKeyboard: boolean) => void;
+}) {
+  const [failed, setFailed] = useState(false);
+  const page = thumbnail !== null && !failed;
+  return (
+    <div class="docs-template-frame">
+      <a
+        class="docs-template"
+        href={templateDraftPath(source)}
+        onClick={followLink}
+        onContextMenu={
+          onMenu &&
+          ((event) => {
+            event.preventDefault();
+            onMenu({ x: event.clientX, y: event.clientY }, false);
+          })
+        }
+      >
+        <span class={page ? "docs-template-page has-page" : "docs-template-page"} aria-hidden="true">
+          {page ? <PageThumbnail src={thumbnail} onError={() => setFailed(true)} /> : <DocIcon />}
+        </span>
+        <span class="docs-template-name">{name}</span>
+        {owner && <span class="docs-template-meta">{owner}</span>}
+      </a>
+      {onMenu && (
+        <button
+          type="button"
+          class="icon-button docs-template-more"
+          title={t("docs.more")}
+          aria-label={t("drive.moreActions", { name })}
+          aria-haspopup="menu"
+          onClick={(event) => onMenu({ under: event.currentTarget }, event.detail === 0)}
+        >
+          <MoreIcon />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The template gallery: the reader's own templates, ones shared with
+ * them, and Docs' own by group. */
+export function TemplateGallery() {
+  const { templates, failed } = useTemplates();
+  const [menu, setMenu] = useState<{ document: DocumentInfo; place: MenuPlace; byKeyboard: boolean } | null>(null);
+  return (
+    <main class="page docs-home docs-gallery">
+      <div class="docs-gallery-head">
+        <a
+          class="icon-button docs-history-back"
+          href="/docs/"
+          title={t("docs.backToHome")}
+          aria-label={t("docs.backToHome")}
+          onClick={followLink}
+        >
+          <BackIcon />
+        </a>
+        <PageTitle tab={t("docs.templateGallery")}>{t("docs.templateGallery")}</PageTitle>
+      </div>
+      {failed && (
+        <p class="error" role="alert">
+          {t("docs.templatesFailed")}
+        </p>
+      )}
+      {templates && (
+        <>
+          <section class="docs-gallery-group" aria-labelledby="docs-yours">
+            <h2 id="docs-yours">{t("docs.yourTemplates")}</h2>
+            <p class="hint docs-gallery-hint">
+              {t("docs.yourTemplatesHint")}{" "}
+              {templates.folder && (
+                <a href={`/drive/folder/${templates.folder}`} onClick={followLink}>
+                  {t("docs.showTemplatesFolder")}
+                </a>
+              )}
+            </p>
+            <ul class="docs-start-row">
+              <li>
+                <BlankCard />
+              </li>
+              {templates.yours.map((document) => (
+                <li key={document.id}>
+                  <DocumentTemplateCard
+                    document={document}
+                    onMenu={(place, byKeyboard) => setMenu({ document, place, byKeyboard })}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+          {templates.shared.length > 0 && (
+            <section class="docs-gallery-group" aria-labelledby="docs-shared-templates">
+              <h2 id="docs-shared-templates">{t("docs.sharedTemplates")}</h2>
+              <ul class="docs-start-row">
+                {templates.shared.map((document) => (
+                  <li key={document.id}>
+                    <DocumentTemplateCard
+                      document={document}
+                      onMenu={(place, byKeyboard) => setMenu({ document, place, byKeyboard })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {GROUPS.map((group) => (
+            <section key={group} class="docs-gallery-group" aria-labelledby={`docs-group-${group}`}>
+              <h2 id={`docs-group-${group}`}>{t(`docs.templateGroup.${group}` as MessageKey)}</h2>
+              <ul class="docs-start-row">
+                {templates.built_in
+                  .filter((template) => template.group === group)
+                  .map((template) => (
+                    <li key={template.id}>
+                      <BuiltInCard template={template} />
+                    </li>
+                  ))}
+              </ul>
+            </section>
+          ))}
+        </>
+      )}
+      {!templates && !failed && <p class="loading">{t("shell.loading")}</p>}
+      {menu && (
+        <Menu
+          label={t("drive.actionsFor", { name: templateName(menu.document) })}
+          entries={[
+            {
+              label: t("docs.useTemplate"),
+              onSelect: () => navigate(templateDraftPath({ document: menu.document.id, name: templateName(menu.document) })),
+            },
+            {
+              label: t("docs.editTemplate"),
+              onSelect: () => navigate(documentPath(menu.document.id)),
+            },
+          ]}
+          place={menu.place}
+          align="end"
+          byKeyboard={menu.byKeyboard}
+          onClose={() => setMenu(null)}
+        />
+      )}
+    </main>
+  );
+}
+
+/** **Save as template**: a name, then a copy in the reader's **Templates**
+ * folder. `id` can still be on its way, as a draft's file is made. */
+export function SaveTemplateDialog({
+  id,
+  name,
+  onSaved,
+  onClose,
+}: {
+  id: () => Promise<string>;
+  name: string;
+  onSaved: (template: DocumentInfo) => void;
+  onClose: () => void;
+}) {
+  return (
+    <NameDialog
+      title={t("docs.saveTemplateTitle")}
+      submit={t("docs.saveTemplate")}
+      initial={name}
+      onSubmit={async (chosen) => {
+        const made = await saveAsTemplate(await id(), chosen);
+        templatesChanged();
+        onSaved(made);
+      }}
+      onClose={onClose}
+    >
+      <p class="hint">{t("docs.saveTemplateHint")}</p>
+    </NameDialog>
+  );
+}

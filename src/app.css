@@ -5121,17 +5121,158 @@ button.checklist-add {
   margin-bottom: 32px;
 }
 
-.docs-blank {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+/* Blank document and templates, each a small page with its name under
+   it, as on Google Docs' home. */
+.docs-start-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+.docs-template-frame {
+  position: relative;
+}
+
+.docs-template {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 136px;
   color: var(--text);
-  background: none;
-  border: none;
-  font: inherit;
-  cursor: pointer;
+  text-decoration: none;
+}
+
+.docs-template-page {
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: 136px;
+  height: 176px;
+  overflow: hidden;
+  color: var(--kind-document);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.docs-template-page.has-page {
+  place-items: stretch;
+  background: var(--panel);
+}
+
+.docs-template-page > svg {
+  width: 40px;
+  height: 40px;
+}
+
+.docs-template-page .page-thumbnail {
+  padding: 12px;
+  font-size: 0.4375rem;
+}
+
+.docs-template:hover .docs-template-page,
+.docs-template:focus-visible .docs-template-page,
+.docs-template:hover .docs-blank-page,
+.docs-template:focus-visible .docs-blank-page {
+  border-color: var(--accent);
+}
+
+/* Up to two lines, so "Blank document" fits on a phone's narrower
+   cards. */
+.docs-template-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.docs-template-meta {
+  margin-top: -4px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Over the page's bottom right corner, since a button can't go inside
+   the card's link. */
+.docs-template-frame .docs-template-more {
+  position: absolute;
+  top: 140px;
+  right: 4px;
+  width: 32px;
+  height: 32px;
+  background: var(--panel);
+}
+
+.docs-gallery-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.docs-gallery-head h1 {
+  margin: 0;
+}
+
+.docs-gallery-group {
+  margin-bottom: 32px;
+}
+
+.docs-gallery-hint {
+  max-width: 640px;
+  margin: -4px 0 12px;
+}
+
+/* On phones the row scrolls sideways, so the documents stay near the
+   top. */
+@media (max-width: 640px) {
+  .docs-start .docs-start-row {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px 4px;
+    overflow-x: auto;
+  }
+
+  .docs-start .docs-start-row > li {
+    flex: none;
+  }
+
+  .docs-template,
+  .docs-template-page,
+  .docs-start .docs-blank-page {
+    width: 112px;
+  }
+
+  .docs-template-page,
+  .docs-start .docs-blank-page {
+    height: 145px;
+  }
+
+  .docs-template-frame .docs-template-more {
+    top: 109px;
+  }
+
+  .docs-gallery .docs-start-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 16px 12px;
+  }
+
+  .docs-gallery .docs-template,
+  .docs-gallery .docs-template-page,
+  .docs-gallery .docs-blank-page {
+    width: 100%;
+  }
 }
 
 .docs-blank-page {
@@ -5142,11 +5283,6 @@ button.checklist-add {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 4px;
-}
-
-.docs-blank:hover .docs-blank-page,
-.docs-blank:focus-visible .docs-blank-page {
-  border-color: var(--accent);
 }
 
 /* A plus drawn with two bars, so it needs no icon file. */
@@ -6094,6 +6230,11 @@ button.checklist-add {
 .docs-margin-fields label {
   margin-top: 8px;
   font-weight: normal;
+}
+
+/* Set as default stays at the left, away from Apply. */
+.docs-setup-buttons .docs-setup-default {
+  margin-right: auto;
 }
 
 .docs-setup-dialog label > input,

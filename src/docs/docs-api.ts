@@ -3,7 +3,7 @@
 
 import { api, ApiError, send } from "../api.ts";
 import { t } from "../i18n.ts";
-import type { PageSize } from "./page-setup.ts";
+import { defaultPageSize, newPageSetup, type PageSetup, type PageSize } from "./page-setup.ts";
 
 export interface DocumentInfo {
   id: string;
@@ -30,9 +30,14 @@ export function listDocuments(): Promise<{ top: string; documents: DocumentInfo[
 
 /** Makes a new document on `page`'s paper. `state` is the co-editing
  * state of one started in the browser, which the file keeps as its own;
- * without it, the document is empty. */
-export function createDocument(page: PageSize, state?: Uint8Array): Promise<DocumentInfo> {
-  return api("POST", "/api/docs/documents", state ? { page, state: toBase64(state) } : { page });
+ * without it, the document is empty. `name` is a template's, without
+ * `.html`; without it, the document is untitled. */
+export function createDocument(page: PageSize, state?: Uint8Array, name?: string): Promise<DocumentInfo> {
+  return api("POST", "/api/docs/documents", {
+    page,
+    ...(state ? { state: toBase64(state) } : {}),
+    ...(name ? { name } : {}),
+  });
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -124,10 +129,15 @@ export async function listVersions(id: string): Promise<DocVersion[]> {
 }
 
 /** A version to show, as a co-editing state to apply to an empty Y.Doc. */
-export async function versionState(id: string, version: string): Promise<Uint8Array> {
+export function versionState(id: string, version: string): Promise<Uint8Array> {
+  return fetchState(`/api/docs/documents/${id}/versions/${version}`);
+}
+
+/** A co-editing state the server sends as it is. */
+async function fetchState(address: string): Promise<Uint8Array> {
   let response: Response;
   try {
-    response = await fetch(`/api/docs/documents/${id}/versions/${version}`);
+    response = await fetch(address);
   } catch {
     throw new ApiError(0, t("error.offline"));
   }
@@ -154,4 +164,105 @@ export function restoreVersion(id: string, version: string): Promise<{ version: 
 /** A new document from a version, without comments. */
 export function copyVersion(id: string, version: string, name: string): Promise<DocumentInfo> {
   return api("POST", `/api/docs/documents/${id}/versions/${version}/copy`, { name });
+}
+
+/** A group in the template gallery. */
+export type TemplateGroup = "personal" | "work" | "home";
+
+/** One of Docs' own templates. The app names it by its ID. */
+export interface BuiltInTemplate {
+  id: string;
+  group: TemplateGroup;
+}
+
+/** The template gallery (accordion-docs' `api/templates.rs`). */
+export interface TemplatesView {
+  built_in: BuiltInTemplate[];
+  /** The reader's **Templates** folder in their Docs, once they have one. */
+  folder: string | null;
+  /** The documents in it. */
+  yours: DocumentInfo[];
+  /** Documents in other people's **Templates** folders shared with the
+   * reader. */
+  shared: DocumentInfo[];
+}
+
+export function listTemplates(): Promise<TemplatesView> {
+  return api("GET", "/api/docs/templates");
+}
+
+/** Where the template gallery opens. */
+export const TEMPLATES_PATH = "/docs/templates";
+
+/** What a new document starts from: one of Docs' templates by its ID, or a
+ * document used as a template. */
+export type TemplateSource = { builtIn: string } | { document: string; name: string };
+
+/** Where a new document from a template opens. Like a blank one, it has no
+ * file until something in it changes. */
+export function templateDraftPath(source: TemplateSource): string {
+  return "builtIn" in source
+    ? `${NEW_DOCUMENT_PATH}?template=${encodeURIComponent(source.builtIn)}`
+    : `${NEW_DOCUMENT_PATH}?from=${encodeURIComponent(source.document)}&name=${encodeURIComponent(source.name)}`;
+}
+
+/** A template's contents, as a co-editing state for a draft to start
+ * from. A document's are its latest, without its comments. */
+export function templateState(source: TemplateSource): Promise<Uint8Array> {
+  return fetchState(
+    "builtIn" in source
+      ? `/api/docs/templates/${encodeURIComponent(source.builtIn)}/state`
+      : `/api/docs/documents/${source.document}/template`,
+  );
+}
+
+/** Where one of Docs' templates' page thumbnail is. */
+export function templateThumbnailAddress(id: string): string {
+  return `/api/docs/templates/${encodeURIComponent(id)}/thumbnail`;
+}
+
+/** **Save as template**: a copy of the document, without comments, in the
+ * reader's **Templates** folder, made if they have none. */
+export function saveAsTemplate(id: string, name: string): Promise<DocumentInfo> {
+  return api("POST", `/api/docs/documents/${id}/template`, { name });
+}
+
+/** The reader's Docs settings. */
+export interface DocsSettings {
+  /** The page new documents start with, from **Set as default** in
+   * **Page setup**, or null for the paper of the browser's region. */
+  page: PageSetup | null;
+}
+
+let settings: DocsSettings | null = null;
+let loadingSettings: Promise<DocsSettings> | null = null;
+
+/** The reader's Docs settings, fetched once a page. */
+export function loadSettings(): Promise<DocsSettings> {
+  loadingSettings ??= api<DocsSettings>("GET", "/api/docs/settings").then(
+    (loaded) => (settings = loaded),
+    (problem: unknown) => {
+      // The next page to ask tries again.
+      loadingSettings = null;
+      throw problem;
+    },
+  );
+  return loadingSettings;
+}
+
+/** The settings, if they've arrived. */
+export function knownSettings(): DocsSettings | null {
+  return settings;
+}
+
+export async function changeSettings(next: DocsSettings): Promise<DocsSettings> {
+  settings = await api<DocsSettings>("PUT", "/api/docs/settings", next);
+  loadingSettings = Promise.resolve(settings);
+  return settings;
+}
+
+/** The page a new document starts with: the reader's default, or the
+ * paper of the browser's region with 1-inch margins. */
+export function newDocumentPage(): PageSetup {
+  return settings?.page ?? newPageSetup(defaultPageSize());
 }

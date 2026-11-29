@@ -42,7 +42,15 @@ import {
   openDocument,
   pictureAddress,
   renameDocument,
+  changeSettings,
+  knownSettings,
+  loadSettings,
+  newDocumentPage,
+  TEMPLATES_PATH,
+  type TemplateSource,
+  templateState,
 } from "./docs-api.ts";
+import { builtInName, SaveTemplateDialog, StartRow, TemplateGallery } from "./templates.tsx";
 import {
   type CellFormat,
   createEditor,
@@ -104,12 +112,10 @@ import {
   UndoIcon,
 } from "./icons.tsx";
 import {
-  defaultPageSize,
   fromPoints,
   MARGIN_PRESETS,
   type MarginPreset,
   marginPreset,
-  newPageSetup,
   PAGE,
   PAGE_SIZES,
   type PageSetup,
@@ -204,10 +210,13 @@ export function Docs({ session, onSignOut }: { session: Session; onSignOut: () =
   useEffect(() => rememberAppPage("docs", path), [path]);
   if (history) return <HistoryPage key={history} id={history} session={session} onSignOut={onSignOut} />;
   const editing = path === NEW_DOCUMENT_PATH || opened !== null;
+  const inGallery = /^\/docs\/templates\/?$/.test(path);
   return (
     <>
       {!editing && <TopBar session={session} onSignOut={onSignOut} module={t("apps.docs")} home="/docs/" />}
-      {editing ? (
+      {inGallery ? (
+        <TemplateGallery />
+      ) : editing ? (
         <DocumentPage
           key={opened === null || opened === started.current ? "new" : opened}
           id={opened}
@@ -295,6 +304,9 @@ function DocsHome() {
   }
 
   useEffect(load, []);
+  // A new document starts with the reader's default page, so it's ready
+  // before they choose one.
+  useEffect(() => void loadSettings().catch(() => undefined), []);
 
   function changed(document: DocumentInfo) {
     setDocuments((now) => now && now.map((other) => (other.id === document.id ? document : other)));
@@ -360,15 +372,7 @@ function DocsHome() {
   return (
     <main class="page docs-home">
       <PageTitle bare>{t("docs.title")}</PageTitle>
-      <section class="docs-start" aria-labelledby="docs-start-title">
-        <h2 id="docs-start-title">{t("docs.newTitle")}</h2>
-        <button type="button" class="docs-blank" onClick={() => navigate(NEW_DOCUMENT_PATH)}>
-          <span class="docs-blank-page" aria-hidden="true">
-            <span class="docs-blank-plus" />
-          </span>
-          <span>{t("docs.new")}</span>
-        </button>
-      </section>
+      <StartRow />
       {error && (
         <p class="error" role="alert">
           {error}
@@ -552,7 +556,13 @@ function DocumentPage({
   // What the page opened. A new document's address changes once it has a
   // file, but it's the same page.
   const [opening] = useState(id);
-  const [info, setInfo] = useState<DocumentInfo | null>(opening ? null : draftInfo);
+  // What a new document starts from, if it's from a template.
+  const [source] = useState(draftSource);
+  // A new document waits for the template's contents and the reader's
+  // default page, if they haven't arrived.
+  const [info, setInfo] = useState<DocumentInfo | null>(() => (opening || source || !knownSettings() ? null : draftInfo(null)));
+  /** The template's contents, for the editor to start from. */
+  const startState = useRef<Uint8Array | null>(null);
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<LiveStatus>(opening ? "connecting" : "live");
   const [visitors, setVisitors] = useState<Visitor[]>([]);
@@ -567,6 +577,7 @@ function DocumentPage({
   const [settingUp, setSettingUp] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [savingTemplate, setSavingTemplate] = useState(false);
   const [spacing, setSpacing] = useState<Layout | null>(null);
   const [restarting, setRestarting] = useState<number | null>(null);
   // The find panel, with what it looked for first and how many times Ctrl+F
@@ -637,6 +648,25 @@ function DocumentPage({
     };
   }, [opening]);
 
+  useEffect(() => {
+    if (opening || info) return;
+    let current = true;
+    // Without settings, the page follows the browser's region.
+    const settings = loadSettings().catch(() => null);
+    const state = source ? templateState(source.from) : Promise.resolve(null);
+    Promise.all([state, settings]).then(
+      ([started]) => {
+        if (!current) return;
+        startState.current = started;
+        setInfo(draftInfo(source?.name ?? null));
+      },
+      () => current && setFailed(true),
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+
   // Commenters see the document as viewers do, and comment on it.
   const readOnly = info ? !canChange(info.access) : false;
   const loaded = info !== null;
@@ -665,8 +695,19 @@ function DocumentPage({
     pageMap.observe(showPage);
     let firstChange: (() => void) | null = null;
     if (!id) {
-      // The same single empty paragraph the server's new documents have.
-      document.doc.getXmlFragment(FRAGMENT).insert(0, [new Y.XmlElement("paragraph")]);
+      const started = startState.current;
+      if (started) {
+        Y.applyUpdate(document.doc, started);
+        // Docs' own templates take the reader's paper, and keep their
+        // margins. A document used as a template keeps its whole page.
+        const setup = readPage(pageMap);
+        if (setup && source && "builtIn" in source.from) {
+          writePage(pageMap, { ...setup, size: newDocumentPage().size });
+        }
+      } else {
+        // The same single empty paragraph the server's new documents have.
+        document.doc.getXmlFragment(FRAGMENT).insert(0, [new Y.XmlElement("paragraph")]);
+      }
       start(document);
       firstChange = () => {
         if (fileId.current) {
@@ -721,7 +762,7 @@ function DocumentPage({
     // A new document, or one from before page setup, gets the paper of the
     // first editor to open it.
     const pageMap = document.doc.getMap<unknown>(PAGE);
-    if (!readOnly && !readPage(pageMap)) writePage(pageMap, newPageSetup(defaultPageSize()));
+    if (!readOnly && !readPage(pageMap)) writePage(pageMap, newDocumentPage());
     setPage(readPage(pageMap));
     view.current.focus();
   }
@@ -893,7 +934,7 @@ function DocumentPage({
     making.current ??= (async () => {
       const document = live.current;
       if (!document) throw new Error("closed");
-      const made = await createDocument(defaultPageSize(), Y.encodeStateAsUpdate(document.doc));
+      const made = await createDocument(newDocumentPage().size, Y.encodeStateAsUpdate(document.doc), source?.name);
       fileId.current = made.id;
       setInfo(made);
       document.join(liveAddress(made.id), checkAddress(made.id));
@@ -977,12 +1018,8 @@ function DocumentPage({
       const current = view.current;
       if (!current) throw new Error("closed");
       const name = info?.name.replace(/\.html?$/i, "") ?? "";
-      await printDocument(
-        current.state.doc,
-        readParts(live.current!.doc),
-        page ?? newPageSetup(defaultPageSize()),
-        name,
-        (hash) => pictureAddress(id, hash),
+      await printDocument(current.state.doc, readParts(live.current!.doc), page ?? newDocumentPage(), name, (hash) =>
+        pictureAddress(id, hash),
       );
     } catch {
       setNotice("");
@@ -1217,6 +1254,12 @@ function DocumentPage({
     setCopying(false);
   }
 
+  function savedTemplate(template: DocumentInfo) {
+    setSavingTemplate(false);
+    tell(t("docs.templateSaved", { name: template.name.replace(/\.html$/i, "") }));
+    view.current?.focus();
+  }
+
   /** Moves the document to the trash and goes back to Docs' home, which
    * offers **Undo**, as Google Docs does. Edits not yet saved aren't lost:
    * the server keeps them until the file is deleted for good, so they're
@@ -1337,7 +1380,16 @@ function DocumentPage({
     const file: MenuEntry[] = [
       {
         label: t("docs.newDocument"),
-        onSelect: () => window.open(NEW_DOCUMENT_PATH, "_blank", "noopener"),
+        submenu: [
+          {
+            label: t("docs.new"),
+            onSelect: () => window.open(NEW_DOCUMENT_PATH, "_blank", "noopener"),
+          },
+          {
+            label: t("docs.fromTemplate"),
+            onSelect: () => window.open(TEMPLATES_PATH, "_blank", "noopener"),
+          },
+        ],
       },
       {
         label: t("docs.openMenu"),
@@ -1345,6 +1397,7 @@ function DocumentPage({
         onSelect: () => setChoosing(true),
       },
       { label: t("docs.copyMenu"), onSelect: () => setCopying(true) },
+      { label: t("docs.saveTemplateMenu"), onSelect: () => setSavingTemplate(true) },
       SEPARATOR,
       { label: t("docs.shareMenu"), onSelect: () => void share() },
       {
@@ -2036,6 +2089,17 @@ function DocumentPage({
       {sharing && <ShareDialog item={sharing} onClose={() => setSharing(null)} />}
       {choosing && <OpenDialog current={fileId.current} onClose={() => setChoosing(false)} />}
       {copying && info && <CopyDialog name={info.name} onCopy={copy} onClose={() => setCopying(false)} />}
+      {savingTemplate && info && (
+        <SaveTemplateDialog
+          id={makeFile}
+          name={info.name.replace(/\.html$/i, "")}
+          onSaved={savedTemplate}
+          onClose={() => {
+            setSavingTemplate(false);
+            view.current?.focus();
+          }}
+        />
+      )}
       {spacing && (
         <SpacingDialog
           layout={spacing}
@@ -2064,10 +2128,17 @@ function DocumentPage({
       )}
       {settingUp && live.current && (
         <PageSetupDialog
-          setup={page ?? newPageSetup(defaultPageSize())}
+          setup={page ?? newDocumentPage()}
           onApply={(setup) => {
             if (live.current) writePage(live.current.doc.getMap<unknown>(PAGE), setup);
             setSettingUp(false);
+            view.current?.focus();
+          }}
+          onDefault={async (setup) => {
+            await changeSettings({ page: setup });
+            if (live.current) writePage(live.current.doc.getMap<unknown>(PAGE), setup);
+            setSettingUp(false);
+            tell(t("docs.defaultPageSet"));
             view.current?.focus();
           }}
           onClose={() => {
@@ -2080,11 +2151,26 @@ function DocumentPage({
   );
 }
 
-/** A new document, before it has a file. */
-function draftInfo(): DocumentInfo {
+/** A new document's template, from its address: `?template=` names one of
+ * Docs' own, and `?from=` a document. Its name becomes the document's. */
+function draftSource(): { from: TemplateSource; name: string } | null {
+  const query = new URLSearchParams(location.search);
+  const builtIn = query.get("template");
+  if (builtIn) return { from: { builtIn }, name: builtInName(builtIn) };
+  const document = query.get("from");
+  if (document) {
+    const name = query.get("name") ?? "";
+    return { from: { document, name }, name };
+  }
+  return null;
+}
+
+/** A new document, before it has a file, named after its template if it
+ * has one. */
+function draftInfo(name: string | null): DocumentInfo {
   return {
     id: "",
-    name: `${t("docs.untitled")}.html`,
+    name: `${name || t("docs.untitled")}.html`,
     folder: null,
     modified_at: "",
     access: "owner",
@@ -2132,10 +2218,14 @@ const PRESET_NAMES: Record<MarginPreset, MessageKey> = {
 function PageSetupDialog({
   setup,
   onApply,
+  onDefault,
   onClose,
 }: {
   setup: PageSetup;
   onApply: (setup: PageSetup) => void;
+  /** **Set as default**: keeps the page for the reader's new documents,
+   * and applies it here too. */
+  onDefault: (setup: PageSetup) => Promise<void>;
   onClose: () => void;
 }) {
   const inches = usesInches();
@@ -2143,12 +2233,41 @@ function PageSetupDialog({
   const [landscape, setLandscape] = useState(setup.landscape);
   const [typed, setTyped] = useState(setup.margins.map((points) => String(fromPoints(points, inches))));
   const [problem, setProblem] = useState("");
+  const [saving, setSaving] = useState(false);
   const typedPoints = typed.map((value) => toPoints(Number(value.replace(",", ".")), inches));
   const preset = typed.every((value) => value.trim() !== "" && Number.isFinite(Number(value.replace(",", "."))))
     ? marginPreset(typedPoints as PageSetup["margins"])
     : null;
   const unit = inches ? t("docs.unitInches") : t("docs.unitCentimeters");
   const sides = ["docs.marginTop", "docs.marginRight", "docs.marginBottom", "docs.marginLeft"] as const;
+
+  /** The page as chosen, or null after saying what's wrong with it. */
+  function checked(): PageSetup | null {
+    const margins = typedPoints as PageSetup["margins"];
+    if (typed.some((value) => value.trim() === "") || margins.some((points) => !Number.isFinite(points) || points < 0)) {
+      setProblem(t("docs.marginsInvalid"));
+      return null;
+    }
+    const wanted: PageSetup = { size, landscape, margins };
+    const [width, height] = pagePoints(wanted);
+    if (margins[1] + margins[3] > width - 72 || margins[0] + margins[2] > height - 72 || margins.some((points) => points > 288)) {
+      setProblem(t("docs.marginsTooBig", { most: fromPoints(288, inches), unit }));
+      return null;
+    }
+    return wanted;
+  }
+
+  async function setAsDefault() {
+    const wanted = checked();
+    if (!wanted) return;
+    setSaving(true);
+    try {
+      await onDefault(wanted);
+    } catch (problem) {
+      setProblem(problemText(problem));
+      setSaving(false);
+    }
+  }
 
   function choosePreset(name: string) {
     if (!(name in MARGIN_PRESETS)) return;
@@ -2161,22 +2280,8 @@ function PageSetupDialog({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          const margins = typedPoints as PageSetup["margins"];
-          if (typed.some((value) => value.trim() === "") || margins.some((points) => !Number.isFinite(points) || points < 0)) {
-            setProblem(t("docs.marginsInvalid"));
-            return;
-          }
-          const wanted: PageSetup = { size, landscape, margins };
-          const [width, height] = pagePoints(wanted);
-          if (
-            margins[1] + margins[3] > width - 72 ||
-            margins[0] + margins[2] > height - 72 ||
-            margins.some((points) => points > 288)
-          ) {
-            setProblem(t("docs.marginsTooBig", { most: fromPoints(288, inches), unit }));
-            return;
-          }
-          onApply(wanted);
+          const wanted = checked();
+          if (wanted) onApply(wanted);
         }}
       >
         <label>
@@ -2234,11 +2339,16 @@ function PageSetupDialog({
         <p class="error" role="alert">
           {problem}
         </p>
-        <div class="dialog-buttons">
+        <div class="dialog-buttons docs-setup-buttons">
+          <button type="button" class="secondary docs-setup-default" disabled={saving} onClick={() => void setAsDefault()}>
+            {t("docs.setAsDefault")}
+          </button>
           <button type="button" class="secondary" onClick={onClose}>
             {t("docs.cancel")}
           </button>
-          <button type="submit">{t("docs.pageSetupApply")}</button>
+          <button type="submit" disabled={saving}>
+            {t("docs.pageSetupApply")}
+          </button>
         </div>
       </form>
     </Dialog>
