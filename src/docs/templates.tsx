@@ -8,10 +8,8 @@ import { useEffect, useState } from "preact/hooks";
 
 import { NameDialog } from "../drive/dialogs.tsx";
 import { MoreIcon } from "../drive/icons.tsx";
-import { thumbnailAddress } from "../drive/item.ts";
 import { type MessageKey, t } from "../i18n.ts";
 import { Menu, type MenuPlace } from "../shell/menu.tsx";
-import { PageThumbnail } from "../shell/page-thumbnail.tsx";
 import { PageTitle } from "../shell/page.tsx";
 import { followLink, navigate } from "../shell/router.ts";
 import {
@@ -26,9 +24,9 @@ import {
   type TemplateSource,
   type TemplatesView,
   templateDraftPath,
-  templateThumbnailAddress,
 } from "./docs-api.ts";
 import { BackIcon, DocIcon } from "./icons.tsx";
+import { builtInPreview, documentPreview, PagePreview, type PreviewSource } from "./page-preview.tsx";
 
 /** The templates Docs' home shows beside **Blank document**. The gallery
  * has the rest. */
@@ -113,13 +111,7 @@ function BlankCard() {
 }
 
 function BuiltInCard({ template }: { template: BuiltInTemplate }) {
-  return (
-    <TemplateCard
-      source={{ builtIn: template.id }}
-      name={builtInName(template.id)}
-      thumbnail={templateThumbnailAddress(template.id)}
-    />
-  );
+  return <TemplateCard source={{ builtIn: template.id }} name={builtInName(template.id)} preview={builtInPreview(template.id)} />;
 }
 
 function DocumentTemplateCard({
@@ -134,7 +126,7 @@ function DocumentTemplateCard({
       source={{ document: document.id, name: templateName(document) }}
       name={templateName(document)}
       owner={document.owner}
-      thumbnail={document.thumbnail === "page" && document.sha256 ? thumbnailAddress(document) : null}
+      preview={documentPreview(document)}
       onMenu={onMenu}
     />
   );
@@ -146,17 +138,16 @@ function TemplateCard({
   source,
   name,
   owner,
-  thumbnail,
+  preview,
   onMenu,
 }: {
   source: TemplateSource;
   name: string;
   owner?: string | null;
-  thumbnail: string | null;
+  preview: PreviewSource;
   onMenu?: (place: MenuPlace, byKeyboard: boolean) => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const page = thumbnail !== null && !failed;
   return (
     <div class="docs-template-frame">
       <a
@@ -171,8 +162,8 @@ function TemplateCard({
           })
         }
       >
-        <span class={page ? "docs-template-page has-page" : "docs-template-page"} aria-hidden="true">
-          {page ? <PageThumbnail src={thumbnail} onError={() => setFailed(true)} /> : <DocIcon />}
+        <span class={failed ? "docs-template-page" : "docs-template-page has-page"} aria-hidden="true">
+          {failed ? <DocIcon /> : <PagePreview source={preview} onError={() => setFailed(true)} />}
         </span>
         <span class="docs-template-name">{name}</span>
         {owner && <span class="docs-template-meta">{owner}</span>}

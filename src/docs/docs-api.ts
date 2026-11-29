@@ -216,9 +216,10 @@ export function templateState(source: TemplateSource): Promise<Uint8Array> {
   );
 }
 
-/** Where one of Docs' templates' page thumbnail is. */
-export function templateThumbnailAddress(id: string): string {
-  return `/api/docs/templates/${encodeURIComponent(id)}/thumbnail`;
+/** A document's first page as a co-editing state, for its preview on
+ * Docs' cards (page-preview.tsx). */
+export function previewState(id: string): Promise<Uint8Array> {
+  return fetchState(`/api/docs/documents/${id}/preview`);
 }
 
 /** **Save as template**: a copy of the document, without comments, in the

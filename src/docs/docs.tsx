@@ -15,14 +15,13 @@ import * as Y from "yjs";
 import { api, type Session } from "../api.ts";
 import { NameDialog, ShareDialog } from "../drive/dialogs.tsx";
 import { ChevronIcon, CloseIcon, MoreIcon } from "../drive/icons.tsx";
-import { type Item, canChange, thumbnailAddress } from "../drive/item.ts";
+import { type Item, canChange } from "../drive/item.ts";
 import { formatDate, formatList, type MessageKey, t } from "../i18n.ts";
 import { LiveDocument, type LiveStatus, type Visitor } from "../shell/coedit.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { MenuBar, type MenuBarMenu } from "../shell/menu-bar.tsx";
-import { PageThumbnail } from "../shell/page-thumbnail.tsx";
 import { PageTitle, useTabTitle } from "../shell/page.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
 import { TopBar } from "../shell/top-bar.tsx";
@@ -151,6 +150,7 @@ import {
   toggleSpace,
 } from "./paragraph.ts";
 import { Outline, readShowOutline, saveShowOutline } from "./outline.tsx";
+import { documentPreview, PagePreview } from "./page-preview.tsx";
 import {
   clearDraft,
   COMMENTS_HINT,
@@ -448,9 +448,8 @@ function DocsHome() {
   );
 }
 
-/** A document on Docs' home: the top of its page, its name, who owns it if
- * someone shared it, and when it last changed. The page shows the editor's icon until the
- * server has made its thumbnail. */
+/** A document on Docs' home: the top of its page as the editor shows it,
+ * its name, who owns it if someone shared it, and when it last changed. */
 function DocumentCard({
   document,
   menuOpen,
@@ -462,7 +461,6 @@ function DocumentCard({
   onMenu: (place: MenuPlace, byKeyboard: boolean) => void;
 }) {
   const [failed, setFailed] = useState(false);
-  const thumbnail = document.thumbnail === "page" && document.sha256 && !failed;
   return (
     <div class="docs-card-frame">
       <a
@@ -474,8 +472,8 @@ function DocumentCard({
           onMenu({ x: event.clientX, y: event.clientY }, false);
         }}
       >
-        <span class={thumbnail ? "docs-card-page has-page" : "docs-card-page"} aria-hidden="true">
-          {thumbnail ? <PageThumbnail src={thumbnailAddress(document)} onError={() => setFailed(true)} /> : <DocIcon />}
+        <span class={failed ? "docs-card-page" : "docs-card-page has-page"} aria-hidden="true">
+          {failed ? <DocIcon /> : <PagePreview source={documentPreview(document)} onError={() => setFailed(true)} />}
         </span>
         <span class="docs-card-name">
           <span class="docs-card-icon">

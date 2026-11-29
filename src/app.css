@@ -5158,19 +5158,15 @@ button.checklist-add {
   border-radius: 4px;
 }
 
+/* A page is paper, white in both themes, as in the editor. */
 .docs-template-page.has-page {
   place-items: stretch;
-  background: var(--panel);
+  background: #fff;
 }
 
 .docs-template-page > svg {
   width: 40px;
   height: 40px;
-}
-
-.docs-template-page .page-thumbnail {
-  padding: 12px;
-  font-size: 0.4375rem;
 }
 
 .docs-template:hover .docs-template-page,
@@ -5374,12 +5370,40 @@ button.checklist-add {
 }
 
 .docs-card-page.has-page {
-  background: var(--panel);
+  place-items: stretch;
+  background: #fff;
 }
 
-.docs-card-page .page-thumbnail {
-  padding: 14px 16px;
-  font-size: 0.5625rem;
+/* A page's preview (page-preview.tsx): laid out at its paper's size where
+   no one sees it, then shown shrunk to its card, from the top. */
+.docs-preview-host {
+  position: fixed;
+  top: 0;
+  left: -100000px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.docs-preview-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+
+.docs-preview-frame > .docs-page {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--page-width, 816px);
+  max-width: none;
+  margin: 0;
+  transform: scale(var(--preview-scale, 0.2));
+  transform-origin: 0 0;
+}
+
+/* The sheet fills the card, which has its own border. */
+.docs-preview-frame .docs-sheet {
+  box-shadow: none;
 }
 
 .docs-card-name {
@@ -7295,7 +7319,7 @@ strong [data-weight="600"] {
     padding: 8px 0 32px;
   }
 
-  .docs-page {
+  .docs-page:not(.docs-preview) {
     min-height: 70dvh;
     padding: 24px 16px;
     border-left: none;
