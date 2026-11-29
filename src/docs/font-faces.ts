@@ -7,6 +7,9 @@ import { FACES } from "docs-fonts";
 
 const added = new WeakSet<Document>();
 
+/** The app page's own faces, with the file each comes from. */
+const files = new Map<FontFace, string>();
+
 /** Adds every Docs font to `page`, such as the app's own page or the print
  * page in its frame, once. */
 export function addFonts(page: Document = document): void {
@@ -22,5 +25,13 @@ export function addFonts(page: Document = document): void {
       display: "swap",
     });
     page.fonts.add(face);
+    if (page === document) files.set(face, url);
   }
+}
+
+/** The app page's faces of `families` that the browser has loaded, with
+ * their files, so a page's picture (page-preview.tsx) can carry the fonts
+ * it was laid out in. */
+export function loadedFaces(families: Set<string>): [FontFace, string][] {
+  return [...files].filter(([face]) => face.status === "loaded" && families.has(face.family));
 }

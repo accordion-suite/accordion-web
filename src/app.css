@@ -5375,7 +5375,8 @@ button.checklist-add {
 }
 
 /* A page's preview (page-preview.tsx): laid out at its paper's size where
-   no one sees it, then shown shrunk to its card, from the top. */
+   no one sees it, then shown shrunk to its card, from the top, as a
+   picture or, where the browser can't make one, as the page itself. */
 .docs-preview-host {
   position: fixed;
   top: 0;
@@ -5388,6 +5389,12 @@ button.checklist-add {
   position: relative;
   display: block;
   overflow: hidden;
+}
+
+.docs-preview-picture {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .docs-preview-frame > .docs-page {
