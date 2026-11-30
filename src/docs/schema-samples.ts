@@ -3,7 +3,11 @@
 // and writes them as the editor does (decision 30's "The two schemas
 // agree"). Each value is one the server keeps exactly, such as lengths in
 // whole twentieths of a point. A new node, mark, or attribute needs a
-// sample here, which schema-samples.test.ts checks.
+// sample here, which schema-samples.test.ts checks. Some samples also have
+// a page setup, headers and footers, and comment threads, which the editor
+// and the server keep beside the body.
+
+import type { PageSetup } from "./page-setup.ts";
 
 /** A picture's hash: a 2 by 2 PNG's, which the server's test has. */
 export const SAMPLE_PICTURE = "e6d66889131220f931fddfb05730d647a0992456c63ae0a8154b4ae32ff219ef";
@@ -23,6 +27,7 @@ const doc = (...content: Json[]): Json => ({ type: "doc", content });
 
 export const SAMPLES: Record<string, Json> = {
   empty: doc(paragraph(null)),
+  page: doc(plain("On a landscape A4 page, with a first page of its own.")),
   text: doc(
     paragraph(
       null,
@@ -261,4 +266,62 @@ export const SAMPLES: Record<string, Json> = {
       text("."),
     ),
   ),
+};
+
+/** A sample's page setup and its headers and footers, by the fragment
+ * each is in. */
+export interface SamplePage {
+  setup: PageSetup;
+  differentFirst: boolean;
+  parts: Partial<Record<"header" | "footer" | "first_header" | "first_footer", Json>>;
+}
+
+const pageNumbers = (attrs: Json | null): Json =>
+  paragraph(
+    attrs,
+    text("Page "),
+    text("#", mark("field", { kind: "page" })),
+    text(" of "),
+    text("#", mark("field", { kind: "pages" })),
+  );
+
+export const SAMPLE_PAGES: Record<string, SamplePage> = {
+  page: {
+    setup: { size: "a4", landscape: true, margins: [36, 54.5, 72, 90] },
+    differentFirst: true,
+    parts: {
+      header: doc(paragraph({ align: "right" }, text("Every page", mark("italic")))),
+      footer: doc(pageNumbers({ align: "center" })),
+      first_header: doc(paragraph(null, text("First page", mark("bold"))), plain("Second line")),
+      first_footer: doc(pageNumbers(null)),
+    },
+  },
+  text: {
+    setup: { size: "letter", landscape: false, margins: [72, 72, 72, 72] },
+    differentFirst: false,
+    parts: { header: doc(plain("Only a header")) },
+  },
+};
+
+/** A comment thread's text: from where `from` first starts to where `to`
+ * (or `from`) first ends after it, each inside one run of text. */
+export interface SampleComment {
+  from: string;
+  to?: string;
+}
+
+export const SAMPLE_COMMENTS: Record<string, SampleComment[]> = {
+  text: [
+    // The document's first word, a marked word, from accents to the
+    // paragraph's end after emoji, and the same word as another thread.
+    { from: "Plain" },
+    { from: "bold", to: "bold" },
+    { from: "ünïcode", to: '"quotes"' },
+    { from: "Plain", to: "bold" },
+  ],
+  paragraphs: [{ from: "Subtitle", to: "Heading 2" }, { from: "Heading 4" }],
+  lists: [{ from: "Two, starred" }, { from: "Done", to: "Inside" }],
+  tables: [{ from: "Boxed" }, { from: "Name", to: "Tall" }],
+  footnotes: [{ from: "A claim", to: " and another" }],
+  page: [{ from: "landscape A4" }],
 };
