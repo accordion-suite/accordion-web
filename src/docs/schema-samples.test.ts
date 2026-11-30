@@ -22,6 +22,7 @@ import {
 } from "y-prosemirror";
 import * as Y from "yjs";
 
+import { quoteOf } from "./comments.ts";
 import { PAGE, readPage, writePage } from "./page-setup.ts";
 import { readParts, setDifferentFirst } from "./parts.ts";
 import { SAMPLE_COMMENTS, SAMPLE_PAGES, SAMPLES, type SampleComment, type SamplePage } from "./schema-samples.ts";
@@ -83,21 +84,6 @@ function rangeOf(doc: Node, comment: SampleComment): { from: number; to: number 
   return { from, to: find(doc, last, from) + last.length };
 }
 
-/** A thread's text as the server reads it from where its ends are: lines
- * apart, without footnotes, so it shows exactly where each end is. */
-function quote(doc: Node, from: number, to: number): string {
-  let text = "";
-  let lines = 0;
-  doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type.name === "footnote") return false;
-    if (node.isTextblock && !node.type.spec.code && lines++ > 0) text += "\n";
-    if (node.isText) text += node.text!.slice(Math.max(from, pos) - pos, to - pos);
-    if (node.type.name === "hard_break") text += "\n";
-    return true;
-  });
-  return text.trim();
-}
-
 function base64(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString("base64");
 }
@@ -123,7 +109,7 @@ function editorWrites(name: string, node: Node): Written {
     const at = (pos: number) => base64(Y.encodeRelativePosition(absolutePositionToRelativePosition(pos, body, mapping)));
     written.comments = comments.map((comment) => {
       const { from, to } = rangeOf(shown, comment);
-      return { quote: quote(shown, from, to), start: at(from), end: at(to) };
+      return { quote: quoteOf(shown, from, to), start: at(from), end: at(to) };
     });
   }
   return written;
@@ -243,7 +229,7 @@ test("the server's states read back as the samples", () => {
       assert.ok(from !== null && to !== null, `${name}: ${comment.from} isn't placed`);
       const range = rangeOf(read, comment);
       assert.deepEqual({ from, to }, range, `${name}: ${comment.from}`);
-      assert.equal(quote(read, from, to), anchored.quote, `${name}: ${comment.from}`);
+      assert.equal(quoteOf(read, from, to), anchored.quote, `${name}: ${comment.from}`);
     }
   }
 });

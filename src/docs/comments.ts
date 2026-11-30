@@ -330,11 +330,29 @@ export function setActiveThread(view: EditorView, active: string | null): void {
   view.dispatch(view.state.tr.setMeta(key, { active } satisfies Change));
 }
 
+/** The text from `from` to `to`, as a thread quotes it: lines apart and
+ * without footnotes, whose text is elsewhere on the page, as the server
+ * quotes threads in Word and OpenDocument files (accordion-docs'
+ * `model::comment_quotes`). The server leaves out code, which is kept
+ * here, since a thread can be on it. */
+export function quoteOf(doc: Node, from: number, to: number): string {
+  let text = "";
+  let lines = 0;
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name === "footnote") return false;
+    if (node.isTextblock && lines++ > 0) text += "\n";
+    if (node.isText) text += node.text!.slice(Math.max(from, pos) - pos, to - pos);
+    if (node.type.name === "hard_break") text += "\n";
+    return true;
+  });
+  return text.trim();
+}
+
 /** Starts a thread on the selected text. Returns false if nothing's
  * selected, or the document hasn't arrived. */
 export function startDraft(view: EditorView): boolean {
   const { from, to, empty } = view.state.selection;
-  const quote = view.state.doc.textBetween(from, to, " ", " ").trim();
+  const quote = quoteOf(view.state.doc, from, to);
   if (empty || !quote) return false;
   const anchors = anchorsOf(view.state, { from, to });
   if (!anchors) return false;
