@@ -94,6 +94,16 @@ export function logText(event: LoggedEvent, me: string): string {
       return t(event.details?.trash_days !== undefined ? "log.storageRetentionChanged" : "log.retentionChanged");
     case "previews_changed":
       return t("log.previewsChanged");
+    case "group_created":
+      return t("log.groupCreated", values);
+    case "group_renamed":
+      return t("log.groupRenamed", { from: detail(event, "from"), to: detail(event, "to") });
+    case "group_deleted":
+      return t("log.groupDeleted", values);
+    case "group_joined":
+      return t("log.groupJoined", values);
+    case "group_left":
+      return t("log.groupLeft", values);
     case "module_changed":
       return t(event.details?.on === true ? "log.moduleOn" : "log.moduleOff", { module: moduleName(String(event.details?.module ?? "")) });
     default:

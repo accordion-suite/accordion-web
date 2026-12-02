@@ -772,6 +772,7 @@ export const en = {
   },
   "notify.linkOpened": "Someone opened your link to {name}",
   "notify.reminder": "Reminder: {name}",
+  "notify.groupJoined": "{who} added you to the group {name}",
   "notify.mentioned": "{who} mentioned you in a comment on {name}",
   "notify.replied": "{who} replied to a comment on {name}",
   "notify.importDone": "Your import from Google finished",

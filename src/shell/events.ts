@@ -138,6 +138,9 @@ export function noteName(name: string): string {
 /** What a notification says, such as "Sam Rivera added 12 items to
  * Holiday". */
 export function notificationText(notification: Notification, me: string): string {
+  if (notification.action === "group_joined") {
+    return t("notify.groupJoined", { who: who(notification.actor, me), name: detail(notification, "name") });
+  }
   if (notification.action === "import_finished") {
     const state = notification.details?.["state"];
     return t(state === "canceled" ? "notify.importCanceled" : state === "failed" ? "notify.importFailed" : "notify.importDone");
@@ -159,6 +162,8 @@ export function notificationText(notification: Notification, me: string): string
 export function notificationLink(notification: Notification): string {
   const { item, folder } = notification;
   if (notification.action === "reminder_due") return item ? `/notes/?note=${item.id}` : "/notes/reminders";
+  // What a group is given shows up in Shared with me.
+  if (notification.action === "group_joined") return "/drive/shared";
   // The import page lists it with a link to its report.
   if (notification.action === "import_finished") return "/settings/import";
   // A comment leads to its thread in the document.

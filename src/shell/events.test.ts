@@ -122,3 +122,32 @@ test("recent times read as how long ago", () => {
   assert.equal(when("2026-11-02T09:55:00.000Z", now), "5 minutes ago");
   assert.equal(when("2026-11-02T09:00:00.000Z", now), "1 hour ago");
 });
+
+test("groups read plainly in the admin log and the bell", () => {
+  const kim = { id: "kim", name: "Kim" };
+  const noItem = { item: null, details: { group: "g", name: "Kids" } };
+  assert.equal(logText(event(1, "group_created", noItem), ME), "Made the group Kids");
+  assert.equal(
+    logText(event(2, "group_renamed", { item: null, details: { group: "g", from: "Kids", to: "Children" } }), ME),
+    "Renamed the group Kids to Children",
+  );
+  assert.equal(logText(event(3, "group_joined", { ...noItem, other: kim }), ME), "Added Kim to the group Kids");
+  assert.equal(logText(event(4, "group_left", { ...noItem, other: kim }), ME), "Removed Kim from the group Kids");
+  assert.equal(logText(event(5, "group_deleted", noItem), ME), "Deleted the group Kids");
+
+  const joined = {
+    id: 6,
+    ids: [6],
+    at: "2026-11-02T10:00:00.000Z",
+    action: "group_joined",
+    actor: SAM,
+    seen: false,
+    read: false,
+    item: null,
+    count: 1,
+    folder: null,
+    details: { group: "g", name: "Kids" },
+  };
+  assert.equal(notificationText(joined, ME), "Sam Rivera added you to the group Kids");
+  assert.equal(notificationLink(joined), "/drive/shared");
+});

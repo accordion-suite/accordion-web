@@ -1,7 +1,8 @@
 // People: everyone with an account on the server. Admins add people, who
 // set their own password from a link, and reset passwords, rename, turn
 // accounts off, and delete them. The owner also sets how much space each
-// person's files can take. Each change needs a recent sign-in.
+// person's files can take. Admins also make groups (groups-card.tsx). Each
+// change needs a recent sign-in.
 
 import { useState } from "preact/hooks";
 
@@ -13,6 +14,7 @@ import { MoreIcon } from "../drive/icons.tsx";
 import { usedText } from "../drive/storage-meter.tsx";
 import { LIMIT_UNITS, limitBytes, limitParts } from "./limits.ts";
 import { SettingsPage } from "./layout.tsx";
+import { GroupsCard } from "./groups-card.tsx";
 import { FormDialog, LoadState, Secret, useLoad } from "./parts.tsx";
 import { usePasswordCheck } from "./password-check.tsx";
 
@@ -224,6 +226,17 @@ export function PeoplePage() {
           </ul>
         )}
       </section>
+      {data && (
+        <GroupsCard
+          people={data.people}
+          you={data.you}
+          change={<T,>(method: string, path: string, body?: unknown) => checked(() => api<T>(method, path, body))}
+          onDone={(message) => {
+            setError("");
+            setDone(message);
+          }}
+        />
+      )}
 
       {menu && data && (
         <Menu

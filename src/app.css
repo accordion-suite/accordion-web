@@ -3616,6 +3616,12 @@ dialog label + .hint {
   border-radius: 999px;
 }
 
+/* A group's icon, kept apart from people's colored initials. */
+.avatar.small.group-avatar {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+}
+
 fieldset.choices {
   margin: 12px 0 0;
   padding: 0;
