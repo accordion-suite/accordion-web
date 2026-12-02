@@ -37,7 +37,6 @@ interface MadeSetup {
   expires_at: string;
   welcome: boolean;
   text: string;
-  qr_code: string;
   installer: string;
   /** Whether it works away from home, which needs remote access. */
   away: boolean;
@@ -427,14 +426,6 @@ function SetupDialog({ name, setup, onClose }: { name: string; setup: MadeSetup;
       <h3>{t("people.setupInstaller")}</h3>
       <Secret text={setup.installer} label={t("people.copyLink")} long />
       <h3>{t("people.setupText")}</h3>
-      {/* The server draws the SVG itself, with no scripts, as for app
-          codes. */}
-      <div
-        class="qr-code"
-        role="img"
-        aria-label={t("people.setupQrLabel", { name })}
-        dangerouslySetInnerHTML={{ __html: setup.qr_code.replace(/^<\?xml[^>]*>\s*/, "") }}
-      />
       <Secret text={setup.text} label={t("people.copySetup")} long />
       <p class="hint">{t("people.setupExpires", { until: formatMoment(setup.expires_at), name })}</p>
       <div class="dialog-buttons">

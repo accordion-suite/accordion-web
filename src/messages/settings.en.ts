@@ -185,7 +185,6 @@ export const settingsEn = {
   "people.setupInstaller": "1. Accordion's app for Windows",
   "people.setupText": "2. The setup to paste in the app",
   "people.copySetup": "Copy setup",
-  "people.setupQrLabel": "QR code of the setup for {name}'s computer",
   "people.setupExpires":
     "It works once, until {until}, and only for {name}. It doesn't let anyone into their account: they still sign in with their own password.",
   "people.setupHomeOnly":
