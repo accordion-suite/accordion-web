@@ -11,7 +11,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
-import { formatLength, formatMoment, formatNumber, formatSize, type MessageKey, t } from "../i18n.ts";
+import { formatLength, formatList, formatMoment, formatNumber, formatSize, type MessageKey, t } from "../i18n.ts";
 import { followLink } from "../shell/router.ts";
 import { ActivityTab } from "./activity.tsx";
 import { ShareDialog } from "./dialogs.tsx";
@@ -20,7 +20,7 @@ import { folderPath } from "./item-actions.tsx";
 import { CardPreview } from "./item-list.tsx";
 import { type Item, canEdit, levelKey } from "./item.ts";
 import { folderName } from "./places.ts";
-import { type Access, announceChange, pathTo, whoHasAccess } from "./store.ts";
+import { type Access, announceChange, type GroupAccess, groupsWith, pathTo, whoHasAccess } from "./store.ts";
 
 const TYPES: Record<string, MessageKey> = {
   folder: "details.folder",
@@ -220,6 +220,7 @@ function Description({ item }: { item: Item }) {
 function About({ item }: { item: Item }) {
   const [path, setPath] = useState<Item[] | null>(null);
   const [people, setPeople] = useState<Access[] | null>(null);
+  const [groups, setGroups] = useState<GroupAccess[]>([]);
   const [error, setError] = useState("");
   const [sharing, setSharing] = useState(false);
   const [facts, setFacts] = useState<Facts | null>(null);
@@ -235,7 +236,8 @@ function About({ item }: { item: Item }) {
         const access = owner ? await whoHasAccess(found) : null;
         if (!current) return;
         setPath(found);
-        setPeople(access);
+        setPeople(access?.people ?? null);
+        setGroups(access?.groups ?? []);
         setError("");
       })
       .catch((problem: Error) => current && setError(problem.message));
@@ -285,15 +287,35 @@ function About({ item }: { item: Item }) {
                 <span>{t("details.you")}</span>
                 <span class="hint">{t("share.ownerRole")}</span>
               </li>
-              {people.map(({ share, from }) => (
-                <li key={share.user}>
+              {groups.map(({ share, from }) => (
+                <li key={`group-${share.group}`}>
                   <span>
-                    {share.display_name}
-                    {from && <span class="details-from hint">{t("details.from", { folder: nameOf(from) })}</span>}
+                    {share.name}
+                    <span class="details-from hint">
+                      {from ? t("details.groupFrom", { folder: nameOf(from) }) : t("details.group")}
+                    </span>
                   </span>
                   <span class="hint">{t(levelKey(share.level))}</span>
                 </li>
               ))}
+              {people.map(({ share, from }) => {
+                const through = groupsWith(
+                  share.user,
+                  groups.map((group) => group.share),
+                );
+                return (
+                  <li key={share.user}>
+                    <span>
+                      {share.display_name}
+                      {from && <span class="details-from hint">{t("details.from", { folder: nameOf(from) })}</span>}
+                      {through.length > 0 && (
+                        <span class="details-from hint">{t("share.alsoThrough", { groups: formatList(through) })}</span>
+                      )}
+                    </span>
+                    <span class="hint">{t(levelKey(share.level))}</span>
+                  </li>
+                );
+              })}
             </ul>
           )
         ) : (

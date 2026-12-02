@@ -137,7 +137,8 @@ export const settingsEn = {
   "devices.deleteTitle": "Delete the app password for {name}?",
   "devices.deleteBody": "{name} won't be able to open your files until you give it a new app password.",
   "groups.title": "Groups",
-  "groups.intro": "Sets of people, such as Kids or Parents. Everyone is built in and always includes every account.",
+  "groups.intro":
+    "Sets of people, such as Kids or Parents, to share files and folders with. Everyone is built in and always includes every account except guests.",
   "groups.new": "New group",
   "groups.newTitle": "New group",
   "groups.make": "Make group",
@@ -157,6 +158,11 @@ export const settingsEn = {
   "groups.delete": "Delete",
   "groups.deleteTitle": "Delete {name}?",
   "groups.deleteBody": "The people in it keep their accounts and files.",
+  "groups.deleteBodyShared": {
+    one: "The people in it keep their accounts and files, but lose access to the item shared with the group, unless it's shared with them another way.",
+    other:
+      "The people in it keep their accounts and files, but lose access to the {count} items shared with the group, unless they're shared with them another way.",
+  },
   "groups.deleteButton": "Delete group",
   "groups.deleted": "Deleted the group {name}.",
   "people.intro": "Everyone with an account on this server. Accordion makes a link for each new person to set their own password.",

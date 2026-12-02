@@ -19,6 +19,8 @@ export interface Group {
   /** Who's in it, by name. */
   members: string[];
   created_at: string;
+  /** How many items are shared with it. */
+  shared: number;
 }
 
 /** Someone who can be in a group. */
@@ -161,7 +163,7 @@ export function GroupsCard({
       {open?.kind === "delete" && (
         <ConfirmDialog
           title={t("groups.deleteTitle", { name: open.group.name })}
-          body={t("groups.deleteBody")}
+          body={open.group.shared > 0 ? t("groups.deleteBodyShared", { count: open.group.shared }) : t("groups.deleteBody")}
           confirm={t("groups.deleteButton")}
           onConfirm={async () => {
             if (await send("DELETE", `/api/groups/${open.group.id}`)) {

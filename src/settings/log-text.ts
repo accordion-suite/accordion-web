@@ -3,7 +3,7 @@
 // Holiday with you".
 
 import { type MessageKey, t } from "../i18n.ts";
-import { detail, type LoggedEvent, personName, who } from "../shell/events.ts";
+import { detail, type LoggedEvent, personName, sharedWithName, who } from "../shell/events.ts";
 
 const ACCOUNT_CHANGES: Record<string, MessageKey> = {
   name: "log.renamedAccount",
@@ -66,11 +66,11 @@ export function logText(event: LoggedEvent, me: string): string {
     case "remote_access_changed":
       return t(event.details?.on === true ? "log.remoteAccessOn" : "log.remoteAccessOff");
     case "shared":
-      return t(mine ? "log.sharedOut" : "log.sharedIn", values);
+      return t(mine ? "log.sharedOut" : "log.sharedIn", { ...values, other: sharedWithName(event) });
     case "share_changed":
-      return t(mine ? "log.shareChangedOut" : "log.shareChangedIn", values);
+      return t(mine ? "log.shareChangedOut" : "log.shareChangedIn", { ...values, other: sharedWithName(event) });
     case "unshared":
-      return t(mine ? "log.unsharedOut" : "log.unsharedIn", values);
+      return t(mine ? "log.unsharedOut" : "log.unsharedIn", { ...values, other: sharedWithName(event) });
     case "account_created":
       return t("log.accountCreated", values);
     case "account_deleted":

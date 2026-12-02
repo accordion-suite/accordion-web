@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
 import { formatDay, type MessageKey, t } from "../i18n.ts";
-import { detail, type EventItem, type EventPage, itemName, type LoggedEvent, personName, viaText, when, who } from "../shell/events.ts";
+import { detail, type EventItem, type EventPage, itemName, type LoggedEvent, sharedWithName, viaText, when, who } from "../shell/events.ts";
 import { useLive } from "../shell/live.ts";
 import { ItemIcon } from "./icons.tsx";
 import type { Item } from "./item.ts";
@@ -97,10 +97,10 @@ function note(event: LoggedEvent): string {
           : detail(event, "level") === "commenter"
             ? "events.canComment"
             : "events.canView",
-        { name: personName(event.other) },
+        { name: sharedWithName(event) },
       );
     case "unshared":
-      return t("events.noAccess", { name: personName(event.other) });
+      return t("events.noAccess", { name: sharedWithName(event) });
     case "link_created": {
       const expires = event.details?.["expires"];
       return typeof expires === "string" ? t("events.linkExpires", { day: formatDay(expires) }) : t("events.linkNeverExpires");

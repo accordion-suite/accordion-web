@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ApiError, api } from "../api.ts";
 import { onLive } from "../shell/live.ts";
-import { type Item, LEVEL_RANK, type ShareEntry } from "./item.ts";
+import { type GroupShareEntry, type Item, LEVEL_RANK, type ShareEntry } from "./item.ts";
 import { readSort, type Sort } from "./sort.ts";
 
 export type ViewMode = "list" | "grid";
@@ -239,14 +239,22 @@ export interface Access {
   from: Item | null;
 }
 
-/** Everyone the owner shared `path`'s last item with, directly or through a
- * folder above it, with the most access each has. */
-export async function whoHasAccess(path: readonly Item[]): Promise<Access[]> {
+/** A group that can open an item, and the folder that gives it access if
+ * it's one above the item. */
+export interface GroupAccess {
+  share: GroupShareEntry;
+  from: Item | null;
+}
+
+/** Everyone and every group the owner shared `path`'s last item with,
+ * directly or through a folder above it, with the most access each has. */
+export async function whoHasAccess(path: readonly Item[]): Promise<{ people: Access[]; groups: GroupAccess[] }> {
   const item = path[path.length - 1]!;
   const shared = path.filter((folder) => folder.shared);
-  const lists = await Promise.all(
-    shared.map((folder) => api<ShareEntry[]>("GET", `/api/drive/items/${folder.id}/shares`)),
-  );
+  const [lists, groupLists] = await Promise.all([
+    Promise.all(shared.map((folder) => api<ShareEntry[]>("GET", `/api/drive/items/${folder.id}/shares`))),
+    Promise.all(shared.map((folder) => api<GroupShareEntry[]>("GET", `/api/drive/items/${folder.id}/group-shares`))),
+  ]);
   const people = new Map<string, Access>();
   lists.forEach((shares, at) => {
     const folder = shared[at]!;
@@ -258,5 +266,27 @@ export async function whoHasAccess(path: readonly Item[]): Promise<Access[]> {
       }
     }
   });
-  return [...people.values()].sort((a, b) => a.share.display_name.localeCompare(b.share.display_name));
+  const groups = new Map<string, GroupAccess>();
+  groupLists.forEach((shares, at) => {
+    const folder = shared[at]!;
+    for (const share of shares) {
+      const before = groups.get(share.group);
+      if (!before || LEVEL_RANK[share.level] >= LEVEL_RANK[before.share.level]) {
+        groups.set(share.group, { share, from: folder.id === item.id ? null : folder });
+      }
+    }
+  });
+  return {
+    people: [...people.values()].sort((a, b) => a.share.display_name.localeCompare(b.share.display_name)),
+    // Everyone first, as Settings lists groups.
+    groups: [...groups.values()].sort(
+      (a, b) => Number(b.share.everyone) - Number(a.share.everyone) || a.share.name.localeCompare(b.share.name),
+    ),
+  };
+}
+
+/** The names of the groups in `groups` that have `user` in them, for "Also
+ * has access through Kids". */
+export function groupsWith(user: string, groups: readonly GroupShareEntry[]): string[] {
+  return groups.filter((group) => group.members.includes(user)).map((group) => group.name);
 }

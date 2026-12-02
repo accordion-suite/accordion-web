@@ -9,11 +9,19 @@ import { ApiError, api } from "../api.ts";
 import { formatDate, formatList, formatSize, type MessageKey, t } from "../i18n.ts";
 import { Dialog, problemText as message } from "../shell/dialog.tsx";
 import type { Child } from "./folder-upload.ts";
-import { FOLDER_COLORS, type FolderColor, type Item, type ShareEntry, levelKey, shareLevels } from "./item.ts";
+import {
+  FOLDER_COLORS,
+  type FolderColor,
+  type GroupShareEntry,
+  type Item,
+  type ShareEntry,
+  levelKey,
+  shareLevels,
+} from "./item.ts";
 import { ItemIcon } from "./icons.tsx";
 import { LinksSection } from "./links.tsx";
 import { isDocument } from "./open-with-docs.tsx";
-import { type Access, pathTo, whoHasAccess } from "./store.ts";
+import { type Access, type GroupAccess, groupsWith, pathTo, whoHasAccess } from "./store.ts";
 import { keptFor, useRetention } from "./retention.ts";
 import { extensionChange, freeName, stemLength } from "./names.ts";
 import { type Consent, type Person as Leaving, askToMove, everyone, moveWithConsent } from "./move-check.tsx";
@@ -626,16 +634,27 @@ export interface Person {
   you: boolean;
 }
 
-/** Who can open an item, to share it with more people, change what each
- * may do, or stop sharing, and its links. Only the owner shares with
- * people, so an editor sees only the links. `onClose` says whether
- * anything changed, so lists can show the item as shared. */
+/** A group on the server, as `/api/groups` lists them. */
+interface ServerGroup {
+  id: string;
+  name: string;
+  everyone: boolean;
+  members: string[];
+}
+
+/** Who can open an item, to share it with more people or groups, change
+ * what each may do, or stop sharing, and its links. Only the owner shares
+ * with people and groups, so an editor sees only the links. `onClose` says
+ * whether anything changed, so lists can show the item as shared. */
 export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: boolean) => void }) {
   const [shares, setShares] = useState<ShareEntry[] | null>(null);
+  const [groupShares, setGroupShares] = useState<GroupShareEntry[]>([]);
   const [people, setPeople] = useState<Person[] | null>(null);
-  // People who can open it through a folder above it, which the folder's
-  // own sharing changes.
+  const [groups, setGroups] = useState<ServerGroup[]>([]);
+  // People and groups who can open it through a folder above it, which the
+  // folder's own sharing changes.
   const [through, setThrough] = useState<Access[]>([]);
+  const [throughGroups, setThroughGroups] = useState<GroupAccess[]>([]);
   const [adding, setAdding] = useState("");
   const [level, setLevel] = useState<ShareEntry["level"]>("viewer");
   const [error, setError] = useState("");
@@ -646,14 +665,19 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   const owner = item.access === "owner";
 
   async function load() {
-    const [nextShares, nextPeople, access] = await Promise.all([
+    const [nextShares, nextGroupShares, nextPeople, nextGroups, access] = await Promise.all([
       api<ShareEntry[]>("GET", `/api/drive/items/${item.id}/shares`),
+      api<GroupShareEntry[]>("GET", `/api/drive/items/${item.id}/group-shares`),
       people ? Promise.resolve(people) : api<Person[]>("GET", "/api/directory"),
+      api<ServerGroup[]>("GET", "/api/groups"),
       pathTo(item).then(whoHasAccess),
     ]);
     setShares(nextShares);
+    setGroupShares(nextGroupShares);
     setPeople(nextPeople);
-    setThrough(access.filter((each) => each.from !== null));
+    setGroups(nextGroups);
+    setThrough(access.people.filter((each) => each.from !== null));
+    setThroughGroups(access.groups.filter((each) => each.from !== null));
   }
 
   useEffect(() => {
@@ -682,6 +706,14 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   const you = people?.find((person) => person.you);
   const sharedWith = new Set(shares?.map((share) => share.user));
   const others = people?.filter((person) => !person.you && !sharedWith.has(person.id)) ?? [];
+  const sharedWithGroups = new Set(groupShares.map((share) => share.group));
+  // A group of only the owner gives nobody anything.
+  const otherGroups = groups.filter(
+    (group) => !sharedWithGroups.has(group.id) && group.members.some((member) => member !== you?.id),
+  );
+  const allGroups = [...groupShares, ...throughGroups.map((each) => each.share)];
+  /** The groups that also give `user` access, for their row. */
+  const alsoThrough = (user: string) => groupsWith(user, allGroups);
   const levelName = (value: ShareEntry["level"]) => t(levelKey(value));
   const levels = shareLevels(commentable);
 
@@ -691,13 +723,25 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
 
   function share(event: TargetedSubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const person = others.find((other) => other.id === adding);
-    if (!person) return;
-    void change(
-      () => api("PUT", `/api/drive/items/${item.id}/shares/${person.id}`, { level }),
-      t("share.shared", { item: item.name, name: person.display_name }),
-    ).then(() => setAdding(""));
+    const [kind, id] = adding.split(":");
+    const group = kind === "group" ? otherGroups.find((other) => other.id === id) : undefined;
+    const person = kind === "user" ? others.find((other) => other.id === id) : undefined;
+    if (group) {
+      void change(
+        () => api("PUT", `/api/drive/items/${item.id}/group-shares/${group.id}`, { level }),
+        t("share.shared", { item: item.name, name: group.name }),
+      ).then(() => setAdding(""));
+    } else if (person) {
+      void change(
+        () => api("PUT", `/api/drive/items/${item.id}/shares/${person.id}`, { level }),
+        t("share.shared", { item: item.name, name: person.display_name }),
+      ).then(() => setAdding(""));
+    }
   }
+
+  /** What a group's row says under its name. */
+  const groupHint = (group: GroupShareEntry) =>
+    group.everyone ? t("share.everyoneGroup") : t("share.groupCount", { count: group.members.length });
 
   return (
     <Dialog title={t("share.title", { name: item.name })} class="share-dialog" onClose={() => onClose(changed.current)}>
@@ -708,7 +752,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
         </>
       ) : shares && people ? (
         <>
-          {others.length === 0 ? (
+          {others.length === 0 && otherGroups.length === 0 ? (
             <p class="hint">{t(people.some((person) => !person.you) ? "share.everyone" : "share.noOthers")}</p>
           ) : (
             <form class="share-add" onSubmit={share} noValidate>
@@ -716,11 +760,24 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                 <label for="share-person">{t("share.person")}</label>
                 <select id="share-person" value={adding} onChange={(event) => setAdding(event.currentTarget.value)}>
                   <option value="">{t("share.choose")}</option>
-                  {others.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.display_name} ({person.username})
-                    </option>
-                  ))}
+                  {otherGroups.length > 0 && (
+                    <optgroup label={t("share.groups")}>
+                      {otherGroups.map((group) => (
+                        <option key={group.id} value={`group:${group.id}`}>
+                          {group.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {others.length > 0 && (
+                    <optgroup label={t("share.people")}>
+                      {others.map((person) => (
+                        <option key={person.id} value={`user:${person.id}`}>
+                          {person.display_name} ({person.username})
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </div>
               <div class="share-field">
@@ -756,11 +813,57 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                 <span class="share-role">{t("share.ownerRole")}</span>
               </li>
             )}
+            {groupShares.map((entry) => (
+              <li key={`group-${entry.group}`}>
+                <span class="share-name">
+                  <span>{entry.name}</span>
+                  <span class="share-username">{groupHint(entry)}</span>
+                </span>
+                <select
+                  class="short"
+                  aria-label={t("share.levelFor", { name: entry.name })}
+                  value={entry.level}
+                  disabled={busy}
+                  onChange={(event) => {
+                    const next = event.currentTarget.value as ShareEntry["level"];
+                    void change(
+                      () => api("PUT", `/api/drive/items/${item.id}/group-shares/${entry.group}`, { level: next }),
+                      t("share.changedGroup", { name: entry.name, level: levelName(next).toLowerCase(), item: item.name }),
+                    );
+                  }}
+                >
+                  {shareLevels(commentable, entry.level).map((each) => (
+                    <option key={each} value={each}>
+                      {levelName(each)}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  class="secondary"
+                  disabled={busy}
+                  aria-label={t("share.removeNamed", { name: entry.name })}
+                  onClick={() =>
+                    void change(
+                      () => api("DELETE", `/api/drive/items/${item.id}/group-shares/${entry.group}`),
+                      t("share.removed", { item: item.name, name: entry.name }),
+                    )
+                  }
+                >
+                  {t("share.remove")}
+                </button>
+              </li>
+            ))}
             {shares.map((entry) => (
               <li key={entry.user}>
                 <span class="share-name">
                   <span>{entry.display_name}</span>
                   <span class="share-username">{entry.username}</span>
+                  {alsoThrough(entry.user).length > 0 && (
+                    <span class="share-username">
+                      {t("share.alsoThrough", { groups: formatList(alsoThrough(entry.user)) })}
+                    </span>
+                  )}
                 </span>
                 <select
                   class="short"
@@ -798,8 +901,17 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
               </li>
             ))}
           </ul>
-          {through.length > 0 && (
+          {(through.length > 0 || throughGroups.length > 0) && (
             <ul class="share-people">
+              {throughGroups.map(({ share: entry, from }) => (
+                <li key={`group-${entry.group}-through`}>
+                  <span class="share-name">
+                    <span>{entry.name}</span>
+                    <span class="share-username">{t("details.groupFrom", { folder: from!.name })}</span>
+                  </span>
+                  <span class="share-role">{levelName(entry.level)}</span>
+                </li>
+              ))}
               {through.map(({ share: entry, from }) => (
                 <li key={`${entry.user}-through`}>
                   <span class="share-name">
@@ -811,7 +923,9 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
               ))}
             </ul>
           )}
-          {shares.length === 0 && through.length === 0 && <p class="hint">{t("share.nobody")}</p>}
+          {shares.length === 0 && groupShares.length === 0 && through.length === 0 && throughGroups.length === 0 && (
+            <p class="hint">{t("share.nobody")}</p>
+          )}
           <LinksSection item={item} onChanged={linksChanged} />
         </>
       ) : (

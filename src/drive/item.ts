@@ -124,9 +124,22 @@ export interface ShareEntry {
   level: "viewer" | "commenter" | "editor";
 }
 
+/** A group an item is shared with, as
+ * `/api/drive/items/{id}/group-shares` lists them. */
+export interface GroupShareEntry {
+  group: string;
+  name: string;
+  /** Whether it's Everyone, every account but guests. */
+  everyone: boolean;
+  /** Who's in it now, by ID. */
+  members: string[];
+  level: ShareEntry["level"];
+}
+
 /** Something the reader shared, with who has it, for Shared by me. */
 export interface SharedOut extends Found {
   shared_with: ShareEntry[];
+  shared_with_groups: GroupShareEntry[];
   /** How many of its links still work. */
   links: number;
   /** When it was last shared with someone new, or got a new link. */
@@ -136,4 +149,7 @@ export interface SharedOut extends Found {
 /** Something someone else shared with the reader. */
 export interface Shared extends Found {
   shared_at: string;
+  /** The group it reached them through, or null when it's shared with them
+   * directly. */
+  group: string | null;
 }

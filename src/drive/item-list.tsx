@@ -50,7 +50,16 @@ import {
   StarIcon,
   TrashIcon,
 } from "./icons.tsx";
-import { type Found, type Hit, type Item, type SharedOut, canChange, canEdit, thumbnailAddress } from "./item.ts";
+import {
+  type Found,
+  type Hit,
+  type Item,
+  type Shared,
+  type SharedOut,
+  canChange,
+  canEdit,
+  thumbnailAddress,
+} from "./item.ts";
 import { placeName } from "./places.ts";
 import { typing, useDrive } from "./layout.tsx";
 import { useDriveSettings } from "./preferences.ts";
@@ -71,15 +80,23 @@ import {
 } from "./store.ts";
 import { Viewer } from "./viewer.tsx";
 
+/** The people and groups an item is shared with, by name. */
+function sharedWithNames(item: SharedOut): string[] {
+  return [
+    ...item.shared_with.map((share) => share.display_name),
+    ...(item.shared_with_groups ?? []).map((share) => share.name),
+  ];
+}
+
 /** Who an item is shared with, as short as fits a column: the first
- * person's name, and how many more. */
+ * person's or group's name, and how many more. */
 function sharedWithText(item: SharedOut): string {
-  const [first, ...more] = item.shared_with;
+  const [first, ...more] = sharedWithNames(item);
   const people = !first
     ? ""
     : more.length === 0
-      ? first.display_name
-      : t("sharedByMe.withMore", { name: first.display_name, count: more.length });
+      ? first
+      : t("sharedByMe.withMore", { name: first, count: more.length });
   if (item.links === 0) return people;
   const links = t("sharedByMe.links", { count: item.links });
   return people ? t("sharedByMe.withLinks", { people, links }) : links;
@@ -87,7 +104,7 @@ function sharedWithText(item: SharedOut): string {
 
 /** Everyone an item is shared with, and its links, for the tooltip. */
 function sharedWithTitle(item: SharedOut): string {
-  const names = item.shared_with.map((share) => share.display_name);
+  const names = sharedWithNames(item);
   if (item.links > 0) names.push(t("sharedByMe.links", { count: item.links }));
   return names.join(", ");
 }
@@ -685,7 +702,10 @@ export function ItemList({
 
   function where(item: Item | Found) {
     if (!located(item)) return null;
-    if (owners) return <span>{item.owner}</span>;
+    if (owners) {
+      const group = (item as Shared).group;
+      return <span>{group ? t("shared.ownerThrough", { owner: item.owner ?? "", group }) : item.owner}</span>;
+    }
     const path = [item.owner === null ? placeName((item as Found).place) : t("shared.title"), ...item.folders];
     return (
       <a href={locationPath(item)} onClick={followLink} title={path.join(" › ")}>

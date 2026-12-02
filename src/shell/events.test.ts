@@ -151,3 +151,39 @@ test("groups read plainly in the admin log and the bell", () => {
   assert.equal(notificationText(joined, ME), "Sam Rivera added you to the group Kids");
   assert.equal(notificationLink(joined), "/drive/shared");
 });
+
+test("sharing with a group names the group", () => {
+  const kids = { group: "g", name: "Kids", level: "editor" };
+  const shared = event(1, "shared", { actor: { id: ME, name: "Me" }, item: { id: "h", name: "Holiday" }, details: kids });
+  assert.equal(logText(shared, ME), "Shared Holiday with Kids");
+  assert.equal(
+    logText(
+      event(2, "unshared", {
+        actor: { id: ME, name: "Me" },
+        item: { id: "h", name: "Holiday" },
+        details: { group: "g", name: "Kids" },
+      }),
+      ME,
+    ),
+    "Stopped sharing Holiday with Kids",
+  );
+
+  const notice = {
+    id: 3,
+    ids: [3],
+    at: "2026-11-02T10:00:00.000Z",
+    action: "shared",
+    actor: SAM,
+    seen: false,
+    read: false,
+    item: { id: "h", name: "Holiday", folder: true },
+    count: 1,
+    folder: null,
+    details: kids,
+  };
+  assert.equal(notificationText(notice, ME), "Sam Rivera shared Holiday with Kids");
+  assert.equal(notificationText({ ...notice, action: "share_changed" }, ME), "Sam Rivera changed Kids's access to Holiday");
+  assert.equal(notificationLink(notice), "/drive/folder/h");
+  // A share with a person reads as before.
+  assert.equal(notificationText({ ...notice, details: { level: "viewer" } }, ME), "Sam Rivera shared Holiday with you");
+});

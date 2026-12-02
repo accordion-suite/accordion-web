@@ -3273,9 +3273,11 @@ dialog.share-dialog {
   border-bottom: 1px solid var(--border);
 }
 
+/* Room for a name and a line under it. Where the level and Remove don't
+   fit beside that, as on phones, they wrap under the name. */
 .share-name {
   display: flex;
-  flex: 1;
+  flex: 1 1 12em;
   flex-direction: column;
   min-width: 0;
 }

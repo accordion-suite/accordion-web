@@ -84,7 +84,13 @@ function place(item: Item | Found): string {
 }
 
 function sharedWith(item: Item | Found): string {
-  return "shared_with" in item ? (item as SharedOut).shared_with.map((share) => share.display_name).join(", ") : "";
+  if (!("shared_with" in item)) return "";
+  const out = item as SharedOut;
+  const names = [
+    ...out.shared_with.map((share) => share.display_name),
+    ...(out.shared_with_groups ?? []).map((share) => share.name),
+  ];
+  return names.join(", ");
 }
 
 function sharedAt(item: Item | Found): string {

@@ -54,6 +54,18 @@ export function personName(person: Person | null): string {
   return person.name ?? t("events.deletedAccount");
 }
 
+/** Who a share, a change to one, or its removal is about: the person, or
+ * the group, named as it was then. */
+export function sharedWithName(event: Pick<LoggedEvent, "other" | "details">): string {
+  const group = sharingGroup(event);
+  return group ?? personName(event.other);
+}
+
+/** The group a share is about, by name, or null when it's about a person. */
+export function sharingGroup(event: Pick<LoggedEvent, "details">): string | null {
+  return event.details?.["group"] ? detail(event, "name") : null;
+}
+
 /** An item's name, with "My Drive" for the reader's top folder. */
 export function itemName(item: EventItem): string {
   return item.name === "" ? t("drive.myDrive") : item.name;
@@ -140,6 +152,14 @@ export function noteName(name: string): string {
 export function notificationText(notification: Notification, me: string): string {
   if (notification.action === "group_joined") {
     return t("notify.groupJoined", { who: who(notification.actor, me), name: detail(notification, "name") });
+  }
+  const group = sharingGroup(notification);
+  if (group !== null && (notification.action === "shared" || notification.action === "share_changed")) {
+    return t(notification.action === "shared" ? "notify.sharedGroup" : "notify.shareChangedGroup", {
+      who: who(notification.actor, me),
+      name: notification.item ? itemName(notification.item) : "",
+      group,
+    });
   }
   if (notification.action === "import_finished") {
     const state = notification.details?.["state"];
