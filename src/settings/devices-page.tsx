@@ -53,6 +53,7 @@ export function DevicesPage({ username, admin }: { username: string; admin: bool
   return (
     <SettingsPage title={t("settings.devices")} intro={t("devices.intro")}>
       <AppsCard />
+      <SetupsCard />
       <SessionsCard />
       {/* Adding a phone or laptop through the WireGuard app waits for
           Accordion's phone app, so people install nothing but Accordion. */}
@@ -298,6 +299,62 @@ function AppsCard() {
           </div>
         </Dialog>
       )}
+    </section>
+  );
+}
+
+interface DeviceSetup {
+  id: string;
+  created_at: string;
+  expires_at: string;
+  made_by: string | null;
+}
+
+/** Setups an admin made for the reader's computer (decision 25), which
+ * the reader can cancel before they're used. Hidden when there are none. */
+function SetupsCard() {
+  const setups = useLoad<DeviceSetup[]>("/api/account/device-setups");
+  const [problem, setProblem] = useState("");
+  if (!setups.data?.length) return null;
+  return (
+    <section class="settings-card">
+      <h2>{t("devices.setupsTitle")}</h2>
+      <p>{t("devices.setupsIntro")}</p>
+      <p class="error" role="alert">
+        {problem}
+      </p>
+      <ul class="rows">
+        {setups.data.map((setup) => {
+          const when = { created: formatDay(setup.created_at), until: formatDay(setup.expires_at) };
+          return (
+            <li key={setup.id} class="row">
+              <div class="row-text">
+                <strong>{t("devices.setupRow")}</strong>
+                <span class="hint">
+                  {setup.made_by
+                    ? t("devices.setupBy", { name: setup.made_by, ...when })
+                    : t("devices.setupByUnknown", when)}
+                </span>
+              </div>
+              <button
+                type="button"
+                class="secondary"
+                onClick={async () => {
+                  setProblem("");
+                  try {
+                    await api("DELETE", `/api/account/device-setups/${setup.id}`);
+                  } catch (error) {
+                    setProblem(problemText(error));
+                  }
+                  await setups.reload();
+                }}
+              >
+                {t("devices.setupCancel")}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

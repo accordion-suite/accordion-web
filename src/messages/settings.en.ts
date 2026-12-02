@@ -71,6 +71,13 @@ export const settingsEn = {
   "devices.appsCopySetup": "Copy setup",
   "devices.appsCodeOnce":
     "The code works once, until {time}. If it runs out, select Add the Accordion app again for a new one.",
+  "devices.setupsTitle": "Computer setups",
+  "devices.setupsIntro":
+    "Setups an admin made for your computer. Each one works once, and only for you. Cancel any you don't expect.",
+  "devices.setupRow": "Setup for your computer",
+  "devices.setupBy": "Made by {name} on {created}. Works until {until}.",
+  "devices.setupByUnknown": "Made {created}. Works until {until}.",
+  "devices.setupCancel": "Cancel",
   "devices.sessionsTitle": "Where you're signed in",
   "devices.sessionsIntro": "The browsers and Accordion apps signed in to your account. Sign out any you don't recognize or use.",
   "devices.sessionApp": "Accordion app.",
@@ -167,6 +174,23 @@ export const settingsEn = {
   "people.linkExpires":
     "It works once, until {until}. Anyone with the link can set the password, so send it only to {name}, such as in a text message.",
   "people.copyLink": "Copy link",
+  "people.setUpComputer": "Set up a computer",
+  "people.cancelSetup": "Cancel computer setup",
+  "people.setupWaiting": "A setup for their computer works until {until}.",
+  "people.setupTitle": "Set up {name}'s computer",
+  "people.setupBody":
+    "Send {name} both of these, such as by email or in a message. They install Accordion's app, then paste the setup in it. Their browser opens, where they sign in as themselves.",
+  "people.setupBodyNew":
+    "Send {name} both of these, such as by email or in a message. They install Accordion's app, then paste the setup in it. Their browser opens, where they choose their password. It replaces the link you sent them before.",
+  "people.setupInstaller": "1. Accordion's app for Windows",
+  "people.setupText": "2. The setup to paste in the app",
+  "people.copySetup": "Copy setup",
+  "people.setupQrLabel": "QR code of the setup for {name}'s computer",
+  "people.setupExpires":
+    "It works once, until {until}, and only for {name}. It doesn't let anyone into their account: they still sign in with their own password.",
+  "people.setupHomeOnly":
+    "Remote access is off, so this setup works only on the home network. To set up a computer in another home, turn on remote access first.",
+  "people.setupCanceled": "Canceled the setup for {name}'s computer.",
   "people.resetTitle": "Reset {name}'s password",
   "people.resetBody":
     "They're signed out everywhere, and can't sign in until they use the link you send them. Why are you resetting it?",
@@ -594,6 +618,9 @@ export const settingsEn = {
   "log.turnedOn": "Turned on {other}'s account",
   "log.passwordReset": "Reset {other}'s password",
   "log.passwordLink": "Made a new password link for {other}",
+  "log.deviceSetup": "Made a setup for {other}'s computer",
+  "log.deviceSetupCanceled": "Canceled the setup for {other}'s computer",
+  "log.deviceSetupSomeoneElse": "Canceled the setup for {other}'s computer, because someone else signed in with it",
   "log.quota": "Changed {other}'s storage limit",
   "log.accountChanged": "Changed {other}'s account",
   "log.keyCreated": "Turned on backups and created the recovery key",

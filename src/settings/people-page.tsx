@@ -28,6 +28,19 @@ interface Person {
   can_manage: boolean;
   /** Null if the server couldn't say. */
   storage: { used: number; limit: number | null } | null;
+  /** The setup waiting for their computer (decision 25). */
+  device_setup: { id: string; expires_at: string } | null;
+}
+
+/** A setup an admin made for someone's computer, shown once. */
+interface MadeSetup {
+  expires_at: string;
+  welcome: boolean;
+  text: string;
+  qr_code: string;
+  installer: string;
+  /** Whether it works away from home, which needs remote access. */
+  away: boolean;
 }
 
 interface People {
@@ -48,6 +61,7 @@ const ROLES = { owner: "people.owner", admin: "people.admin", user: "people.user
 type Open =
   | { kind: "add" }
   | { kind: "link"; name: string; link: Link; purpose: "new_account" | "reset"; deletedAppPasswords: boolean }
+  | { kind: "setup"; name: string; setup: MadeSetup }
   | { kind: "reset"; person: Person }
   | { kind: "rename"; person: Person }
   | { kind: "limit"; person: Person }
@@ -100,8 +114,26 @@ export function PeoplePage() {
     }
   }
 
+  async function setUpComputer(person: Person) {
+    const setup = await change<MadeSetup>("POST", `/api/people/${person.id}/device-setup`);
+    if (setup) setOpen({ kind: "setup", name: person.display_name, setup });
+  }
+
+  async function cancelSetup(person: Person, id: string) {
+    await change("DELETE", `/api/people/${person.id}/device-setup/${id}`);
+    setDone(t("people.setupCanceled", { name: person.display_name }));
+  }
+
   function entries(person: Person, data: People): MenuEntry[] {
     const all: MenuEntry[] = [];
+    if (person.state !== "turned_off") {
+      all.push({ label: t("people.setUpComputer"), onSelect: () => void fromMenu(() => setUpComputer(person)) });
+      const setup = person.device_setup;
+      if (setup) {
+        all.push({ label: t("people.cancelSetup"), onSelect: () => void fromMenu(() => cancelSetup(person, setup.id)) });
+      }
+      all.push(SEPARATOR);
+    }
     if (person.state === "waiting") {
       all.push({ label: t("people.newLink"), onSelect: () => void fromMenu(() => newLink(person)) });
     } else if (person.state === "active") {
@@ -170,6 +202,9 @@ export function PeoplePage() {
                     <span class="hint">{usedText(person.storage.used, person.storage.limit)}</span>
                   )}
                   {describe(person) && <span>{describe(person)}</span>}
+                  {person.device_setup && (
+                    <span>{t("people.setupWaiting", { until: formatMoment(person.device_setup.expires_at) })}</span>
+                  )}
                 </div>
                 {person.can_manage && (
                   <button
@@ -214,6 +249,7 @@ export function PeoplePage() {
         />
       )}
       {open?.kind === "link" && <LinkDialog {...open} onClose={() => setOpen(null)} />}
+      {open?.kind === "setup" && <SetupDialog {...open} onClose={() => setOpen(null)} />}
       {open?.kind === "reset" && (
         <ResetDialog
           person={open.person}
@@ -372,6 +408,35 @@ function LinkDialog({
       </p>
       <Secret text={`${location.origin}/welcome#${link.token}`} label={t("people.copyLink")} long />
       <p class="hint">{t("people.linkExpires", { until: formatMoment(link.expires_at), name })}</p>
+      <div class="dialog-buttons">
+        <button type="button" onClick={onClose}>
+          {t("devices.done")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** The installer link and the setup for someone's computer (decision 25),
+ * to send them. */
+function SetupDialog({ name, setup, onClose }: { name: string; setup: MadeSetup; onClose: () => void }) {
+  return (
+    <Dialog title={t("people.setupTitle", { name })} onClose={onClose}>
+      <p>{t(setup.welcome ? "people.setupBodyNew" : "people.setupBody", { name })}</p>
+      {!setup.away && <p class="hint">{t("people.setupHomeOnly")}</p>}
+      <h3>{t("people.setupInstaller")}</h3>
+      <Secret text={setup.installer} label={t("people.copyLink")} long />
+      <h3>{t("people.setupText")}</h3>
+      {/* The server draws the SVG itself, with no scripts, as for app
+          codes. */}
+      <div
+        class="qr-code"
+        role="img"
+        aria-label={t("people.setupQrLabel", { name })}
+        dangerouslySetInnerHTML={{ __html: setup.qr_code.replace(/^<\?xml[^>]*>\s*/, "") }}
+      />
+      <Secret text={setup.text} label={t("people.copySetup")} long />
+      <p class="hint">{t("people.setupExpires", { until: formatMoment(setup.expires_at), name })}</p>
       <div class="dialog-buttons">
         <button type="button" onClick={onClose}>
           {t("devices.done")}

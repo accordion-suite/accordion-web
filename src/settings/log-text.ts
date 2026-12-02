@@ -11,6 +11,8 @@ const ACCOUNT_CHANGES: Record<string, MessageKey> = {
   turned_on: "log.turnedOn",
   password_reset: "log.passwordReset",
   password_link: "log.passwordLink",
+  device_setup: "log.deviceSetup",
+  device_setup_canceled: "log.deviceSetupCanceled",
   quota: "log.quota",
 };
 
@@ -76,6 +78,9 @@ export function logText(event: LoggedEvent, me: string): string {
     case "account_changed": {
       const change = detail(event, "change");
       if (change === "role") return t(detail(event, "role") === "admin" ? "log.roleAdmin" : "log.roleUser", values);
+      if (change === "device_setup_canceled" && event.details?.someone_else === true) {
+        return t("log.deviceSetupSomeoneElse", values);
+      }
       return t(ACCOUNT_CHANGES[change] ?? "log.accountChanged", values);
     }
     case "backup_changed":
