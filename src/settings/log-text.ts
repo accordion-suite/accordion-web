@@ -2,7 +2,7 @@
 // sees it, such as "Shared Holiday with Sam Rivera" or "Sam Rivera shared
 // Holiday with you".
 
-import { type MessageKey, t } from "../i18n.ts";
+import { formatSize, type MessageKey, t } from "../i18n.ts";
 import { detail, type LoggedEvent, personName, sharedWithName, who } from "../shell/events.ts";
 
 const ACCOUNT_CHANGES: Record<string, MessageKey> = {
@@ -78,6 +78,12 @@ export function logText(event: LoggedEvent, me: string): string {
     case "account_changed": {
       const change = detail(event, "change");
       if (change === "role") return t(detail(event, "role") === "admin" ? "log.roleAdmin" : "log.roleUser", values);
+      if (change === "default_quota") {
+        const bytes = event.details?.bytes;
+        return typeof bytes === "number"
+          ? t("log.defaultQuota", { size: formatSize(bytes) })
+          : t("log.defaultQuotaNone");
+      }
       if (change === "device_setup_canceled" && event.details?.someone_else === true) {
         return t("log.deviceSetupSomeoneElse", values);
       }

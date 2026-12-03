@@ -114,6 +114,12 @@ test("logs say what happened from the reader's side", () => {
   assert.equal(groupEvents([event(6, "moved", { details: null })]).length, 1);
   const role = event(4, "account_changed", { other: SAM, details: { change: "role", role: "admin" } });
   assert.equal(logText(role, ME), "Made Sam Rivera an admin");
+  const limit = event(7, "account_changed", { item: null, details: { change: "default_quota", bytes: 50e9 } });
+  assert.equal(logText(limit, ME), "Set the storage limit for new people to 50 GB");
+  assert.equal(
+    logText({ ...limit, details: { change: "default_quota", bytes: null } }, ME),
+    "Removed the storage limit for new people",
+  );
 });
 
 test("recent times read as how long ago", () => {

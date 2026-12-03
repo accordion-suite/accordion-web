@@ -49,6 +49,8 @@ interface People {
   you: string;
   can_add_admins: boolean;
   can_set_storage_limits: boolean;
+  /** The limit new accounts start with, in bytes, or null for none. */
+  default_storage_limit: number | null;
 }
 
 /** A link for someone to set their password. */
@@ -66,6 +68,7 @@ type Open =
   | { kind: "reset"; person: Person }
   | { kind: "rename"; person: Person }
   | { kind: "limit"; person: Person }
+  | { kind: "defaultLimit"; limit: number | null }
   | { kind: "admin"; person: Person }
   | { kind: "turnOff"; person: Person }
   | { kind: "delete"; person: Person };
@@ -226,6 +229,31 @@ export function PeoplePage() {
           </ul>
         )}
       </section>
+      {data?.can_set_storage_limits && (
+        <section class="settings-card">
+          <h2>{t("people.newPeople")}</h2>
+          <ul class="rows">
+            <li class="row">
+              <div class="row-text">
+                <strong>{t("people.defaultLimit")}</strong>
+                <span class="hint">
+                  {/* A server from before default limits leaves it out. */}
+                  {(data.default_storage_limit ?? null) === null
+                    ? t("people.defaultLimitNone")
+                    : t("people.defaultLimitSet", { size: formatSize(data.default_storage_limit!) })}
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label={t("people.changeDefaultLimitLabel")}
+                onClick={() => setOpen({ kind: "defaultLimit", limit: data.default_storage_limit ?? null })}
+              >
+                {t("people.changeDefaultLimit")}
+              </button>
+            </li>
+          </ul>
+        </section>
+      )}
       {data && (
         <GroupsCard
           people={data.people}
@@ -280,10 +308,23 @@ export function PeoplePage() {
       )}
       {open?.kind === "limit" && open.person.storage && (
         <LimitDialog
-          person={open.person}
-          storage={open.person.storage}
+          title={t("people.limitTitle", { name: open.person.display_name })}
+          body={t("people.limitBody", { name: open.person.display_name, used: formatSize(open.person.storage.used) })}
+          limit={open.person.storage.limit}
+          below={{ used: open.person.storage.used, text: t("people.limitBelow", { name: open.person.display_name }) }}
           onSave={async (bytes) => {
             if ((await change("PUT", `/api/people/${open.person.id}/storage-limit`, { bytes })) !== null) setOpen(null);
+          }}
+          onClose={() => setOpen(null)}
+        />
+      )}
+      {open?.kind === "defaultLimit" && (
+        <LimitDialog
+          title={t("people.defaultLimitTitle")}
+          body={t("people.defaultLimitBody")}
+          limit={open.limit}
+          onSave={async (bytes) => {
+            if ((await change("PUT", "/api/people/default-storage-limit", { bytes })) !== null) setOpen(null);
           }}
           onClose={() => setOpen(null)}
         />
@@ -525,27 +566,32 @@ function RenameDialog({
   );
 }
 
-/** Sets how much space someone's files can take, or lifts the limit. */
+/** Sets how much space someone's files can take, or the limit new people
+ * start with, or lifts it. `below` warns when the new limit is under what
+ * someone already uses. */
 function LimitDialog({
-  person,
-  storage,
+  title,
+  body,
+  limit,
+  below,
   onSave,
   onClose,
 }: {
-  person: Person;
-  storage: { used: number; limit: number | null };
+  title: string;
+  body: string;
+  limit: number | null;
+  below?: { used: number; text: string };
   onSave: (bytes: number | null) => Promise<void>;
   onClose: () => void;
 }) {
-  const start = limitParts(storage.limit);
-  const [limited, setLimited] = useState(storage.limit !== null);
+  const start = limitParts(limit);
+  const [limited, setLimited] = useState(limit !== null);
   const [amount, setAmount] = useState(start.amount);
   const [unit, setUnit] = useState(start.unit);
   const bytes = limitBytes(amount, unit);
-  const name = person.display_name;
   return (
     <FormDialog
-      title={t("people.limitTitle", { name })}
+      title={title}
       submit={t("people.saveLimit")}
       // The browser would turn down 1.5 when the arrows step by one, so the
       // dialog checks the amount itself.
@@ -557,7 +603,7 @@ function LimitDialog({
       }}
       onClose={onClose}
     >
-      <p>{t("people.limitBody", { name, used: formatSize(storage.used) })}</p>
+      <p>{body}</p>
       <fieldset class="choices">
         <label class="choice">
           <input type="radio" name="limit" checked={!limited} onChange={() => setLimited(false)} />
@@ -600,9 +646,9 @@ function LimitDialog({
           </div>
         )}
       </fieldset>
-      {limited && bytes !== null && bytes < storage.used && (
+      {limited && below && bytes !== null && bytes < below.used && (
         <p class="hint" role="status">
-          {t("people.limitBelow", { name })}
+          {below.text}
         </p>
       )}
     </FormDialog>
