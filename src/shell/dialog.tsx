@@ -1,5 +1,5 @@
 // A modal dialog, built on the browser's own <dialog>, which keeps keyboard
-// focus inside it and closes on Escape, and one that asks before an action.
+// focus inside it and closes on Escape or a click outside it, and one that asks before an action.
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
@@ -25,12 +25,12 @@ function onBackdrop(dialog: HTMLDialogElement | null, event: MouseEvent): boolea
   return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
 }
 
-/** A modal dialog. With `closeOutside`, a click on the page around it
- * closes it, for dialogs that keep what's typed, such as a note. */
+/** A modal dialog. A click on the page around it closes it, as Escape
+ * does, unless `closeOutside` is false. */
 export function Dialog({
   title,
   class: className,
-  closeOutside = false,
+  closeOutside = true,
   onClose,
   children,
 }: {

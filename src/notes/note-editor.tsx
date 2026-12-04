@@ -1669,7 +1669,6 @@ export function NoteEditor({
     <Dialog
       title={t("notes.title")}
       class={note?.color ? `note-editor note-${note.color}` : "note-editor"}
-      closeOutside
       onClose={() => void close()}
     >
       {!shown ? (
