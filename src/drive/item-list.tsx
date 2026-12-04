@@ -846,7 +846,8 @@ export function ItemList({
           </div>
         )}
       </div>
-      {summary}
+      {/* Above the items, where the selection box doesn't go. */}
+      {summary && <div class="list-summary">{summary}</div>}
 
       {items.length === 0 ? (
         <div class="empty">

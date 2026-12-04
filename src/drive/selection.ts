@@ -61,18 +61,23 @@ const THRESHOLD = 4;
 const EDGE = 40;
 const SPEED = 16;
 
-/** Clicks and presses inside these aren't on empty space. */
+/** Clicks and presses inside these aren't on empty space. Leaving the
+ * summary out keeps its text selectable. */
 const NOT_EMPTY =
-  "[data-id], a, button, input, select, textarea, label, summary, dialog, [role=menu], .selection-bar, thead";
+  "[data-id], a, button, input, select, textarea, label, summary, dialog, [role=menu], .selection-bar, thead, .list-summary";
 
-/** What stays pinned at the top of the panel as it scrolls. */
-const PINNED = ".page-head, .list-toolbar";
+/** What sits above the items, where no box goes: what stays pinned at the
+ * top of the panel as it scrolls, and the summary a page shows between its
+ * filters and its items, such as the trash's notice or the storage page's
+ * usage. The summary's wrapper has no box of its own (`display: contents`),
+ * so its children are measured. */
+const ABOVE = ".page-head, .list-toolbar, .list-summary > *";
 
-/** Where the list starts showing in the window: below whatever is pinned at
- * the top of the panel, wherever it is now. */
+/** Where the items start showing in the window: below whatever is above
+ * them in the panel, wherever it is now. */
 function listTop(panel: HTMLElement): number {
   let top = panel.getBoundingClientRect().top;
-  for (const pinned of panel.querySelectorAll(PINNED)) top = Math.max(top, pinned.getBoundingClientRect().bottom);
+  for (const above of panel.querySelectorAll(ABOVE)) top = Math.max(top, above.getBoundingClientRect().bottom);
   return top;
 }
 
@@ -113,9 +118,9 @@ export function useSelectionBand(root: RefObject<HTMLElement | null>, handlers: 
       // No text selection, and focus stays where it is.
       event.preventDefault();
       const adding = event.ctrlKey || event.metaKey || event.shiftKey;
-      // A drag from the pinned head or toolbar draws no box, since the items
-      // under them are hidden. A click there still clears the selection.
-      const fromPinned = target.closest(PINNED) !== null;
+      // A drag from above the items, beside them too, draws no box, as the
+      // box can't go there. A click there still clears the selection.
+      const fromAbove = event.clientY < listTop(panel);
       const start ={ x: event.clientX + panel.scrollLeft, y: event.clientY + panel.scrollTop };
       let pointer = { x: event.clientX, y: event.clientY };
       let moved = false;
@@ -172,7 +177,7 @@ export function useSelectionBand(root: RefObject<HTMLElement | null>, handlers: 
             return;
           }
           moved = true;
-          if (fromPinned) {
+          if (fromAbove) {
             stop?.();
             return;
           }

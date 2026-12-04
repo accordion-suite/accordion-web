@@ -1339,6 +1339,12 @@ main.page:has(> .page-head > .page-tools) {
   border-radius: 8px;
 }
 
+/* Only marks a page's summary for the selection box, without changing the
+   layout around it. */
+.list-summary {
+  display: contents;
+}
+
 /* A note with a button at its end, or under it on a phone, such as the
    trash's with Empty trash. */
 .action-banner {
