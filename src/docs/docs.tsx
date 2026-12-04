@@ -505,11 +505,14 @@ interface HomeNotice {
   text: string;
   problem?: boolean;
   undo?: () => Promise<void>;
+  /** Stays until closed, or until whoever showed it takes it away. */
+  lasting?: boolean;
 }
 
 function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClose: () => void }) {
   // Notices go after a while, as Drive's do.
   useEffect(() => {
+    if (notice.lasting) return;
     const timer = window.setTimeout(onClose, 8000);
     return () => window.clearTimeout(timer);
   }, [notice]);
@@ -1010,7 +1013,7 @@ function DocumentPage({
 
   async function print(note = "") {
     setError("");
-    setNotice(note);
+    if (note) tell(note);
     try {
       const id = await makeFile();
       const current = view.current;
@@ -1926,9 +1929,9 @@ function DocumentPage({
           if (files.length) void addPictures(files);
         }}
       />
-      {(statusText || error || notice) && (
-        <p class={status === "gone" || status === "signedOut" || error ? "error docs-status" : "hint docs-status"} role="status">
-          {error || statusText || notice}
+      {statusText && (
+        <p class={status === "gone" || status === "signedOut" ? "error docs-status" : "hint docs-status"} role="status">
+          {statusText}
         </p>
       )}
       <div class={["docs-canvas", outlined && "outlined", showMargin && "commented"].filter(Boolean).join(" ")} ref={canvas}>
@@ -2031,11 +2034,18 @@ function DocumentPage({
           <p class="hint">{t("docs.versionNameHint")}</p>
         </NameDialog>
       )}
-      {restoreNotice && (
-        <div class="notice-area" role="status">
-          <HomeNoticeView notice={restoreNotice} onClose={() => setRestoreNotice(null)} />
+      {/* What just happened, such as a version named, in a bubble at the
+          bottom left as Drive's are, so the page doesn't move. Problems stay
+          until closed. */}
+      <div class="notice-area docs-notices">
+        <div role="status">
+          {restoreNotice && <HomeNoticeView notice={restoreNotice} onClose={() => setRestoreNotice(null)} />}
+          {notice && <HomeNoticeView notice={{ text: notice, lasting: true }} onClose={() => setNotice("")} />}
         </div>
-      )}
+        <div role="alert">
+          {error && <HomeNoticeView notice={{ text: error, problem: true, lasting: true }} onClose={() => setError("")} />}
+        </div>
+      </div>
       {choosingPreferences && (
         <PreferencesDialog
           onClose={() => {

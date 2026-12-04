@@ -5811,6 +5811,18 @@ button.checklist-add {
   margin: 8px 16px 0;
 }
 
+/* Docs' notices stack, a problem under what just happened. */
+.docs-notices,
+.docs-notices > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.docs-notices > div:empty {
+  display: none;
+}
+
 /* Find and replace, at the top right over the page, as in Google Docs. */
 .docs-find {
   position: absolute;
