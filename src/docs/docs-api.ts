@@ -32,11 +32,19 @@ export function listDocuments(): Promise<{ top: string; documents: DocumentInfo[
  * state of one started in the browser, which the file keeps as its own;
  * without it, the document is empty. `name` is a template's, without
  * `.html`; without it, the document is untitled. */
-export function createDocument(page: PageSize, state?: Uint8Array, name?: string): Promise<DocumentInfo> {
+/** Makes a document. One from a template goes to the front of the
+ * reader's recent templates. */
+export function createDocument(
+  page: PageSize,
+  state?: Uint8Array,
+  name?: string,
+  template?: TemplateSource,
+): Promise<DocumentInfo> {
   return api("POST", "/api/docs/documents", {
     page,
     ...(state ? { state: toBase64(state) } : {}),
     ...(name ? { name } : {}),
+    ...(template ? { template: "builtIn" in template ? { built_in: template.builtIn } : { document: template.document } } : {}),
   });
 }
 
@@ -185,7 +193,11 @@ export interface TemplatesView {
   /** Documents in other people's **Templates** folders shared with the
    * reader. */
   shared: DocumentInfo[];
+  /** The templates the reader started documents from, newest first. */
+  recent: RecentTemplate[];
 }
+
+export type RecentTemplate = { built_in: string } | { document: DocumentInfo };
 
 export function listTemplates(): Promise<TemplatesView> {
   return api("GET", "/api/docs/templates");
@@ -233,6 +245,8 @@ export interface DocsSettings {
   /** The page new documents start with, from **Set as default** in
    * **Page setup**, or null for the paper of the browser's region. */
   page: PageSetup | null;
+  /** Whether Docs' home shows **Start a new document**. */
+  show_templates: boolean;
 }
 
 let settings: DocsSettings | null = null;
@@ -256,7 +270,8 @@ export function knownSettings(): DocsSettings | null {
   return settings;
 }
 
-export async function changeSettings(next: DocsSettings): Promise<DocsSettings> {
+/** Changes the settings given, keeping the rest. */
+export async function changeSettings(next: Partial<DocsSettings>): Promise<DocsSettings> {
   settings = await api<DocsSettings>("PUT", "/api/docs/settings", next);
   loadingSettings = Promise.resolve(settings);
   return settings;

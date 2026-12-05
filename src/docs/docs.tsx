@@ -49,7 +49,7 @@ import {
   type TemplateSource,
   templateState,
 } from "./docs-api.ts";
-import { builtInName, SaveTemplateDialog, StartRow, TemplateGallery } from "./templates.tsx";
+import { builtInName, SaveTemplateDialog, StartRow, TemplateGallery, templatesChanged } from "./templates.tsx";
 import {
   type CellFormat,
   createEditor,
@@ -213,7 +213,9 @@ export function Docs({ session, onSignOut }: { session: Session; onSignOut: () =
   const inGallery = /^\/docs\/templates\/?$/.test(path);
   return (
     <>
-      {!editing && <TopBar session={session} onSignOut={onSignOut} module={t("apps.docs")} home="/docs/" />}
+      {!editing && (
+        <TopBar session={session} onSignOut={onSignOut} module={t("apps.docs")} home="/docs/" settings="/settings/docs" />
+      )}
       {inGallery ? (
         <TemplateGallery />
       ) : editing ? (
@@ -935,7 +937,8 @@ function DocumentPage({
     making.current ??= (async () => {
       const document = live.current;
       if (!document) throw new Error("closed");
-      const made = await createDocument(newDocumentPage().size, Y.encodeStateAsUpdate(document.doc), source?.name);
+      const made = await createDocument(newDocumentPage().size, Y.encodeStateAsUpdate(document.doc), source?.name, source?.from);
+      if (source) templatesChanged();
       fileId.current = made.id;
       setInfo(made);
       document.join(liveAddress(made.id), checkAddress(made.id));

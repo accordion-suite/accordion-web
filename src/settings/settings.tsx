@@ -17,6 +17,7 @@ import { ImportPage } from "./import-page.tsx";
 import { ModulesPage } from "./modules-page.tsx";
 import { SECTIONS, SettingsLayout, SettingsPage } from "./layout.tsx";
 import { NetworkPage } from "./network-page.tsx";
+import { DocsPage } from "./docs-page.tsx";
 import { NotesPage } from "./notes-page.tsx";
 import { TranscriptsPage } from "./transcripts-page.tsx";
 import { PeoplePage } from "./people-page.tsx";
@@ -71,6 +72,8 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <NotesPage key={id} />;
     case "transcripts":
       return <TranscriptsPage key={id} />;
+    case "docs":
+      return <DocsPage key={id} />;
     case "devices":
       return (
         <DevicesPage key={id} username={session.user.username} admin={(session.user.role === "owner" || session.user.role === "admin") && session.admin_pages} />

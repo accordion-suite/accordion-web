@@ -14,6 +14,8 @@ export const settingsEn = {
   "settings.driveTitle": "General",
   "settings.notesGroup": "Notes",
   "settings.notesGeneral": "General",
+  "settings.docsGroup": "Docs",
+  "settings.docsGeneral": "General",
   "settings.notesTranscripts": "Transcripts",
   // The browser tab's title, which shell.tabTitle ends with "- Accordion".
   "settings.tabTitle": "{page} - Settings",
@@ -521,6 +523,9 @@ export const settingsEn = {
   "import.cancel": "Cancel import",
 
   "notesSettings.saved": "Saved.",
+  "docsSettings.saved": "Saved.",
+  "docsSettings.templatesTitle": "Show templates on Docs' home",
+  "docsSettings.templatesHint": "The templates you used last, beside Blank document.",
   "notesSettings.startTitle": "New notes",
   "notesSettings.startIntro": "Where you start typing when you open Take a note.",
   "notesSettings.text": "In the note",

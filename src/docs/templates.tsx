@@ -16,7 +16,9 @@ import {
   type BuiltInTemplate,
   type DocumentInfo,
   documentPath,
+  knownSettings,
   listTemplates,
+  loadSettings,
   NEW_DOCUMENT_PATH,
   saveAsTemplate,
   TEMPLATES_PATH,
@@ -26,11 +28,12 @@ import {
   templateDraftPath,
 } from "./docs-api.ts";
 import { BackIcon, DocIcon } from "./icons.tsx";
+import { homeRow } from "./home-row.ts";
 import { builtInPreview, documentPreview, PagePreview, type PreviewSource } from "./page-preview.tsx";
 
-/** The templates Docs' home shows beside **Blank document**. The gallery
- * has the rest. */
-const ON_HOME = ["resume", "letter", "meeting-notes", "project-proposal", "recipe"];
+/** Whether the home row showed last time, so it doesn't flash in or out
+ * while the settings load. */
+const SHOWN_KEY = "accordion.docs.showTemplates";
 
 const GROUPS: TemplateGroup[] = ["personal", "work", "home"];
 
@@ -72,28 +75,64 @@ export function templatesChanged() {
   gallery = null;
 }
 
-/** **Start a new document** on Docs' home: Blank document, a few of Docs'
- * templates, and the way to the gallery. */
+/** Whether the reader wants **Start a new document** on Docs' home, as
+ * Google Docs' **Display recent templates on home screens**. */
+export function rememberShown(shown: boolean) {
+  if (shown) localStorage.removeItem(SHOWN_KEY);
+  else localStorage.setItem(SHOWN_KEY, "no");
+}
+
+function useShown(): boolean {
+  const [shown, setShown] = useState(() => knownSettings()?.show_templates ?? localStorage.getItem(SHOWN_KEY) !== "no");
+  useEffect(() => {
+    let current = true;
+    loadSettings().then(
+      (settings) => {
+        rememberShown(settings.show_templates);
+        if (current) setShown(settings.show_templates);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+  return shown;
+}
+
+/** **Start a new document** on Docs' home: Blank document, the templates
+ * the reader used last, then Docs' own, and the way to the gallery. With
+ * templates hidden, only Blank document, as in Google Docs. */
 export function StartRow() {
   const { templates } = useTemplates();
-  const shown = (templates?.built_in ?? []).filter((template) => ON_HOME.includes(template.id));
+  const shown = useShown();
   return (
     <section class="docs-start" aria-labelledby="docs-start-title">
       <div class="docs-recent-head">
         <h2 id="docs-start-title">{t("docs.newTitle")}</h2>
-        <a href={TEMPLATES_PATH} onClick={followLink}>
-          {t("docs.templateGallery")}
-        </a>
+        {shown && (
+          <a href={TEMPLATES_PATH} onClick={followLink}>
+            {t("docs.templateGallery")}
+          </a>
+        )}
       </div>
       <ul class="docs-start-row">
         <li>
           <BlankCard />
         </li>
-        {shown.map((template) => (
-          <li key={template.id}>
-            <BuiltInCard template={template} />
-          </li>
-        ))}
+        {shown &&
+          templates &&
+          homeRow(templates).map((template) =>
+            "built_in" in template ? (
+              <li key={template.built_in.id}>
+                <BuiltInCard template={template.built_in} />
+              </li>
+            ) : (
+              <li key={template.document.id}>
+                <DocumentTemplateCard document={template.document} />
+              </li>
+            ),
+          )}
       </ul>
     </section>
   );

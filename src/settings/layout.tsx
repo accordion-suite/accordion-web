@@ -10,6 +10,7 @@ import { useEffect, useState } from "preact/hooks";
 import { modulesOn, type Session } from "../api.ts";
 import { DriveIcon, TrashIcon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
+import { DocIcon } from "../docs/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
 import { PageTitle } from "../shell/page.tsx";
@@ -45,7 +46,7 @@ export interface Section {
 
 /** The reader's own settings, an app's, or the server's, which are for
  * admins. */
-type Group = "you" | "drive" | "notes" | "server";
+type Group = "you" | "drive" | "notes" | "docs" | "server";
 
 /** The back link's words for each app. */
 const BACK_TO: Record<App, MessageKey> = {
@@ -66,6 +67,7 @@ const GROUPS: readonly [Group, MessageKey][] = [
   ["you", "settings.you"],
   ["drive", "settings.driveGroup"],
   ["notes", "settings.notesGroup"],
+  ["docs", "settings.docsGroup"],
   ["server", "settings.server"],
 ];
 
@@ -78,6 +80,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "drive", label: "settings.driveGeneral", icon: DriveIcon, group: "drive" },
   { id: "notes", label: "settings.notesGeneral", icon: NoteIcon, group: "notes" },
   { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "notes", admin: true },
+  { id: "docs", label: "settings.docsGeneral", icon: DocIcon, group: "docs" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },
   { id: "modules", label: "settings.modules", icon: AppsIcon, group: "server" },
   { id: "health", label: "settings.health", icon: HealthIcon, group: "server" },
