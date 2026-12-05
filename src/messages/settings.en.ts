@@ -638,6 +638,7 @@ export const settingsEn = {
     "The apps on this server. Turning one off hides it for everyone. Its data stays, and comes back when you turn it on.",
   "modules.aboutDrive": "Files and folders, shared with the people you choose, on every device.",
   "modules.aboutNotes": "Quick notes and checklists, kept as Markdown files in each person's Drive.",
+  "modules.aboutDocs": "Documents to write and edit together, kept as .html files in each person's Drive.",
   "modules.size": "Its data takes {size}.",
   "modules.neededBy": "{names} needs {name}, so turn that off first.",
   "modules.memory": "Accordion is using {size} of memory.",

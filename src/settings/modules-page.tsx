@@ -29,6 +29,7 @@ interface Modules {
 const ABOUT: Readonly<Record<string, MessageKey>> = {
   drive: "modules.aboutDrive",
   notes: "modules.aboutNotes",
+  docs: "modules.aboutDocs",
 };
 
 type Asking = { module: ModuleView; on: boolean; needs: ModuleView[] };
