@@ -21,7 +21,7 @@ const target: Target = {
 test("says when a new location's first backup starts", () => {
   assert.deepEqual(targetLines(target, 2), [
     "No backups yet. The first one starts at 2 AM.",
-    "No restore test yet. Accordion runs one each month.",
+    "No restore test yet. One runs each month.",
   ]);
 });
 
@@ -44,7 +44,7 @@ test("adds the reason a rolled-back update didn't work", () => {
     version: "0.2.0",
     reason: "The new version didn't start",
   });
-  assert.match(line, /Accordion 0\.2\.0 didn't work, so Accordion went back to 0\.1\.0, with the data as it was\. The new version didn't start\.$/);
+  assert.match(line, /0\.2\.0 didn't work, so Accordion went back to 0\.1\.0\. The new version didn't start\.$/);
 });
 
 test("lists every connection, with a switch where there is one", () => {
@@ -77,7 +77,7 @@ test("lists every connection, with a switch where there is one", () => {
     ],
   );
   assert.equal(all[3]!.where, "Connects to your router at 192.168.1.1, on your home network.");
-  assert.match(all[4]!.where, /also connects to 1\.1\.1\.1 to learn it\.$/);
+  assert.match(all[4]!.where, /and to 1\.1\.1\.1 to learn your public address, since the router doesn.t say\.$/);
   assert.ok(all[1]!.fixed && !all[1]!.toggle, "an address set by the server's setting has no switch");
   assert.equal(
     all[2]!.where,
