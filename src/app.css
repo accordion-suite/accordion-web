@@ -951,7 +951,9 @@ main.narrow {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-width: calc(var(--sidebar-width) - 12px);
+  /* Less the top bar's padding and gap, so the search starts where the
+     page's panel does. */
+  min-width: calc(var(--sidebar-width) - 20px);
   padding: 4px 8px;
   border-radius: var(--radius-control);
   color: var(--text);
