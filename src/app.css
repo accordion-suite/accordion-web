@@ -1,5 +1,6 @@
-/* The web app's styles. Colors are tokens, so dark mode only changes the
-   tokens. Fonts are the device's own (decision 13).
+/* The web app's styles. Colors, corners, and density are tokens, so dark
+   mode and each style only change the tokens. Fonts are the device's own
+   (decision 13).
 
    Drive's pages and Settings sit in a frame: a top bar, a sidebar on the
    left, and the page itself on a raised panel. On phones, the sidebar
@@ -77,7 +78,17 @@
   --note-brown: #e9dece;
   --note-gray: #e5e8ec;
 
+  /* Shape and density, which a style changes (decision 36). Shapes that
+     mean something stay as they are: avatars and switches are round, and a
+     document's page and its thumbnails keep paper's small corners. */
+  --radius-pill: 999px;
+  --radius-dialog: 24px;
+  --radius-panel: 16px;
   --radius: 12px;
+  --radius-control: 8px;
+  --radius-small: 4px;
+  /* Scales the height of controls and rows, never their width or text. */
+  --density: 1;
   --sidebar-width: 256px;
   --top-bar-height: 64px;
 }
@@ -298,12 +309,12 @@ label {
 input:not([type="checkbox"], [type="radio"]),
 select {
   width: 100%;
-  padding: 10px 12px;
+  padding: calc(10px * var(--density)) 12px;
   font: inherit;
   color: inherit;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 input[type="checkbox"] {
@@ -321,20 +332,20 @@ a.button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 8px 18px;
+  padding: calc(8px * var(--density)) 18px;
   font: inherit;
   font-weight: 600;
   color: var(--accent-text);
   background: var(--accent);
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
   cursor: pointer;
 }
 
 button.wide {
   width: 100%;
-  padding: 10px 18px;
+  padding: calc(10px * var(--density)) 18px;
 }
 
 button.secondary,
@@ -374,8 +385,8 @@ button.link:hover {
 button.icon-button,
 a.icon-button {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: calc(40px * var(--density));
+  height: calc(40px * var(--density));
   padding: 0;
   color: var(--muted);
   background: transparent;
@@ -426,7 +437,7 @@ main.sign-in {
   max-width: 400px;
   padding: 32px;
   background: var(--panel);
-  border-radius: 20px;
+  border-radius: min(20px, var(--radius-dialog));
   box-shadow: var(--shadow);
 }
 
@@ -470,7 +481,7 @@ main.narrow {
   gap: 8px;
   min-width: calc(var(--sidebar-width) - 12px);
   padding: 4px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text);
   font-size: 1.25rem;
   text-decoration: none;
@@ -500,11 +511,11 @@ main.narrow {
   align-items: center;
   gap: 8px;
   max-width: 720px;
-  height: 48px;
+  height: calc(48px * var(--density));
   padding: 0 16px;
   color: var(--muted);
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .search:focus-within {
@@ -634,6 +645,8 @@ dialog.search-options .dialog-close {
   color: #ffffff;
   background: #6b4fbb;
   border: none;
+  /* Round in every style, not shaped like other buttons. */
+  border-radius: 50%;
 }
 
 .sidebar-button {
@@ -666,12 +679,12 @@ dialog.search-options .dialog-close {
   align-self: flex-start;
   gap: 12px;
   margin: 4px 0 16px 4px;
-  padding: 14px 20px 14px 16px;
+  padding: calc(14px * var(--density)) 20px calc(14px * var(--density)) 16px;
   font-weight: 600;
   color: var(--text);
   background: var(--panel);
   border: none;
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
 }
 
@@ -699,14 +712,14 @@ dialog.search-options .dialog-close {
   align-items: center;
   gap: 16px;
   min-width: 0;
-  height: 36px;
+  height: calc(36px * var(--density));
   padding: 0 16px;
   overflow: hidden;
   color: var(--text);
   white-space: nowrap;
   text-overflow: ellipsis;
   text-decoration: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .place:hover,
@@ -862,7 +875,7 @@ dialog.search-options .dialog-close {
   margin: 0 16px 16px 0;
   overflow-y: auto;
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
 }
 
 /* The details panel, as a third column beside the page. */
@@ -875,7 +888,7 @@ dialog.search-options .dialog-close {
   margin: 0 16px 16px 0;
   overflow-y: auto;
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
 }
 
 .details-head {
@@ -944,7 +957,7 @@ dialog.search-options .dialog-close {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 0;
+  padding: calc(4px * var(--density)) 0;
 }
 
 .details-from {
@@ -984,7 +997,7 @@ dialog.search-options .dialog-close {
 }
 
 .details-tabs button {
-  padding: 10px 12px;
+  padding: calc(10px * var(--density)) 12px;
   color: var(--muted);
   font: inherit;
   font-weight: 500;
@@ -1016,7 +1029,7 @@ dialog.search-options .dialog-close {
 }
 
 .activity-entry {
-  padding: 12px 0;
+  padding: calc(12px * var(--density)) 0;
 }
 
 .activity-entry + .activity-entry {
@@ -1100,7 +1113,7 @@ dialog.search-options .dialog-close {
   max-height: min(520px, calc(100vh - 80px));
   overflow-y: auto;
   background: var(--panel);
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -1154,7 +1167,7 @@ dialog.search-options .dialog-close {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 10px 4px 10px 16px;
+  padding: calc(10px * var(--density)) 4px calc(10px * var(--density)) 16px;
   color: inherit;
   text-decoration: none;
 }
@@ -1221,7 +1234,7 @@ dialog.search-options .dialog-close {
 
 main.page {
   min-height: 100%;
-  padding: 16px 24px 32px;
+  padding: calc(16px * var(--density)) 24px 32px;
 }
 
 .page-head {
@@ -1280,7 +1293,7 @@ main.page:has(> .page-head > .page-tools) {
 .crumbs .crumb {
   padding: 2px 8px;
   margin: 0 -8px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .crumbs a {
@@ -1316,11 +1329,11 @@ main.page:has(> .page-head > .page-tools) {
   flex: none;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .view-toggle button {
-  padding: 6px 14px;
+  padding: calc(6px * var(--density)) 14px;
   color: var(--text);
   background: transparent;
   border: none;
@@ -1334,9 +1347,9 @@ main.page:has(> .page-head > .page-tools) {
 
 .banner {
   margin: 0 0 16px;
-  padding: 12px 16px;
+  padding: calc(12px * var(--density)) 16px;
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 /* Only marks a page's summary for the selection box, without changing the
@@ -1398,12 +1411,12 @@ main.page:has(> .page-head > .page-tools) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 8px 6px 14px;
+  padding: calc(6px * var(--density)) 8px calc(6px * var(--density)) 14px;
   font-weight: 500;
   color: var(--text);
   background: transparent;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .chip:hover {
@@ -1434,7 +1447,7 @@ main.page:has(> .page-head > .page-tools) {
   z-index: 2;
   display: flex;
   align-items: center;
-  min-height: 48px;
+  min-height: calc(48px * var(--density));
   margin-bottom: 8px;
   background: var(--panel);
 }
@@ -1453,10 +1466,10 @@ main.page:has(> .page-head > .page-tools) {
   box-sizing: border-box;
   /* Exactly the filters' height, with the buttons centered in it. Even
      half a pixel more moves the list, and text previews visibly jump. */
-  min-height: 48px;
+  min-height: calc(48px * var(--density));
   padding: 0 8px;
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .selection-count {
@@ -1487,7 +1500,7 @@ table.items {
 
 table.items th,
 table.items td {
-  padding: 6px 8px;
+  padding: calc(6px * var(--density)) 8px;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
@@ -1511,7 +1524,7 @@ table.items thead th {
   white-space: nowrap;
   text-overflow: ellipsis;
   background: var(--accent-soft);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 /* Cut items, until they're pasted somewhere, as in a file manager. */
@@ -1591,7 +1604,7 @@ table.items tbody tr.selected {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: 36px;
+  min-height: calc(36px * var(--density));
 }
 
 .item-name {
@@ -1637,7 +1650,7 @@ table.items tbody tr.selected {
   white-space: normal;
   color: var(--text);
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -1923,7 +1936,7 @@ table.items .more-cell {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: 6px 4px 6px 14px;
+  padding: calc(6px * var(--density)) 4px calc(6px * var(--density)) 14px;
 }
 
 .tile {
@@ -1987,7 +2000,7 @@ table.items .more-cell {
   height: 144px;
   margin: 0 8px;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .card-preview .item-icon {
@@ -2029,7 +2042,7 @@ table.items .more-cell {
   align-self: stretch;
   justify-self: stretch;
   margin: 0;
-  padding: 10px 12px;
+  padding: calc(10px * var(--density)) 12px;
   overflow: hidden;
   background: none;
   border-radius: 0;
@@ -2293,10 +2306,10 @@ table.items .snippet {
   align-items: center;
   gap: 16px;
   max-width: min(560px, calc(100vw - 48px));
-  padding: 6px 6px 6px 20px;
+  padding: calc(6px * var(--density)) 6px calc(6px * var(--density)) 20px;
   color: var(--panel);
   background: var(--text);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -2338,7 +2351,7 @@ table.items .snippet {
   font-weight: 600;
   color: var(--accent-text);
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 /* Phones and narrow windows: the sidebar slides in over the page. */
@@ -2390,7 +2403,7 @@ table.items .snippet {
 
   .frame-main {
     margin: 0;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   }
 
   main.page {
@@ -2439,7 +2452,7 @@ dialog {
   color: var(--text);
   background: var(--panel);
   border: none;
-  border-radius: 24px;
+  border-radius: var(--radius-dialog);
   box-shadow: var(--shadow);
 }
 
@@ -2501,7 +2514,7 @@ dialog label {
 .move-folders button.link {
   display: block;
   width: 100%;
-  padding: 10px 4px;
+  padding: calc(10px * var(--density)) 4px;
   font-weight: normal;
   text-align: left;
   overflow-wrap: anywhere;
@@ -2516,9 +2529,9 @@ dialog label {
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow-y: auto;
-  padding: 8px 0;
+  padding: calc(8px * var(--density)) 0;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -2536,7 +2549,7 @@ dialog label {
   justify-content: flex-start;
   gap: 14px;
   width: 100%;
-  padding: 8px 16px;
+  padding: calc(8px * var(--density)) 16px;
   font-weight: normal;
   text-align: left;
   color: var(--text);
@@ -2639,7 +2652,7 @@ button.menu-bar-item {
   color: var(--text);
   background: none;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 button.menu-bar-item:hover,
@@ -2774,7 +2787,7 @@ dialog.viewer h2 {
   padding: 32px 40px;
   color: var(--text);
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -3020,7 +3033,7 @@ pre.text-page {
   height: auto;
   max-width: 100%;
   max-height: 320px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .viewer-note .item-icon {
@@ -3048,7 +3061,7 @@ pre.text-page {
 .viewer-book-cover img {
   width: 100%;
   height: auto;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   box-shadow: var(--shadow);
 }
 
@@ -3191,7 +3204,7 @@ dialog.versions-dialog {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 10px 0;
+  padding: calc(10px * var(--density)) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3275,7 +3288,7 @@ dialog.share-dialog {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: 10px 0;
+  padding: calc(10px * var(--density)) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3327,7 +3340,7 @@ dialog.share-dialog {
   overflow-y: auto;
   padding: 12px 16px;
   background: var(--panel);
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow);
 }
 
@@ -3362,7 +3375,7 @@ dialog.share-dialog {
   grid-template-columns: 1fr auto;
   gap: 4px 8px;
   align-items: center;
-  padding: 8px 0;
+  padding: calc(8px * var(--density)) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -3418,7 +3431,7 @@ a.icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 select {
@@ -3437,7 +3450,7 @@ select.short {
   margin: 16px auto;
   padding: 8px;
   background: #ffffff;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .qr-code svg {
@@ -3450,7 +3463,7 @@ pre {
   padding: 12px 16px;
   overflow-x: auto;
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .done {
@@ -3488,7 +3501,7 @@ main.settings-page {
 
 .settings-card {
   margin: 0 0 16px;
-  padding: 20px 24px;
+  padding: calc(20px * var(--density)) 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -3574,7 +3587,7 @@ dialog label + .hint {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 12px 0;
+  padding: calc(12px * var(--density)) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -3692,7 +3705,7 @@ label.choice input {
   margin: 12px 0;
   padding: 12px 16px;
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .secret code {
@@ -3720,7 +3733,7 @@ label.choice input {
   text-align: center;
   overflow-wrap: anywhere;
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 dl.facts {
@@ -3816,12 +3829,12 @@ input.switch:checked::before {
   color: var(--muted);
   vertical-align: middle;
   background: var(--surface);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .overall {
   margin: 0 0 16px;
-  padding: 14px 20px;
+  padding: calc(14px * var(--density)) 20px;
   font-size: 1.125rem;
   font-weight: 500;
   border-radius: var(--radius);
@@ -3913,7 +3926,7 @@ input.switch:checked::before {
     z-index: 4;
     width: min(360px, 100vw);
     margin: 0;
-    border-radius: 16px 0 0;
+    border-radius: var(--radius-panel) 0 0;
     box-shadow: var(--shadow);
   }
 }
@@ -3965,7 +3978,7 @@ dialog.shortcuts dl > div {
   display: grid;
   grid-template-columns: 12rem 1fr;
   gap: 12px;
-  padding: 6px 0;
+  padding: calc(6px * var(--density)) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3986,7 +3999,7 @@ dialog.shortcuts kbd {
   white-space: nowrap;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 /* The folder colors to pick from. */
@@ -4005,7 +4018,7 @@ dialog.shortcuts kbd {
   padding: 0;
   background: var(--surface);
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--radius);
 }
 
 .swatch[aria-checked="true"] {
@@ -4091,7 +4104,7 @@ dialog.shortcuts kbd {
   height: 14px;
   margin: 3px;
   background: var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 /* Links in the share dialog (decision 22). */
@@ -4191,7 +4204,7 @@ dialog.shortcuts kbd {
   cursor: pointer;
   background: var(--note-bg, var(--panel));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 /* A colored note needs no border. Its color class follows a space. */
@@ -4222,7 +4235,7 @@ dialog.shortcuts kbd {
 .note-card > .note-cover:first-child {
   margin: -12px -16px 12px;
   overflow: hidden;
-  border-radius: 7px 7px 0 0;
+  border-radius: calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px) 0 0;
 }
 
 .note-cover ~ .note-pin {
@@ -4242,7 +4255,7 @@ dialog.shortcuts kbd {
   max-width: 100%;
   max-height: 320px;
   margin: 4px 0;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 /* The pictures at the top of an open note. One fills the width, and more
@@ -4264,7 +4277,7 @@ dialog.shortcuts kbd {
   position: relative;
   overflow: hidden;
   background: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .note-images img {
@@ -4312,7 +4325,7 @@ dialog.shortcuts kbd {
   padding: 16px;
   text-align: center;
   border: 2px dashed var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .note-adding {
@@ -4373,7 +4386,7 @@ dialog.shortcuts kbd {
   margin: 0 0 12px;
   padding: 8px 12px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4587,7 +4600,7 @@ label.choice.folder-choice {
   padding: 2px 10px;
   font-size: 0.75rem;
   background: rgb(127 127 127 / 0.18);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 /* The reader's own reminder, as a chip like a label's. One that rang and
@@ -4601,7 +4614,7 @@ label.choice.folder-choice {
   color: inherit;
   background: rgb(127 127 127 / 0.18);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -4740,7 +4753,7 @@ button.place {
   text-align: left;
   background: none;
   border: none;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
 }
 
@@ -4750,7 +4763,7 @@ button.place {
   padding: 8px 16px;
   background: var(--note-bg, var(--panel));
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -4823,7 +4836,7 @@ input.note-title-field {
   font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace;
   font-size: 0.875em;
   background: var(--surface);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .note-rich pre.note-code {
@@ -4852,7 +4865,7 @@ input.note-title-field {
   padding: 2px 4px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .note-format-bar .icon-button[aria-pressed="true"],
@@ -5341,7 +5354,7 @@ button.checklist-add {
   text-decoration: none;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 
@@ -5500,7 +5513,7 @@ button.checklist-add {
   flex: none;
   padding: 4px;
   color: var(--kind-document);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .docs-home-link:hover {
@@ -5559,7 +5572,7 @@ button.checklist-add {
   font-size: 1.125rem;
   background: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .docs-head .docs-name:hover:not([readonly]),
@@ -5575,7 +5588,7 @@ button.checklist-add {
   flex: none;
   padding: 2px 8px;
   white-space: nowrap;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--muted);
   background: var(--surface);
   font-size: 0.8125rem;
@@ -5624,7 +5637,7 @@ button.checklist-add {
   margin: 0 16px;
   padding: 4px 8px;
   background: var(--surface);
-  border-radius: 24px;
+  border-radius: var(--radius-dialog);
 }
 
 .docs-tool[aria-pressed="true"] {
@@ -5673,7 +5686,7 @@ button.checklist-add {
   font-size: 0.875rem;
   background: none;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .docs-style:hover {
@@ -5742,7 +5755,7 @@ button.checklist-add {
   z-index: 6;
   padding: 12px;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -5803,7 +5816,7 @@ button.checklist-add {
   height: 24px;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
   background: none;
 }
 
@@ -5834,7 +5847,7 @@ button.checklist-add {
   padding: 8px 8px 12px 16px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
 
@@ -5930,7 +5943,7 @@ button.checklist-add {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   cursor: pointer;
 }
 
@@ -6041,7 +6054,7 @@ button.checklist-add {
   color: var(--text);
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   resize: none;
 }
 
@@ -6068,7 +6081,7 @@ button.checklist-add {
   color: var(--on-accent-soft);
   font-weight: 600;
   background: var(--accent-soft);
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 /* The people to mention, under the comment box as @ is typed. */
@@ -6083,7 +6096,7 @@ button.checklist-add {
   overflow-y: auto;
   list-style: none;
   background: var(--panel);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -6135,7 +6148,7 @@ button.checklist-add {
   justify-content: flex-start;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .docs-thread-reopen {
@@ -6215,7 +6228,7 @@ button.checklist-add {
   font-size: 0.875rem;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   box-shadow: var(--shadow);
 }
 
@@ -6626,7 +6639,7 @@ button.checklist-add {
   padding: 2px 8px;
   color: #1f1f1f;
   background: #e8eaed;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .docs-part-bar label {
@@ -6997,7 +7010,7 @@ strong [data-weight="600"] {
   font-size: 0.8125rem;
   background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-small);
 }
 
 .docs-picture-bar button:hover {
@@ -7122,7 +7135,7 @@ strong [data-weight="600"] {
   color: inherit;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   resize: vertical;
 }
 
@@ -7377,7 +7390,7 @@ strong [data-weight="600"] {
     flex-wrap: nowrap;
     margin: 0 8px;
     overflow-x: auto;
-    border-radius: 12px;
+    border-radius: var(--radius);
     scrollbar-width: none;
   }
 
@@ -7424,7 +7437,7 @@ dialog.docs-open-dialog {
   padding: 8px;
   color: inherit;
   text-decoration: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 
 .docs-open-list a:hover,
