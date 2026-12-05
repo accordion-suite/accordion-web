@@ -40,3 +40,27 @@ export function setAppearance(appearance: Appearance): void {
   }
   applyAppearance(appearance);
 }
+
+// The style, Bubble or Slate (decision 36). The account keeps it; this
+// browser keeps the last one it saw, so the page draws in it from the start.
+
+export type Style = "bubble" | "slate";
+
+const STYLE_KEY = "accordion.style";
+
+export function savedStyle(): Style {
+  try {
+    if (localStorage.getItem(STYLE_KEY) === "slate") return "slate";
+  } catch {
+    // Storage can be blocked, such as in a private window.
+  }
+  return "bubble";
+}
+
+/** Sets the page's shapes. app.css reads data-style, and without it draws
+ * Bubble. */
+export function applyStyle(style: Style): void {
+  const root = document.documentElement;
+  if (style === "bubble") delete root.dataset["style"];
+  else root.dataset["style"] = style;
+}

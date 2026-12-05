@@ -93,6 +93,29 @@
   --top-bar-height: 64px;
 }
 
+/* Slate: small corners, neutral grays, borders instead of tinted surfaces,
+   and denser rows (decision 36). Bubble is everything above. Its dark
+   colors come after the dark blocks below, so they win there. */
+:root[data-style="slate"] {
+  --text: #1b1b1f;
+  --muted: #5d5f66;
+  --page: #f4f4f5;
+  --panel: #ffffff;
+  --surface: #efeff1;
+  --surface-strong: #e4e4e7;
+  --border: #d9d9de;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 2px 8px rgb(0 0 0 / 0.08);
+
+  --radius-pill: 6px;
+  --radius-dialog: 8px;
+  --radius-panel: 6px;
+  --radius: 6px;
+  --radius-control: 4px;
+  --radius-small: 2px;
+  --density: 0.8;
+  --top-bar-height: 56px;
+}
+
 /* Dark colors, for a device set to dark unless the reader chose Light in
    Settings, and for anyone who chose Dark. CSS can't share one block
    between a media query and a selector, so the tokens appear twice. Change
@@ -241,6 +264,31 @@
   color-scheme: light;
 }
 
+/* Slate's dark grays, twice for the same reason as Bubble's. */
+@media (prefers-color-scheme: dark) {
+  :root[data-style="slate"]:not([data-theme="light"]) {
+    --text: #e6e6e9;
+    --muted: #a3a3ab;
+    --page: #161618;
+    --panel: #1e1e21;
+    --surface: #28282c;
+    --surface-strong: #333338;
+    --border: #3b3b41;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.4);
+  }
+}
+
+:root[data-style="slate"][data-theme="dark"] {
+  --text: #e6e6e9;
+  --muted: #a3a3ab;
+  --page: #161618;
+  --panel: #1e1e21;
+  --surface: #28282c;
+  --surface-strong: #333338;
+  --border: #3b3b41;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 8px rgb(0 0 0 / 0.4);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -309,7 +357,7 @@ label {
 input:not([type="checkbox"], [type="radio"]),
 select {
   width: 100%;
-  padding: calc(10px * var(--density)) 12px;
+  padding: round(10px * var(--density), 1px) 12px;
   font: inherit;
   color: inherit;
   background: var(--panel);
@@ -332,7 +380,7 @@ a.button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: calc(8px * var(--density)) 18px;
+  padding: round(8px * var(--density), 1px) 18px;
   font: inherit;
   font-weight: 600;
   color: var(--accent-text);
@@ -345,7 +393,7 @@ a.button {
 
 button.wide {
   width: 100%;
-  padding: calc(10px * var(--density)) 18px;
+  padding: round(10px * var(--density), 1px) 18px;
 }
 
 button.secondary,
@@ -385,8 +433,8 @@ button.link:hover {
 button.icon-button,
 a.icon-button {
   flex: none;
-  width: calc(40px * var(--density));
-  height: calc(40px * var(--density));
+  width: round(40px * var(--density), 1px);
+  height: round(40px * var(--density), 1px);
   padding: 0;
   color: var(--muted);
   background: transparent;
@@ -511,7 +559,7 @@ main.narrow {
   align-items: center;
   gap: 8px;
   max-width: 720px;
-  height: calc(48px * var(--density));
+  height: round(48px * var(--density), 1px);
   padding: 0 16px;
   color: var(--muted);
   background: var(--surface);
@@ -679,7 +727,7 @@ dialog.search-options .dialog-close {
   align-self: flex-start;
   gap: 12px;
   margin: 4px 0 16px 4px;
-  padding: calc(14px * var(--density)) 20px calc(14px * var(--density)) 16px;
+  padding: round(14px * var(--density), 1px) 20px round(14px * var(--density), 1px) 16px;
   font-weight: 600;
   color: var(--text);
   background: var(--panel);
@@ -712,7 +760,7 @@ dialog.search-options .dialog-close {
   align-items: center;
   gap: 16px;
   min-width: 0;
-  height: calc(36px * var(--density));
+  height: round(36px * var(--density), 1px);
   padding: 0 16px;
   overflow: hidden;
   color: var(--text);
@@ -957,7 +1005,7 @@ dialog.search-options .dialog-close {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(4px * var(--density)) 0;
+  padding: round(4px * var(--density), 1px) 0;
 }
 
 .details-from {
@@ -997,7 +1045,7 @@ dialog.search-options .dialog-close {
 }
 
 .details-tabs button {
-  padding: calc(10px * var(--density)) 12px;
+  padding: round(10px * var(--density), 1px) 12px;
   color: var(--muted);
   font: inherit;
   font-weight: 500;
@@ -1029,7 +1077,7 @@ dialog.search-options .dialog-close {
 }
 
 .activity-entry {
-  padding: calc(12px * var(--density)) 0;
+  padding: round(12px * var(--density), 1px) 0;
 }
 
 .activity-entry + .activity-entry {
@@ -1167,7 +1215,7 @@ dialog.search-options .dialog-close {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: calc(10px * var(--density)) 4px calc(10px * var(--density)) 16px;
+  padding: round(10px * var(--density), 1px) 4px round(10px * var(--density), 1px) 16px;
   color: inherit;
   text-decoration: none;
 }
@@ -1234,7 +1282,7 @@ dialog.search-options .dialog-close {
 
 main.page {
   min-height: 100%;
-  padding: calc(16px * var(--density)) 24px 32px;
+  padding: round(16px * var(--density), 1px) 24px 32px;
 }
 
 .page-head {
@@ -1333,7 +1381,7 @@ main.page:has(> .page-head > .page-tools) {
 }
 
 .view-toggle button {
-  padding: calc(6px * var(--density)) 14px;
+  padding: round(6px * var(--density), 1px) 14px;
   color: var(--text);
   background: transparent;
   border: none;
@@ -1347,7 +1395,7 @@ main.page:has(> .page-head > .page-tools) {
 
 .banner {
   margin: 0 0 16px;
-  padding: calc(12px * var(--density)) 16px;
+  padding: round(12px * var(--density), 1px) 16px;
   background: var(--surface);
   border-radius: var(--radius-control);
 }
@@ -1411,7 +1459,7 @@ main.page:has(> .page-head > .page-tools) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: calc(6px * var(--density)) 8px calc(6px * var(--density)) 14px;
+  padding: round(6px * var(--density), 1px) 8px round(6px * var(--density), 1px) 14px;
   font-weight: 500;
   color: var(--text);
   background: transparent;
@@ -1447,7 +1495,7 @@ main.page:has(> .page-head > .page-tools) {
   z-index: 2;
   display: flex;
   align-items: center;
-  min-height: calc(48px * var(--density));
+  min-height: round(48px * var(--density), 1px);
   margin-bottom: 8px;
   background: var(--panel);
 }
@@ -1466,7 +1514,7 @@ main.page:has(> .page-head > .page-tools) {
   box-sizing: border-box;
   /* Exactly the filters' height, with the buttons centered in it. Even
      half a pixel more moves the list, and text previews visibly jump. */
-  min-height: calc(48px * var(--density));
+  min-height: round(48px * var(--density), 1px);
   padding: 0 8px;
   background: var(--surface);
   border-radius: var(--radius-pill);
@@ -1500,7 +1548,7 @@ table.items {
 
 table.items th,
 table.items td {
-  padding: calc(6px * var(--density)) 8px;
+  padding: round(6px * var(--density), 1px) 8px;
   text-align: left;
   border-bottom: 1px solid var(--border);
 }
@@ -1604,7 +1652,7 @@ table.items tbody tr.selected {
   display: flex;
   align-items: center;
   gap: 14px;
-  min-height: calc(36px * var(--density));
+  min-height: round(36px * var(--density), 1px);
 }
 
 .item-name {
@@ -1936,7 +1984,7 @@ table.items .more-cell {
   align-items: center;
   gap: 12px;
   min-width: 0;
-  padding: calc(6px * var(--density)) 4px calc(6px * var(--density)) 14px;
+  padding: round(6px * var(--density), 1px) 4px round(6px * var(--density), 1px) 14px;
 }
 
 .tile {
@@ -2042,7 +2090,7 @@ table.items .more-cell {
   align-self: stretch;
   justify-self: stretch;
   margin: 0;
-  padding: calc(10px * var(--density)) 12px;
+  padding: round(10px * var(--density), 1px) 12px;
   overflow: hidden;
   background: none;
   border-radius: 0;
@@ -2306,7 +2354,7 @@ table.items .snippet {
   align-items: center;
   gap: 16px;
   max-width: min(560px, calc(100vw - 48px));
-  padding: calc(6px * var(--density)) 6px calc(6px * var(--density)) 20px;
+  padding: round(6px * var(--density), 1px) 6px round(6px * var(--density), 1px) 20px;
   color: var(--panel);
   background: var(--text);
   border-radius: var(--radius-control);
@@ -2514,7 +2562,7 @@ dialog label {
 .move-folders button.link {
   display: block;
   width: 100%;
-  padding: calc(10px * var(--density)) 4px;
+  padding: round(10px * var(--density), 1px) 4px;
   font-weight: normal;
   text-align: left;
   overflow-wrap: anywhere;
@@ -2529,7 +2577,7 @@ dialog label {
   max-width: calc(100vw - 16px);
   max-height: calc(100vh - 16px);
   overflow-y: auto;
-  padding: calc(8px * var(--density)) 0;
+  padding: round(8px * var(--density), 1px) 0;
   background: var(--panel);
   border-radius: var(--radius-control);
   box-shadow: var(--shadow);
@@ -2549,7 +2597,7 @@ dialog label {
   justify-content: flex-start;
   gap: 14px;
   width: 100%;
-  padding: calc(8px * var(--density)) 16px;
+  padding: round(8px * var(--density), 1px) 16px;
   font-weight: normal;
   text-align: left;
   color: var(--text);
@@ -3204,7 +3252,7 @@ dialog.versions-dialog {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: calc(10px * var(--density)) 0;
+  padding: round(10px * var(--density), 1px) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3288,7 +3336,7 @@ dialog.share-dialog {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-  padding: calc(10px * var(--density)) 0;
+  padding: round(10px * var(--density), 1px) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -3375,7 +3423,7 @@ dialog.share-dialog {
   grid-template-columns: 1fr auto;
   gap: 4px 8px;
   align-items: center;
-  padding: calc(8px * var(--density)) 0;
+  padding: round(8px * var(--density), 1px) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -3501,7 +3549,7 @@ main.settings-page {
 
 .settings-card {
   margin: 0 0 16px;
-  padding: calc(20px * var(--density)) 24px;
+  padding: round(20px * var(--density), 1px) 24px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -3587,7 +3635,7 @@ dialog label + .hint {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: calc(12px * var(--density)) 0;
+  padding: round(12px * var(--density), 1px) 0;
   border-top: 1px solid var(--border);
 }
 
@@ -3834,7 +3882,7 @@ input.switch:checked::before {
 
 .overall {
   margin: 0 0 16px;
-  padding: calc(14px * var(--density)) 20px;
+  padding: round(14px * var(--density), 1px) 20px;
   font-size: 1.125rem;
   font-weight: 500;
   border-radius: var(--radius);
@@ -3978,7 +4026,7 @@ dialog.shortcuts dl > div {
   display: grid;
   grid-template-columns: 12rem 1fr;
   gap: 12px;
-  padding: calc(6px * var(--density)) 0;
+  padding: round(6px * var(--density), 1px) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -7805,4 +7853,54 @@ label.choice.docs-history-named {
 
 .docs-print .docs-sheet {
   box-shadow: none;
+}
+
+/* Slate's shapes beyond its tokens (decision 36): flat, with borders where
+   Bubble raises or tints. Each selector is wrapped in :where() so it weighs
+   the same as Bubble's rule it follows, and hover and open states still
+   win. */
+:where(:root[data-style="slate"]) .frame-main {
+  border: 1px solid var(--border);
+}
+
+:where(:root[data-style="slate"]) .search {
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+:where(:root[data-style="slate"]) .search:focus-within {
+  border-color: var(--focus);
+  box-shadow: none;
+}
+
+:where(:root[data-style="slate"]) .new-button {
+  color: var(--accent-text);
+  background: var(--accent);
+  box-shadow: none;
+}
+
+:where(:root[data-style="slate"]) .new-button:hover,
+:where(:root[data-style="slate"]) .new-button[aria-expanded="true"] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 85%, var(--text));
+}
+
+:where(:root[data-style="slate"]) .tile,
+:where(:root[data-style="slate"]) .card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+/* Selected cards and drop targets keep their own colors under the
+   pointer. */
+:where(:root[data-style="slate"]) .tile:hover:not(.selected, .drop-target),
+:where(:root[data-style="slate"]) .card:hover:not(.selected) {
+  background: var(--surface);
+}
+
+/* On a phone the frame fills the screen, so only its top edge shows. */
+@media (max-width: 800px) {
+  :where(:root[data-style="slate"]) .frame-main {
+    border-width: 1px 0 0;
+  }
 }
