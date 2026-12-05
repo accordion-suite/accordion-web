@@ -115,7 +115,7 @@ export function NoteCard({
         <p class="note-sharing">
           {note.owner ? (
             <span class="avatar tiny" title={t("notes.sharedBy", { name: ownerName })} aria-label={t("notes.sharedBy", { name: ownerName })}>
-              {[...ownerName.trim()][0]?.toUpperCase() ?? "?"}
+              <span>{[...ownerName.trim()][0]?.toUpperCase() ?? "?"}</span>
             </span>
           ) : (
             <span class="note-shared-mark" title={t("notes.sharedWithOthers")} aria-label={t("notes.sharedWithOthers")}>

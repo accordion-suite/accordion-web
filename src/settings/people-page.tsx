@@ -193,7 +193,7 @@ export function PeoplePage() {
             {data.people.map((person) => (
               <li key={person.id} class="row">
                 <span class="avatar small" aria-hidden="true">
-                  {[...person.display_name.trim()][0]?.toUpperCase() ?? "?"}
+                  <span>{[...person.display_name.trim()][0]?.toUpperCase() ?? "?"}</span>
                 </span>
                 <div class="row-text">
                   <strong>

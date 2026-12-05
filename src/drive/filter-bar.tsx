@@ -96,7 +96,11 @@ export function usePersonIndex(filter: string, people: readonly Person[]): Perso
 
 /** A person's first letter in a circle, as the account button shows it. */
 function Initial({ name }: { name: string }) {
-  return <span class="avatar tiny">{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>;
+  return (
+    <span class="avatar tiny">
+      <span>{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>
+    </span>
+  );
 }
 
 /** The filters in the page's address. */

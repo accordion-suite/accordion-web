@@ -216,7 +216,7 @@ function CommentBox({
                 onMouseEnter={() => setPicked(index)}
               >
                 <span class="docs-comment-avatar" aria-hidden="true">
-                  {initials(person.name)}
+                  <span>{initials(person.name)}</span>
                 </span>
                 <span class="docs-mention-who">
                   <span>{person.name}</span>
@@ -305,7 +305,7 @@ function CommentItem({
     <div class="docs-comment-item">
       <div class="docs-comment-head">
         <span class="docs-comment-avatar" aria-hidden="true">
-          {initials(name)}
+          <span>{initials(name)}</span>
         </span>
         <span class="docs-comment-who">
           <strong>{name}</strong>

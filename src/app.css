@@ -1123,6 +1123,14 @@ dialog.search-options .dialog-close {
   border-radius: 50%;
 }
 
+/* A letter's line has room for accents above and descenders below, so
+   centering the line leaves a capital off center, by a different amount in
+   each font. Trimming it to the capital's height centers the letter itself. */
+.avatar > span,
+.docs-comment-avatar > span {
+  text-box: trim-both cap alphabetic;
+}
+
 .sidebar-button {
   display: none;
 }

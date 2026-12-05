@@ -90,7 +90,7 @@ export function TopBar({
         onClick={(event) => setAccount({ place: { under: event.currentTarget }, byKeyboard: event.detail === 0 })}
       >
         {/* The first letter, as Google's apps show it. */}
-        {[...name.trim()][0]?.toUpperCase() ?? "?"}
+        <span>{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>
       </button>
       {account && (
         <Menu
