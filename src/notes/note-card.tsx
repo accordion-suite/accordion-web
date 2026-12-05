@@ -6,6 +6,7 @@
 import { MarkdownView } from "../drive/markdown-view.tsx";
 import { holdDrag } from "../drive/move.ts";
 import { t } from "../i18n.ts";
+import { Face } from "../shell/avatar.tsx";
 import { isChecklist, readChecklist } from "./checklist.ts";
 import { useListSettings } from "./preferences.ts";
 import { ArchiveIcon, LabelIcon, MicIcon, PaletteIcon, PinIcon, ReminderIcon } from "./icons.tsx";
@@ -115,7 +116,7 @@ export function NoteCard({
         <p class="note-sharing">
           {note.owner ? (
             <span class="avatar tiny" title={t("notes.sharedBy", { name: ownerName })} aria-label={t("notes.sharedBy", { name: ownerName })}>
-              <span>{[...ownerName.trim()][0]?.toUpperCase() ?? "?"}</span>
+              <Face user={note.owner?.id} name={ownerName} />
             </span>
           ) : (
             <span class="note-shared-mark" title={t("notes.sharedWithOthers")} aria-label={t("notes.sharedWithOthers")}>

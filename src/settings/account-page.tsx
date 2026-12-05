@@ -1,4 +1,4 @@
-// Account: the reader's name, username, and password.
+// Account: the reader's picture, name, username, and password.
 
 import { useState } from "preact/hooks";
 
@@ -6,11 +6,17 @@ import { api, type Session } from "../api.ts";
 import { t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
 import { SettingsPage } from "./layout.tsx";
+import { PictureChooser } from "./picture-chooser.tsx";
 import { type Outcome, OutcomeLine } from "./parts.tsx";
 
 export function AccountPage({ session, onChanged }: { session: Session; onChanged: () => Promise<void> }) {
   return (
     <SettingsPage title={t("settings.account")}>
+      <section class="settings-card">
+        <h2>{t("picture.title")}</h2>
+        <p class="hint">{t("picture.hint")}</p>
+        <PictureChooser user={session.user.id} name={session.user.display_name} path="/api/account/picture" />
+      </section>
       <NameForm session={session} onChanged={onChanged} />
       <PasswordForm username={session.user.username} />
     </SettingsPage>

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { api } from "../api.ts";
 
 import { type MessageKey, t } from "../i18n.ts";
+import { Face } from "../shell/avatar.tsx";
 import { Menu, type MenuPlace } from "../shell/menu.tsx";
 import { navigate, useQuery } from "../shell/router.ts";
 import type { Person } from "./dialogs.tsx";
@@ -94,11 +95,12 @@ export function usePersonIndex(filter: string, people: readonly Person[]): Perso
   return useMemo(() => (ready ? { username, name, shared: shared.ids } : null), [ready, username, name, shared]);
 }
 
-/** A person's first letter in a circle, as the account button shows it. */
-function Initial({ name }: { name: string }) {
+/** A person's picture or first letter in a circle, as the account button
+ * shows it. */
+function Initial({ user, name }: { user?: string; name: string }) {
   return (
     <span class="avatar tiny">
-      <span>{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>
+      <Face user={user} name={name} />
     </span>
   );
 }
@@ -234,14 +236,14 @@ export function FilterBar({
   );
 }
 
-/** A People filter choice's icon: the person's initial, or for the reader's
+/** A People filter choice's icon: the person's picture or initial, or for the reader's
  * own choices, the icons their pages have in the sidebar. `name` is for a
  * choice that isn't someone on the server, such as a removed account. */
 export function personIcon(value: string, everyone: readonly Person[], name?: string) {
   if (value === "me") return <DriveIcon />;
   if (value === "shared") return <SharedOutIcon />;
   const person = everyone.find((each) => withPerson(each.username) === value);
-  return <Initial name={person?.display_name ?? name ?? ""} />;
+  return <Initial user={person?.id} name={person?.display_name ?? name ?? ""} />;
 }
 
 /** Choices with their messages' keys, as choices with their words. */

@@ -1127,8 +1127,28 @@ dialog.search-options .dialog-close {
    centering the line leaves a capital off center, by a different amount in
    each font. Trimming it to the capital's height centers the letter itself. */
 .avatar > span,
-.docs-comment-avatar > span {
+.docs-comment-avatar > span,
+.docs-visitor > span {
   text-box: trim-both cap alphabetic;
+}
+
+/* A person's picture fills their circle in place of the initial. */
+.avatar-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar:has(> .avatar-picture),
+.docs-comment-avatar:has(> .avatar-picture) {
+  background: none;
+}
+
+/* In a document, the caret's color stays as a ring around the picture. */
+.docs-visitor:has(> .avatar-picture) {
+  padding: 2px;
 }
 
 .sidebar-button {
@@ -8520,3 +8540,131 @@ label.choice.docs-history-named {
   outline-offset: 2px;
 }
 
+
+/* Pictures (decision 37): the reader's own on Account, and someone's in
+   People's Change picture. */
+
+.avatar.large {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin: 0;
+  font-size: 2.5rem;
+  font-weight: 600;
+}
+
+.picture-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.picture-actions {
+  display: grid;
+  gap: 8px;
+}
+
+.picture-actions .hint {
+  margin: 0;
+}
+
+.picture-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picture-pick {
+  margin: 24px 0 0;
+  font-size: 1rem;
+}
+
+.picture-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.picture-choice {
+  display: flex;
+  margin: 0;
+  padding: 4px;
+  font-weight: normal;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.picture-choice:hover {
+  background: var(--surface);
+}
+
+.picture-swatch {
+  display: block;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.avatar.picture-swatch {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.picture-choice:has(input:checked) .picture-swatch {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--text);
+}
+
+.picture-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The photo under its circle, as big as fits. */
+.crop-view {
+  display: block;
+  width: 288px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: var(--radius-control);
+  cursor: grab;
+  touch-action: none;
+}
+
+.crop-view:active {
+  cursor: grabbing;
+}
+
+.crop-view:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.crop-dialog .hint {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+.crop-zoom {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+  color: var(--muted);
+}
+
+.crop-zoom input {
+  flex: 1;
+  accent-color: var(--accent);
+}

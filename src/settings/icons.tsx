@@ -114,3 +114,24 @@ export const LogIcon = () => (
     <path d="M9 11h6M9 14.5h4" {...line} />
   </Icon>
 );
+
+/** Two people, for a group's row. */
+export function GroupIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" />
+      <circle cx="16.5" cy="9" r="2.6" />
+      <path d="M15.5 13.7c2.8-.4 5 1.7 5 4.8" />
+    </svg>
+  );
+}

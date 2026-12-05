@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ApiError, api } from "../api.ts";
 import { formatDate, formatList, formatSize, type MessageKey, t } from "../i18n.ts";
+import { GroupIcon } from "../settings/icons.tsx";
+import { Face } from "../shell/avatar.tsx";
 import { Dialog, problemText as message } from "../shell/dialog.tsx";
 import type { Child } from "./folder-upload.ts";
 import {
@@ -806,6 +808,9 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
           <ul class="share-people">
             {you && (
               <li>
+                <span class="avatar small" aria-hidden="true">
+                  <Face user={you.id} name={you.display_name} />
+                </span>
                 <span class="share-name">
                   <span>{t("share.ownerYou", { name: you.display_name })}</span>
                   <span class="share-username">{you.username}</span>
@@ -815,6 +820,9 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
             )}
             {groupShares.map((entry) => (
               <li key={`group-${entry.group}`}>
+                <span class="avatar small group-avatar" aria-hidden="true">
+                  <GroupIcon />
+                </span>
                 <span class="share-name">
                   <span>{entry.name}</span>
                   <span class="share-username">{groupHint(entry)}</span>
@@ -856,6 +864,9 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
             ))}
             {shares.map((entry) => (
               <li key={entry.user}>
+                <span class="avatar small" aria-hidden="true">
+                  <Face user={entry.user} name={entry.display_name} />
+                </span>
                 <span class="share-name">
                   <span>{entry.display_name}</span>
                   <span class="share-username">{entry.username}</span>

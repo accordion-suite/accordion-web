@@ -10,6 +10,7 @@ import { MenuIcon } from "../drive/icons.tsx";
 import { SettingsIcon } from "../settings/icons.tsx";
 import { t } from "../i18n.ts";
 import { AppsButton } from "./apps.tsx";
+import { Face } from "./avatar.tsx";
 import { Menu, SEPARATOR, type MenuPlace } from "./menu.tsx";
 import { NotificationsButton } from "./notifications.tsx";
 import { followLink, navigate } from "./router.ts";
@@ -89,8 +90,8 @@ export function TopBar({
         aria-expanded={account !== null}
         onClick={(event) => setAccount({ place: { under: event.currentTarget }, byKeyboard: event.detail === 0 })}
       >
-        {/* The first letter, as Google's apps show it. */}
-        <span>{[...name.trim()][0]?.toUpperCase() ?? "?"}</span>
+        {/* Their picture, or the first letter, as Google's apps show it. */}
+        <Face user={session.user.id} name={name} />
       </button>
       {account && (
         <Menu

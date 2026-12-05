@@ -9,6 +9,7 @@ import { t } from "../i18n.ts";
 import { ConfirmDialog } from "../shell/dialog.tsx";
 import { Menu, type MenuPlace } from "../shell/menu.tsx";
 import { MoreIcon } from "../drive/icons.tsx";
+import { GroupIcon } from "./icons.tsx";
 import { FormDialog, LoadState, useLoad } from "./parts.tsx";
 
 export interface Group {
@@ -266,26 +267,5 @@ function RenameGroupDialog({
         onInput={(event) => setName(event.currentTarget.value)}
       />
     </FormDialog>
-  );
-}
-
-/** Two people, for a group's row. */
-function GroupIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3.5 19c0-3.2 2.5-5.5 5.5-5.5s5.5 2.3 5.5 5.5" />
-      <circle cx="16.5" cy="9" r="2.6" />
-      <path d="M15.5 13.7c2.8-.4 5 1.7 5 4.8" />
-    </svg>
   );
 }

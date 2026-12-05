@@ -14,6 +14,8 @@ const ACCOUNT_CHANGES: Record<string, MessageKey> = {
   device_setup: "log.deviceSetup",
   device_setup_canceled: "log.deviceSetupCanceled",
   quota: "log.quota",
+  picture: "log.picture",
+  picture_removed: "log.pictureRemoved",
 };
 
 const BACKUP_CHANGES: Record<string, MessageKey> = {

@@ -24,6 +24,9 @@ export interface DocComment {
   id: string;
   /** The author's name. */
   name: string;
+  /** The author's account, for their picture. Servers from before
+   * pictures don't send it. */
+  author?: string | null;
   /** Whether the reader wrote it, and so can change it. */
   mine: boolean;
   can_delete: boolean;

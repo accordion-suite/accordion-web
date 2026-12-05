@@ -9,6 +9,7 @@ import { useState } from "preact/hooks";
 import { api } from "../api.ts";
 import { formatMoment, formatSize, t } from "../i18n.ts";
 import { ConfirmDialog, Dialog, problemText } from "../shell/dialog.tsx";
+import { Face } from "../shell/avatar.tsx";
 import { Menu, SEPARATOR, type MenuEntry, type MenuPlace } from "../shell/menu.tsx";
 import { MoreIcon } from "../drive/icons.tsx";
 import { usedText } from "../drive/storage-meter.tsx";
@@ -16,6 +17,7 @@ import { LIMIT_UNITS, limitBytes, limitParts } from "./limits.ts";
 import { SettingsPage } from "./layout.tsx";
 import { GroupsCard } from "./groups-card.tsx";
 import { FormDialog, LoadState, Secret, useLoad } from "./parts.tsx";
+import { PictureChooser } from "./picture-chooser.tsx";
 import { usePasswordCheck } from "./password-check.tsx";
 
 type Role = "owner" | "admin" | "user";
@@ -67,6 +69,7 @@ type Open =
   | { kind: "setup"; name: string; setup: MadeSetup }
   | { kind: "reset"; person: Person }
   | { kind: "rename"; person: Person }
+  | { kind: "picture"; person: Person }
   | { kind: "limit"; person: Person }
   | { kind: "defaultLimit"; limit: number | null }
   | { kind: "admin"; person: Person }
@@ -154,6 +157,7 @@ export function PeoplePage() {
       );
     }
     all.push({ label: t("people.rename"), onSelect: () => setOpen({ kind: "rename", person }) });
+    all.push({ label: t("people.changePicture"), onSelect: () => setOpen({ kind: "picture", person }) });
     if (data.can_set_storage_limits && person.storage) {
       all.push({ label: t("people.setLimit"), onSelect: () => setOpen({ kind: "limit", person }) });
     }
@@ -193,7 +197,7 @@ export function PeoplePage() {
             {data.people.map((person) => (
               <li key={person.id} class="row">
                 <span class="avatar small" aria-hidden="true">
-                  <span>{[...person.display_name.trim()][0]?.toUpperCase() ?? "?"}</span>
+                  <Face user={person.id} name={person.display_name} />
                 </span>
                 <div class="row-text">
                   <strong>
@@ -305,6 +309,21 @@ export function PeoplePage() {
           }}
           onClose={() => setOpen(null)}
         />
+      )}
+      {open?.kind === "picture" && (
+        <Dialog title={t("people.pictureTitle", { name: open.person.display_name })} onClose={() => setOpen(null)}>
+          <PictureChooser
+            user={open.person.id}
+            name={open.person.display_name}
+            path={`/api/people/${open.person.id}/picture`}
+            run={checked}
+          />
+          <div class="dialog-buttons">
+            <button type="button" class="secondary" onClick={() => setOpen(null)}>
+              {t("dialog.close")}
+            </button>
+          </div>
+        </Dialog>
       )}
       {open?.kind === "limit" && open.person.storage && (
         <LimitDialog

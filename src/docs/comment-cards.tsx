@@ -9,6 +9,7 @@ import type { EditorView } from "prosemirror-view";
 
 import { CheckIcon, CloseIcon, MoreIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
+import { Face } from "../shell/avatar.tsx";
 import { ConfirmDialog, problemText } from "../shell/dialog.tsx";
 import { when } from "../shell/events.ts";
 import { Menu, type MenuEntry, type MenuPlace } from "../shell/menu.tsx";
@@ -216,7 +217,7 @@ function CommentBox({
                 onMouseEnter={() => setPicked(index)}
               >
                 <span class="docs-comment-avatar" aria-hidden="true">
-                  <span>{initials(person.name)}</span>
+                  <Face user={person.id} name={person.name} letters={initials(person.name)} />
                 </span>
                 <span class="docs-mention-who">
                   <span>{person.name}</span>
@@ -305,7 +306,7 @@ function CommentItem({
     <div class="docs-comment-item">
       <div class="docs-comment-head">
         <span class="docs-comment-avatar" aria-hidden="true">
-          <span>{initials(name)}</span>
+          <Face user={comment.author} name={name} letters={initials(name)} />
         </span>
         <span class="docs-comment-who">
           <strong>{name}</strong>

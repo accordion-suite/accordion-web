@@ -18,6 +18,7 @@ import { ChevronIcon, CloseIcon, MoreIcon } from "../drive/icons.tsx";
 import { type Item, canChange } from "../drive/item.ts";
 import { formatDate, formatList, type MessageKey, t } from "../i18n.ts";
 import { LiveDocument, type LiveStatus, type Visitor } from "../shell/coedit.ts";
+import { Face } from "../shell/avatar.tsx";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
@@ -680,7 +681,7 @@ function DocumentPage({
   useEffect(() => {
     if (!loaded) return;
     const id = fileId.current;
-    const me = { name: session.user.display_name };
+    const me = { name: session.user.display_name, id: session.user.id };
     const document = id
       ? new LiveDocument(liveAddress(id), checkAddress(id), me, (next) => {
           setStatus(next);
@@ -2592,7 +2593,7 @@ function Initials({ visitor }: { visitor: Visitor }) {
     .join("");
   return (
     <span class="docs-visitor" ref={(element) => element?.style.setProperty("--caret", visitor.color)} title={visitor.name}>
-      {initials}
+      <Face user={visitor.id} name={visitor.name} letters={initials} />
     </span>
   );
 }

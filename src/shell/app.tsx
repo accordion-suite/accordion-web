@@ -24,6 +24,7 @@ import { UploadPanel } from "../drive/upload-panel.tsx";
 import { t } from "../i18n.ts";
 import { type AccountAppearance, followAccount } from "./appearance.ts";
 import { startLive, useLive } from "./live.ts";
+import { loadPictures } from "./pictures.ts";
 import { PageTitle } from "./page.tsx";
 import { followLink, navigate, usePath } from "./router.ts";
 import { OAuthDone, OAuthPage } from "./oauth-page.tsx";
@@ -130,6 +131,9 @@ function SignedIn({
       .then(followAccount)
       .catch(() => undefined);
   });
+  // Everyone's pictures, and again when anyone changes theirs.
+  useEffect(() => void loadPictures(), []);
+  useLive("people.pictures", () => void loadPictures());
 
   useEffect(() => {
     // A file dropped outside a folder's page would otherwise open in the

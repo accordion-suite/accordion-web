@@ -40,6 +40,9 @@ export type LiveStatus =
 export interface Visitor {
   name: string;
   color: string;
+  /** Their account, for their picture. Apps from before pictures don't
+   * send it. */
+  id?: string;
 }
 
 /** Colors for people's carets, readable on white, on every note color, and
@@ -72,10 +75,10 @@ export class LiveDocument {
   constructor(
     private address: string | null,
     private check: string,
-    me: { name: string },
+    me: { name: string; id?: string },
     private readonly onStatus: (status: LiveStatus) => void,
   ) {
-    this.awareness.setLocalState({ user: { name: me.name, color: caretColor(me.name) } });
+    this.awareness.setLocalState({ user: { name: me.name, color: caretColor(me.name), id: me.id } });
     this.doc.on("update", (update: Uint8Array, origin: unknown) => {
       if (origin === this) return;
       this.send((encoder) => {
@@ -218,10 +221,11 @@ export class LiveDocument {
 }
 
 export function userOf(state: unknown): Visitor | null {
-  const user = (state as { user?: { name?: unknown; color?: unknown } } | null)?.user;
+  const user = (state as { user?: { name?: unknown; color?: unknown; id?: unknown } } | null)?.user;
   if (typeof user?.name !== "string") return null;
   const color = typeof user.color === "string" && /^#[0-9a-f]{6}$/i.test(user.color) ? user.color : caretColor(user.name);
-  return { name: user.name, color };
+  const id = typeof user.id === "string" && /^[0-9a-f-]{36}$/i.test(user.id) ? user.id : undefined;
+  return id ? { name: user.name, color, id } : { name: user.name, color };
 }
 
 interface AwarenessChange {

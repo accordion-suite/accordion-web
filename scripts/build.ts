@@ -124,8 +124,8 @@ const { metafile } = await build({
   charset: "utf8",
   metafile: true,
   logLevel: "warning",
-  loader: { ".woff2": "file" },
-  // Fonts are named from the page, which isn't in dist/app/.
+  loader: { ".woff2": "file", ".svg": "file" },
+  // Fonts and pictures are named from the page, which isn't in dist/app/.
   publicPath: "/app/",
   plugins: [docsFonts],
 });
