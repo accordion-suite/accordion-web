@@ -29,6 +29,18 @@ export function applyAppearance(appearance: Appearance): void {
     meta.dataset["media"] ??= meta.media;
     meta.media = appearance === "auto" ? meta.dataset["media"] : meta.dataset["media"].includes(appearance) ? "all" : "not all";
   }
+  matchBrowserBar();
+}
+
+/** Colors the browser's own bar, on phones and installed apps, like the
+ * page behind it. Only the tag that applies now changes; the device
+ * switching to light or dark calls this again (main.tsx). */
+export function matchBrowserBar(): void {
+  const page = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
+  if (!page) return;
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    if (matchMedia(meta.media || "all").matches) meta.content = page;
+  }
 }
 
 export function setAppearance(appearance: Appearance): void {
@@ -48,6 +60,12 @@ export type Style = "bubble" | "slate";
 
 const STYLE_KEY = "accordion.style";
 
+export const STYLES = ["bubble", "slate"] as const;
+
+export function isStyle(value: unknown): value is Style {
+  return STYLES.includes(value as Style);
+}
+
 export function savedStyle(): Style {
   try {
     if (localStorage.getItem(STYLE_KEY) === "slate") return "slate";
@@ -63,6 +81,7 @@ export function applyStyle(style: Style): void {
   const root = document.documentElement;
   if (style === "bubble") delete root.dataset["style"];
   else root.dataset["style"] = style;
+  matchBrowserBar();
 }
 
 // The color (decision 36), kept like the style. Blue is the default and
@@ -94,4 +113,60 @@ export function applyColor(color: Color): void {
   const root = document.documentElement;
   if (color === "blue") delete root.dataset["color"];
   else root.dataset["color"] = color;
+  matchBrowserBar();
+}
+
+/** Each color's accent, light and dark, for its swatch on Appearance.
+ * colors.test.ts checks them against app.css. */
+export const SWATCHES: Record<Color, readonly [light: string, dark: string]> = {
+  blue: ["#1a5fb4", "#8ab4f0"],
+  purple: ["#6a3fb5", "#c2a6f2"],
+  teal: ["#006c74", "#6dcfd8"],
+  green: ["#2a7034", "#86d290"],
+  orange: ["#a94a05", "#f3a868"],
+  red: ["#b5223f", "#f4a0ae"],
+  pink: ["#a62f72", "#f1a3cc"],
+  graphite: ["#3d444e", "#c5cad2"],
+};
+
+/** The account's style and color, as the server names them. */
+export interface AccountAppearance {
+  style: Style;
+  color: Color;
+}
+
+const accountListeners = new Set<(appearance: AccountAppearance) => void>();
+
+/** The style and color this browser last drew. */
+export function savedAccountAppearance(): AccountAppearance {
+  return { style: savedStyle(), color: savedColor() };
+}
+
+/** Draws the account's style and color, and keeps them for the next page
+ * load, so it starts in them. Names a newer server added draw Bubble and
+ * Blue. An older server sends nothing, and the page stays as it is. */
+export function followAccount(appearance: { style?: unknown; color?: unknown } | undefined): void {
+  if (!appearance) return;
+  const next: AccountAppearance = {
+    style: isStyle(appearance.style) ? appearance.style : "bubble",
+    color: isColor(appearance.color) ? appearance.color : "blue",
+  };
+  try {
+    if (next.style === "bubble") localStorage.removeItem(STYLE_KEY);
+    else localStorage.setItem(STYLE_KEY, next.style);
+    if (next.color === "blue") localStorage.removeItem(COLOR_KEY);
+    else localStorage.setItem(COLOR_KEY, next.color);
+  } catch {
+    // Still applies until the page reloads.
+  }
+  applyStyle(next.style);
+  applyColor(next.color);
+  for (const listener of accountListeners) listener(next);
+}
+
+/** Calls `listener` whenever the account's style or color is drawn, such
+ * as after a change on another device. Returns a function that stops. */
+export function onAccountAppearance(listener: (appearance: AccountAppearance) => void): () => void {
+  accountListeners.add(listener);
+  return () => accountListeners.delete(listener);
 }

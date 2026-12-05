@@ -64,6 +64,9 @@ export interface Session {
   /** The modules that are on and live in the web app, such as "drive" and
    * "notes". Servers from before Notes don't send it. */
   modules?: string[];
+  /** The style and color the app draws in (decision 36). Servers from
+   * before them don't send it. */
+  appearance?: { style: string; color: string };
 }
 
 /** The modules that are on. A server from before Notes had only Drive,

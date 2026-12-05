@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { COLORS, type Color, type Style } from "./shell/appearance.ts";
+import { COLORS, type Color, type Style, SWATCHES } from "./shell/appearance.ts";
 
 type Rule = { media: string | null; selector: string; tokens: Map<string, string>; order: number };
 
@@ -159,5 +159,13 @@ test("Slate's grays stay neutral in every color, and Bubble's follow it", () => 
       const bubble = tokensFor(rules, page("bubble", color, version, true));
       assert.notEqual(bubble.get("--surface"), blue.get("--surface"), `bubble ${color} ${version} --surface`);
     }
+  }
+});
+
+test("Appearance's swatches show each color's own accent", () => {
+  for (const color of COLORS) {
+    const [light, dark] = SWATCHES[color];
+    assert.equal(tokensFor(rules, page("bubble", color, "light", true)).get("--accent"), light, `${color} light`);
+    assert.equal(tokensFor(rules, page("bubble", color, "dark", true)).get("--accent"), dark, `${color} dark`);
   }
 });

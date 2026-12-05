@@ -91,6 +91,9 @@
   --density: 1;
   --sidebar-width: 256px;
   --top-bar-height: 64px;
+  /* 1 in dark, so something can show its dark version, such as the
+     colors' swatches on Appearance. */
+  --in-dark: 0;
 }
 
 /* Slate: small corners, neutral grays, borders instead of tinted surfaces,
@@ -122,6 +125,7 @@
    both together. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
+    --in-dark: 1;
     --text: #e4e8ee;
     --muted: #a4adba;
     --code-keyword: #dba4f5;
@@ -191,6 +195,7 @@
 }
 
 :root[data-theme="dark"] {
+  --in-dark: 1;
   --text: #e4e8ee;
   --muted: #a4adba;
   --code-keyword: #dba4f5;
@@ -8323,3 +8328,185 @@ label.choice.docs-history-named {
     border-width: 1px 0 0;
   }
 }
+
+/* Appearance's choices: a small drawing of each style, and a dot of each
+   color. The drawings keep their own corners, since the page's tokens
+   follow whichever style is chosen. */
+.style-choices,
+.color-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.style-choice {
+  display: grid;
+  flex: 1 1 140px;
+  gap: 10px;
+  max-width: 280px;
+  margin: 0;
+  padding: 10px 10px 12px;
+  font-weight: normal;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.style-choice:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.style-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.style-choice .choice-text {
+  display: grid;
+  padding: 0 4px;
+}
+
+.style-preview {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 6px;
+  height: 108px;
+  padding: 8px;
+  overflow: hidden;
+  background: var(--page);
+  border-radius: 8px;
+}
+
+.style-preview i {
+  display: block;
+}
+
+.style-preview .sp-search {
+  grid-column: 2;
+  height: 12px;
+  background: var(--surface);
+}
+
+.style-preview .sp-side {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+}
+
+.style-preview .sp-place {
+  height: 10px;
+  background: var(--surface-strong);
+}
+
+.style-preview .sp-place.sp-current {
+  background: var(--accent-soft);
+}
+
+.style-preview .sp-panel {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px;
+  background: var(--panel);
+}
+
+.style-preview .sp-row {
+  height: 8px;
+  background: var(--surface);
+}
+
+.style-preview .sp-row.sp-selected {
+  background: var(--selected);
+}
+
+.style-preview[data-preview="bubble"] .sp-search,
+.style-preview[data-preview="bubble"] .sp-place {
+  border-radius: 999px;
+}
+
+.style-preview[data-preview="bubble"] .sp-panel {
+  border-radius: 12px;
+}
+
+.style-preview[data-preview="bubble"] .sp-row {
+  height: 10px;
+  border-radius: 4px;
+}
+
+.style-preview[data-preview="slate"] .sp-search {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.style-preview[data-preview="slate"] .sp-place,
+.style-preview[data-preview="slate"] .sp-row {
+  border-radius: 2px;
+}
+
+.style-preview[data-preview="slate"] .sp-panel {
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+}
+
+.color-choices {
+  gap: 4px;
+}
+
+.color-choice {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 68px;
+  margin: 0;
+  padding: 8px 4px 6px;
+  font-weight: normal;
+  font-size: 0.875rem;
+  cursor: pointer;
+  border-radius: var(--radius-control);
+}
+
+.color-choice:hover {
+  background: var(--surface);
+}
+
+/* Each dot shows the color's light version, and its dark one over it in
+   dark. */
+.color-dot {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  background: var(--swatch-light);
+  border-radius: 50%;
+}
+
+.color-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--swatch-dark);
+  border-radius: 50%;
+  opacity: var(--in-dark);
+}
+
+.color-choice:has(input:checked) .color-dot {
+  box-shadow:
+    0 0 0 3px var(--panel),
+    0 0 0 5px var(--text);
+}
+
+.color-choice:has(input:checked) {
+  font-weight: 600;
+}
+
+.color-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+

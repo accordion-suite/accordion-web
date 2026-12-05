@@ -22,6 +22,7 @@ import { TrashPage } from "../drive/trash-page.tsx";
 import { loadTypes } from "../drive/types.ts";
 import { UploadPanel } from "../drive/upload-panel.tsx";
 import { t } from "../i18n.ts";
+import { type AccountAppearance, followAccount } from "./appearance.ts";
 import { startLive, useLive } from "./live.ts";
 import { PageTitle } from "./page.tsx";
 import { followLink, navigate, usePath } from "./router.ts";
@@ -50,6 +51,9 @@ function Shell() {
 
   useEffect(() => {
     if (session) void loadTypes().then(() => setTypesLoaded(true));
+    // The account's style and color, which may have changed on another
+    // device since this browser last drew them.
+    if (session) followAccount(session.appearance);
   }, [session]);
 
   useEffect(() => {
@@ -120,6 +124,12 @@ function SignedIn({
   useEffect(startLive, []);
   // An admin turned a module on or off, so the apps and menus follow.
   useLive("modules", () => void onSessionChanged());
+  // The reader changed their style or color in another tab or device.
+  useLive("account.appearance", () => {
+    void api<AccountAppearance>("GET", "/api/account/appearance")
+      .then(followAccount)
+      .catch(() => undefined);
+  });
 
   useEffect(() => {
     // A file dropped outside a folder's page would otherwise open in the
