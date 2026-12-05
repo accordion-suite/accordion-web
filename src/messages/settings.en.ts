@@ -354,7 +354,10 @@ export const settingsEn = {
   "updates.checkFailed": "The check {when} didn't work. {problem}. Accordion tries again in a few hours.",
   "updates.checked": "Last checked {when}. Accordion checks once a day.",
   "updates.checkNow": "Check now",
-  "updates.checking": "Checking for updates.",
+  "updates.checking": "Checking…",
+  "updates.checkResultCurrent": "Checked at {time}. Accordion is up to date.",
+  "updates.checkResultNew": "Checked at {time}. Accordion {version} is available.",
+  "updates.checkResultFailed": "Couldn't check at {time}.",
   "updates.installing": "Installing Accordion {version}",
   "updates.installingBody":
     "Accordion pauses for a few minutes, so this page may stop responding. If the update fails, it goes back to this version with your data as it was.",

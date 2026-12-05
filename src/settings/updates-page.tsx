@@ -4,7 +4,7 @@
 import { useState } from "preact/hooks";
 
 import { api } from "../api.ts";
-import { formatCalendarDay, formatDay, formatMoment, t } from "../i18n.ts";
+import { formatCalendarDay, formatDay, formatMoment, formatTime, t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
 import { followLink } from "../shell/router.ts";
 import { type UpdateReport, updateLine } from "./describe.ts";
@@ -32,19 +32,33 @@ interface Status {
 /** How often the page checks again while an update installs. */
 const INSTALLING_MS = 5 * 1000;
 
+/** How long Check now shows Checking… at least, so a quick answer doesn't
+ * just flash. */
+const CHECKING_MS = 600;
+
 const COMMAND = "curl -fsSL https://github.com/accordion-suite/accordion/releases/latest/download/install.sh | sudo sh";
 
 export function UpdatesPage() {
   const status = useLoad<Status>("/api/updates", INSTALLING_MS, (data) => data.installing !== null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"" | "check" | "install">("");
+  // What the last Check now found, since the line above the button is easy
+  // to miss when only its time changes.
+  const [checked, setChecked] = useState("");
 
   async function send(what: "check" | "install" | "settings", body?: unknown) {
     setError("");
     if (what !== "settings") setBusy(what);
+    if (what === "check") setChecked("");
     try {
-      if (what === "check") status.replace(await api<Status>("POST", "/api/updates/check"));
-      else if (what === "install") await api("POST", "/api/updates/install");
+      if (what === "check") {
+        const [next] = await Promise.all([
+          api<Status>("POST", "/api/updates/check"),
+          new Promise((done) => setTimeout(done, CHECKING_MS)),
+        ]);
+        status.replace(next);
+        setChecked(checkResult(next));
+      } else if (what === "install") await api("POST", "/api/updates/install");
       else await api("PUT", "/api/updates/settings", body);
       if (what !== "check") await status.reload();
     } catch (problem) {
@@ -82,12 +96,10 @@ export function UpdatesPage() {
         <p class="hint">{checkLine(data)}</p>
         <div class="form-buttons">
           <button type="button" class="secondary" disabled={busy !== ""} onClick={() => void send("check")}>
-            {t("updates.checkNow")}
+            {busy === "check" ? t("updates.checking") : t("updates.checkNow")}
           </button>
         </div>
-        <p class="hint" role="status">
-          {busy === "check" ? t("updates.checking") : ""}
-        </p>
+        <p role="status">{busy === "check" ? "" : checked}</p>
       </section>
 
       {data.installing && (
@@ -191,6 +203,14 @@ export function UpdatesPage() {
       )}
     </SettingsPage>
   );
+}
+
+/** What Check now found, such as "Checked at 3:42 PM. Accordion is up to date." */
+function checkResult(data: Status): string {
+  const time = formatTime(new Date(data.last_check?.at ?? Date.now()));
+  if (data.last_check?.problem) return t("updates.checkResultFailed", { time });
+  if (data.waiting && data.newest) return t("updates.checkResultNew", { time, version: data.newest.version });
+  return t("updates.checkResultCurrent", { time });
 }
 
 function checkLine(data: Status): string {
