@@ -64,3 +64,34 @@ export function applyStyle(style: Style): void {
   if (style === "bubble") delete root.dataset["style"];
   else root.dataset["style"] = style;
 }
+
+// The color (decision 36), kept like the style. Blue is the default and
+// needs no attribute, so an unknown color from another version draws Blue.
+
+export const COLORS = ["blue", "purple", "teal", "green", "orange", "red", "pink", "graphite"] as const;
+
+export type Color = (typeof COLORS)[number];
+
+const COLOR_KEY = "accordion.color";
+
+export function isColor(value: unknown): value is Color {
+  return COLORS.includes(value as Color);
+}
+
+export function savedColor(): Color {
+  try {
+    const saved = localStorage.getItem(COLOR_KEY);
+    if (isColor(saved)) return saved;
+  } catch {
+    // Storage can be blocked, such as in a private window.
+  }
+  return "blue";
+}
+
+/** Sets the page's accent, and Bubble's grays with it. app.css reads
+ * data-color, and without it draws Blue. */
+export function applyColor(color: Color): void {
+  const root = document.documentElement;
+  if (color === "blue") delete root.dataset["color"];
+  else root.dataset["color"] = color;
+}
