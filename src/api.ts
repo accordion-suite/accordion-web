@@ -66,7 +66,7 @@ export interface Session {
   modules?: string[];
   /** The style and color the app draws in (decision 36). Servers from
    * before them don't send it. */
-  appearance?: { style: string; color: string };
+  appearance?: { style: string; color: string; vision?: string };
 }
 
 /** The modules that are on. A server from before Notes had only Drive,

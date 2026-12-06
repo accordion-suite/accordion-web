@@ -51,7 +51,7 @@ import { Decoration, EditorView, type NodeView } from "prosemirror-view";
 import { redo, undo, yCursorPlugin, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
 import type * as Y from "yjs";
 
-import { CARET_COLORS, type LiveDocument } from "../shell/coedit.ts";
+import { CARET_COLORS, type LiveDocument, caretPaint } from "../shell/coedit.ts";
 import { t } from "../i18n.ts";
 import { addFonts } from "./font-faces.ts";
 import type { Align, Layout } from "./layout.ts";
@@ -297,7 +297,7 @@ function footnoteView(): NodeView {
 function cursorBuilder(user: { name: string; color: string }): HTMLElement {
   const caret = document.createElement("span");
   caret.className = "docs-caret";
-  caret.style.setProperty("--caret", user.color);
+  caret.style.setProperty("--caret", caretPaint(user.color));
   const name = document.createElement("span");
   name.className = "docs-caret-name";
   name.textContent = user.name;

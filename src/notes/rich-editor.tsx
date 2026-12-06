@@ -16,6 +16,7 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { BoldIcon, ClearFormatIcon, ItalicIcon, UnderlineIcon } from "../docs/icons.tsx";
 import { t } from "../i18n.ts";
 import { Heading1Icon, Heading2Icon, NormalTextIcon } from "./icons.tsx";
+import { caretPaint } from "./live.ts";
 import { noteSchema, offsetAt, parseNote, positionAt, sameLine, writeNote } from "./rich-text.ts";
 
 const { nodes, marks } = noteSchema;
@@ -215,7 +216,7 @@ function caretDecorations(doc: Node, carets: readonly TextCaret[]): DecorationSe
 function caretElement(caret: TextCaret): HTMLElement {
   const element = document.createElement("span");
   element.className = "docs-caret";
-  element.style.setProperty("--caret", caret.color);
+  element.style.setProperty("--caret", caretPaint(caret.color));
   const name = document.createElement("span");
   name.className = "docs-caret-name";
   name.textContent = caret.name;

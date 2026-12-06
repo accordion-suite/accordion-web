@@ -27,7 +27,7 @@ import {
   writeChecklist,
 } from "./checklist.ts";
 import { FormatBar, RichText } from "./rich-editor.tsx";
-import { type LiveStatus, LiveNote, type Visitor } from "./live.ts";
+import { type LiveStatus, LiveNote, type Visitor, caretPaint } from "./live.ts";
 import { shiftCaret, withAddedAtEnd } from "./text-change.ts";
 import { useListSettings, useNotesSettings } from "./preferences.ts";
 import { ArchiveIcon, ChecklistIcon, DragIcon, FormatIcon, ImageIcon, LabelIcon, MicIcon, NoColorIcon, PaletteIcon, PinIcon, ReminderIcon, TranscribeIcon } from "./icons.tsx";
@@ -188,7 +188,7 @@ function Carets({
           key={point.key}
           class="remote-caret"
           aria-hidden="true"
-          style={{ left: `${point.left}px`, top: `${point.top}px`, height: `${point.height}px`, "--caret": point.color }}
+          style={{ left: `${point.left}px`, top: `${point.top}px`, height: `${point.height}px`, "--caret": caretPaint(point.color) }}
         >
           {/* Keyed by where it is, so the name shows again each time the
               caret moves, then fades so it doesn't cover the text. */}

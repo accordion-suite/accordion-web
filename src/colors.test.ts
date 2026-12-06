@@ -169,3 +169,174 @@ test("Appearance's swatches show each color's own accent", () => {
     assert.equal(tokensFor(rules, page("bubble", color, "dark", true)).get("--accent"), dark, `${color} dark`);
   }
 });
+
+// Color-blind friendly colors (decision 38). Each kind of color blindness
+// is simulated (Machado, Oliveira, and Fernandes, 2009, full severity, on
+// linear RGB), and colors are compared in OKLab, times 100: below about 5,
+// two colors look the same at a glance.
+
+const SIMULATIONS: Record<string, number[][] | null> = {
+  typical: null,
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+
+function linear(hex: string): number[] {
+  assert.match(hex, /^#[0-9a-f]{6}$/i, `${hex} is a six-digit hex color`);
+  return [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+}
+
+/** OKLab, times 100, as someone with `vision` sees the color. */
+function seen(hex: string, vision: string): number[] {
+  let rgb = linear(hex);
+  const m = SIMULATIONS[vision];
+  if (m) rgb = m.map((row) => Math.min(1, Math.max(0, row[0]! * rgb[0]! + row[1]! * rgb[1]! + row[2]! * rgb[2]!)));
+  const [r, g, b] = rgb as [number, number, number];
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const mm = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    100 * (0.2104542553 * l + 0.793617785 * mm - 0.0040720468 * s),
+    100 * (1.9779984951 * l - 2.428592205 * mm + 0.4505937099 * s),
+    100 * (0.0259040371 * l + 0.7827717662 * mm - 0.808675766 * s),
+  ];
+}
+
+function distance(a: string, b: string, vision = "typical"): number {
+  const [x, y] = [seen(a, vision), seen(b, vision)];
+  return Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!);
+}
+
+/** The groups whose colors must stay apart, with how far, and each one's
+ * tokens. Folders include the uncolored folder; notes rely on patterns. */
+const GROUPS: { name: string; floor: number; tokens: (all: Map<string, string>) => string[] }[] = [
+  { name: "status", floor: 6, tokens: () => ["--ok", "--warning", "--error"] },
+  {
+    name: "folders",
+    floor: 8,
+    tokens: (all) => [...all.keys()].filter((k) => k.startsWith("--folder-")).concat("--kind-folder"),
+  },
+  {
+    name: "file types",
+    floor: 5,
+    tokens: (all) => [...all.keys()].filter((k) => k.startsWith("--kind-") && k !== "--kind-folder"),
+  },
+  { name: "code", floor: 10, tokens: (all) => [...all.keys()].filter((k) => k.startsWith("--code-")) },
+  { name: "carets", floor: 5, tokens: (all) => [...all.keys()].filter((k) => k.startsWith("--caret-")) },
+];
+
+function visionPage(
+  version: "light" | "dark",
+  chosen: boolean,
+  friendly = true,
+  style: Style = "bubble",
+  color: Color = "blue",
+): Page {
+  const base = page(style, color, version, chosen);
+  if (friendly) base.attrs["data-vision"] = "friendly";
+  return base;
+}
+
+test("color-blind friendly colors stay apart with each kind of color blindness", () => {
+  const failures: string[] = [];
+  for (const version of VERSIONS) {
+    const tokens = tokensFor(rules, visionPage(version, true));
+    for (const group of GROUPS) {
+      const names = group.tokens(tokens);
+      assert.ok(names.length >= 3, `${group.name} has tokens`);
+      for (const vision of Object.keys(SIMULATIONS))
+        for (let i = 0; i < names.length; i++)
+          for (let j = i + 1; j < names.length; j++) {
+            const d = distance(tokens.get(names[i]!)!, tokens.get(names[j]!)!, vision);
+            if (d < group.floor)
+              failures.push(`${version} ${vision}: ${names[i]} and ${names[j]} are ${d.toFixed(1)} apart, needs ${group.floor}`);
+          }
+    }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test("color-blind friendly colors still look like their names", () => {
+  const failures: string[] = [];
+  for (const version of VERSIONS) {
+    const standard = tokensFor(rules, visionPage(version, true, false));
+    const friendly = tokensFor(rules, visionPage(version, true));
+    const groups = [...GROUPS.map((g) => g.tokens(friendly)), [...friendly.keys()].filter((k) => k.startsWith("--note-"))];
+    for (const names of groups)
+      for (const name of names) {
+        const own = distance(friendly.get(name)!, standard.get(name)!);
+        for (const other of names)
+          if (other !== name && distance(friendly.get(name)!, standard.get(other)!) < own)
+            failures.push(`${version}: ${name} looks more like today's ${other}`);
+      }
+  }
+  assert.deepEqual(failures, []);
+});
+
+test("color-blind friendly colors pass contrast in every style and color", () => {
+  const failures: string[] = [];
+  const check = (where: string, fg: string, bg: string, needs: number) => {
+    const ratio = contrast(fg, bg);
+    if (ratio < needs) failures.push(`${where}: ${fg} on ${bg} is ${ratio.toFixed(2)}:1, needs ${needs}:1`);
+  };
+  for (const style of STYLES)
+    for (const color of COLORS)
+      for (const version of VERSIONS) {
+        const tokens = tokensFor(rules, visionPage(version, true, true, style, color));
+        const where = `${style} ${color} ${version}`;
+        const panel = tokens.get("--panel")!;
+        for (const status of ["--ok", "--warning", "--error"]) {
+          check(`${where} ${status}`, tokens.get(status)!, panel, 4.5);
+          check(`${where} ${status}-soft`, tokens.get(status)!, tokens.get(`${status}-soft`)!, 4.5);
+        }
+        for (const [name, value] of tokens) {
+          if (name.startsWith("--code-")) check(`${where} ${name}`, value, panel, 4.5);
+          if (name.startsWith("--caret-")) check(`${where} ${name}`, "#ffffff", value, 4.5);
+          if (name.startsWith("--note-")) check(`${where} ${name}`, tokens.get("--text")!, value, version === "light" ? 9 : 7);
+          if (/^--(folder|kind)-/.test(name)) check(`${where} ${name}`, value, panel, name.includes("yellow") ? 2.5 : 3);
+        }
+      }
+  assert.deepEqual(failures, []);
+});
+
+test("color-blind friendly colors look the same chosen or from the device", () => {
+  for (const version of VERSIONS)
+    assert.deepEqual(tokensFor(rules, visionPage(version, true)), tokensFor(rules, visionPage(version, false)), version);
+});
+
+test("every note color and file type has a pattern of its own", () => {
+  const css = readFileSync(join(process.cwd(), "src", "app.css"), "utf8");
+  const owners = [...css.matchAll(/:root\[data-vision="friendly"\] :is\(([^)]*)\) \{\s*--pattern:/g)].map((m) =>
+    m[1]!.split(",").map((s) => s.trim().slice(1)),
+  );
+  const tokens = tokensFor(rules, visionPage("light", true));
+  const notes = [...tokens.keys()].filter((k) => k.startsWith("--note-")).map((k) => k.replace("--", ""));
+  const kinds = [...tokens.keys()]
+    .filter((k) => k.startsWith("--kind-") && k !== "--kind-folder" && k !== "--kind-file")
+    .map((k) => k.replace("--kind-", "storage-"));
+  for (const owner of [...notes, ...kinds]) {
+    const patterns = owners.filter((list) => list.includes(owner));
+    assert.equal(patterns.length, 1, `${owner} has one pattern`);
+  }
+  // No two notes, or two file types, share one.
+  for (const list of owners) {
+    assert.ok(list.filter((o) => o.startsWith("note-")).length <= 1, list.join(", "));
+    assert.ok(list.filter((o) => o.startsWith("storage-")).length <= 1, list.join(", "));
+  }
+});

@@ -129,42 +129,93 @@ export const SWATCHES: Record<Color, readonly [light: string, dark: string]> = {
   graphite: ["#3d444e", "#c5cad2"],
 };
 
-/** The account's style and color, as the server names them. */
+// Color vision (decision 38), kept like the style. Standard needs no
+// attribute, so an unknown value from another version draws the usual
+// palettes.
+
+export const VISIONS = ["standard", "friendly"] as const;
+
+export type Vision = (typeof VISIONS)[number];
+
+const VISION_KEY = "accordion.vision";
+
+export function isVision(value: unknown): value is Vision {
+  return VISIONS.includes(value as Vision);
+}
+
+export function savedVision(): Vision {
+  try {
+    if (localStorage.getItem(VISION_KEY) === "friendly") return "friendly";
+  } catch {
+    // Storage can be blocked, such as in a private window.
+  }
+  return "standard";
+}
+
+/** Sets the palettes Accordion draws its own colors from, and patterns
+ * with them. app.css reads data-vision. */
+export function applyVision(vision: Vision): void {
+  const root = document.documentElement;
+  if (vision === "standard") delete root.dataset["vision"];
+  else root.dataset["vision"] = vision;
+  for (const listener of visionListeners) listener(vision);
+}
+
+const visionListeners = new Set<(vision: Vision) => void>();
+
+/** The color vision drawn now. */
+export function currentVision(): Vision {
+  return document.documentElement.dataset["vision"] === "friendly" ? "friendly" : "standard";
+}
+
+/** Calls `listener` whenever the color vision changes, for colors drawn
+ * from script rather than app.css. Returns a function that stops. */
+export function onVision(listener: (vision: Vision) => void): () => void {
+  visionListeners.add(listener);
+  return () => visionListeners.delete(listener);
+}
+
+/** The account's style, color, and color vision, as the server names them. */
 export interface AccountAppearance {
   style: Style;
   color: Color;
+  vision: Vision;
 }
 
 const accountListeners = new Set<(appearance: AccountAppearance) => void>();
 
-/** The style and color this browser last drew. */
+/** The style, color, and color vision this browser last drew. */
 export function savedAccountAppearance(): AccountAppearance {
-  return { style: savedStyle(), color: savedColor() };
+  return { style: savedStyle(), color: savedColor(), vision: savedVision() };
 }
 
-/** Draws the account's style and color, and keeps them for the next page
- * load, so it starts in them. Names a newer server added draw Bubble and
- * Blue. An older server sends nothing, and the page stays as it is. */
-export function followAccount(appearance: { style?: unknown; color?: unknown } | undefined): void {
+/** Draws the account's style, color, and color vision, and keeps them for
+ * the next page load, so it starts in them. Names a newer server added draw
+ * the defaults. An older server sends nothing, and the page stays as it is. */
+export function followAccount(appearance: { style?: unknown; color?: unknown; vision?: unknown } | undefined): void {
   if (!appearance) return;
   const next: AccountAppearance = {
     style: isStyle(appearance.style) ? appearance.style : "bubble",
     color: isColor(appearance.color) ? appearance.color : "blue",
+    vision: isVision(appearance.vision) ? appearance.vision : "standard",
   };
   try {
     if (next.style === "bubble") localStorage.removeItem(STYLE_KEY);
     else localStorage.setItem(STYLE_KEY, next.style);
     if (next.color === "blue") localStorage.removeItem(COLOR_KEY);
     else localStorage.setItem(COLOR_KEY, next.color);
+    if (next.vision === "standard") localStorage.removeItem(VISION_KEY);
+    else localStorage.setItem(VISION_KEY, next.vision);
   } catch {
     // Still applies until the page reloads.
   }
   applyStyle(next.style);
   applyColor(next.color);
+  applyVision(next.vision);
   for (const listener of accountListeners) listener(next);
 }
 
-/** Calls `listener` whenever the account's style or color is drawn, such
+/** Calls `listener` whenever the account's appearance is drawn, such
  * as after a change on another device. Returns a function that stops. */
 export function onAccountAppearance(listener: (appearance: AccountAppearance) => void): () => void {
   accountListeners.add(listener);

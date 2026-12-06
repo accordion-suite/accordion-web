@@ -49,6 +49,14 @@ export interface Visitor {
  * in dark mode. */
 export const CARET_COLORS = ["#d93025", "#1967d2", "#188038", "#e37400", "#9334e6", "#c2185b", "#00796b", "#5f6368"];
 
+/** How to draw a caret color another browser sent: its token, so the
+ * color-blind friendly palette (decision 38) can swap it, or the color
+ * itself if it isn't one of ours. */
+export function caretPaint(color: string): string {
+  const index = CARET_COLORS.indexOf(color.toLowerCase());
+  return index < 0 ? color : `var(--caret-${index})`;
+}
+
 /** A person's caret color, the same in every browser. */
 export function caretColor(name: string): string {
   let hash = 0;

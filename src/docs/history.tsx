@@ -12,7 +12,7 @@ import type { Session } from "../api.ts";
 import { NameDialog } from "../drive/dialogs.tsx";
 import { MoreIcon } from "../drive/icons.tsx";
 import { formatDate, formatDay, formatList, t } from "../i18n.ts";
-import { caretColor } from "../shell/coedit.ts";
+import { caretColor, caretPaint } from "../shell/coedit.ts";
 import { problemText } from "../shell/dialog.tsx";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { useTabTitle } from "../shell/page.tsx";
@@ -364,7 +364,7 @@ function VersionList({
                           <span
                             class="docs-history-dot"
                             aria-hidden="true"
-                            ref={(element) => element?.style.setProperty("--caret", caretColor(person.display_name))}
+                            ref={(element) => element?.style.setProperty("--caret", caretPaint(caretColor(person.display_name)))}
                           />
                           {person.display_name}
                         </span>
@@ -430,7 +430,7 @@ function docOf(state: Uint8Array): Y.Doc {
  * when several people or no one known made it, since Docs can't yet tell
  * whose each word is. */
 function changeColor(version: DocVersion): string {
-  return version.people.length === 1 ? caretColor(version.people[0]!.display_name) : "var(--accent)";
+  return version.people.length === 1 ? caretPaint(caretColor(version.people[0]!.display_name)) : "var(--accent)";
 }
 
 /** A version on its pages, as the editor lays them out, but read-only and

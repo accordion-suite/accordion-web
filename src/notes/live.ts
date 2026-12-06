@@ -6,7 +6,7 @@ import * as Y from "yjs";
 import { LiveDocument, type LiveStatus, userOf, type Visitor } from "../shell/coedit.ts";
 import { textChange } from "./text-change.ts";
 
-export { caretColor, type LiveStatus, type Visitor } from "../shell/coedit.ts";
+export { caretColor, caretPaint, type LiveStatus, type Visitor } from "../shell/coedit.ts";
 
 /** Someone else's caret, as an offset in the body. */
 export interface RemoteCaret extends Visitor {

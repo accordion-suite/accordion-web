@@ -1,5 +1,6 @@
-// Appearance: the style and color, which follow the account, and light,
-// dark, or the device's own setting, which stays with each device.
+// Appearance: the style, color, and color vision, which follow the
+// account, and light, dark, or the device's own setting, which stays with
+// each device.
 
 import { useEffect, useState } from "preact/hooks";
 
@@ -13,6 +14,8 @@ import {
   STYLES,
   type Style,
   SWATCHES,
+  VISIONS,
+  type Vision,
   followAccount,
   onAccountAppearance,
   savedAccountAppearance,
@@ -43,6 +46,11 @@ const COLOR_NAMES = {
   pink: "appearance.pink",
   graphite: "appearance.graphite",
 } as const satisfies Record<Color, string>;
+
+const VISION_NAMES = {
+  standard: ["appearance.standard", null],
+  friendly: ["appearance.friendly", "appearance.friendlyHint"],
+} as const satisfies Record<Vision, readonly [string, string | null]>;
 
 export function AppearancePage() {
   const [chosen, setChosen] = useState(savedAppearance);
@@ -107,6 +115,25 @@ export function AppearancePage() {
               />
               <span class="color-dot" aria-hidden="true" />
               {t(COLOR_NAMES[color])}
+            </label>
+          ))}
+        </fieldset>
+      </section>
+      <section class="settings-card">
+        <h2 id="vision-title">{t("appearance.vision")}</h2>
+        <fieldset class="choices" aria-labelledby="vision-title">
+          {VISIONS.map((vision) => (
+            <label key={vision} class="choice">
+              <input
+                type="radio"
+                name="vision"
+                checked={account.vision === vision}
+                onChange={() => void choose({ ...account, vision })}
+              />
+              <span class="choice-text">
+                <strong>{t(VISION_NAMES[vision][0])}</strong>
+                {VISION_NAMES[vision][1] && <span class="hint">{t(VISION_NAMES[vision][1])}</span>}
+              </span>
             </label>
           ))}
         </fieldset>

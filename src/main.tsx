@@ -6,15 +6,18 @@ import {
   applyAppearance,
   applyColor,
   applyStyle,
+  applyVision,
   matchBrowserBar,
   savedAppearance,
   savedColor,
   savedStyle,
+  savedVision,
 } from "./shell/appearance.ts";
 
 applyAppearance(savedAppearance());
 applyStyle(savedStyle());
 applyColor(savedColor());
+applyVision(savedVision());
 // In Auto, the device can switch between light and dark at any time.
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", matchBrowserBar);
 

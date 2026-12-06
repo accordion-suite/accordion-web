@@ -31,9 +31,11 @@ function wholeOf(usage: Usage): number {
 }
 
 /** The bar of how full the space is. Its text says the same, so screen
- * readers skip it. */
+ * readers skip it. Pointing at a part names its type and size, so its color
+ * isn't the only way to match it to the list (decision 38). */
 export function StorageBar({ usage, types }: { usage: Usage; types?: readonly TypeUsage[] }) {
   const whole = wholeOf(usage);
+  const names = new Map(named(TYPES));
   // Without a limit, the plain bar has nothing to measure against.
   const used = usage.quota === null ? 0 : usage.used / whole;
   return (
@@ -42,8 +44,9 @@ export function StorageBar({ usage, types }: { usage: Usage; types?: readonly Ty
         ? types.map((each) => (
             <span
               key={each.type ?? ""}
-              class="storage-part"
-              style={{ width: `${(each.bytes / whole) * 100}%`, background: colorOf(each.type) }}
+              class={`storage-part storage-${kindOf(each.type)}`}
+              title={`${(each.type && names.get(each.type)) || t("storage.otherFiles")}: ${formatSize(each.bytes)}`}
+              style={{ width: `${(each.bytes / whole) * 100}%`, backgroundColor: `var(--kind-${kindOf(each.type)})` }}
             />
           ))
         : used > 0 && <span class="storage-part" style={{ width: `${used * 100}%` }} />}
@@ -51,12 +54,13 @@ export function StorageBar({ usage, types }: { usage: Usage; types?: readonly Ty
   );
 }
 
-function colorOf(type: string | null): string {
-  return `var(--kind-${(type && TYPE_KINDS[type]) || "file"})`;
+function kindOf(type: string | null): string {
+  return (type && TYPE_KINDS[type]) || "file";
 }
 
 /** Each type's icon, in the color its part of the bar has, with its name,
- * size, and share. The shares are of the limit, as the bar shows them, or
+ * size, and share. With color-blind friendly colors on, a swatch with the
+ * part's pattern shows beside it. The shares are of the limit, as the bar shows them, or
  * of what's used. */
 export function TypeLegend({ usage, types }: { usage: Usage; types: readonly TypeUsage[] }) {
   const whole = wholeOf(usage);
@@ -69,6 +73,11 @@ export function TypeLegend({ usage, types }: { usage: Usage; types: readonly Typ
           <span class="storage-legend-icon" aria-hidden="true">
             {each.type ? typeIcon(each.type) : <ItemIcon item={{ kind: "file", name: "", type: null }} />}
           </span>
+          <span
+            class={`storage-legend-pattern storage-${kindOf(each.type)}`}
+            style={{ backgroundColor: `var(--kind-${kindOf(each.type)})` }}
+            aria-hidden="true"
+          />
           <span class="storage-legend-name">
             {(each.type && names.get(each.type)) || t("storage.otherFiles")}
           </span>

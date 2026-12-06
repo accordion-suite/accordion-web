@@ -17,7 +17,7 @@ import { NameDialog, ShareDialog } from "../drive/dialogs.tsx";
 import { ChevronIcon, CloseIcon, MoreIcon } from "../drive/icons.tsx";
 import { type Item, canChange } from "../drive/item.ts";
 import { formatDate, formatList, type MessageKey, t } from "../i18n.ts";
-import { LiveDocument, type LiveStatus, type Visitor } from "../shell/coedit.ts";
+import { LiveDocument, type LiveStatus, type Visitor, caretPaint } from "../shell/coedit.ts";
 import { Face } from "../shell/avatar.tsx";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
@@ -2592,7 +2592,11 @@ function Initials({ visitor }: { visitor: Visitor }) {
     .map((word) => word[0]!.toUpperCase())
     .join("");
   return (
-    <span class="docs-visitor" ref={(element) => element?.style.setProperty("--caret", visitor.color)} title={visitor.name}>
+    <span
+      class="docs-visitor"
+      ref={(element) => element?.style.setProperty("--caret", caretPaint(visitor.color))}
+      title={visitor.name}
+    >
       <Face user={visitor.id} name={visitor.name} letters={initials} />
     </span>
   );
