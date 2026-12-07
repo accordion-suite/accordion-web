@@ -28,8 +28,13 @@ import {
 } from "../shell/appearance.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 
-/** Where the desktop app's releases are, as computer setups link to. */
+/** Where the desktop app's releases are, until the server has found the
+ * newest files. */
 const DESKTOP_RELEASES = "https://github.com/accordion-suite/accordion-desktop/releases";
+
+/** The newest installer and disk image, as the server's update check finds
+ * them. */
+type DesktopDownloads = Record<"windows" | "mac", { version: string; url: string } | null>;
 
 const STEPS = 3;
 
@@ -265,6 +270,12 @@ function system(): System {
  * that's planned. */
 function GetTheApps() {
   const on = system();
+  const [downloads, setDownloads] = useState<DesktopDownloads | null>(null);
+
+  useEffect(() => {
+    api<DesktopDownloads>("GET", "/api/apps/desktop").then(setDownloads, () => undefined);
+  }, []);
+
   const computers: { id: "windows" | "mac"; name: MessageKey; needs: MessageKey; icon: FunctionComponent }[] = [
     { id: "windows", name: "welcome.windows", needs: "welcome.windowsNeeds", icon: MonitorIcon },
     { id: "mac", name: "welcome.mac", needs: "welcome.macNeeds", icon: LaptopIcon },
@@ -279,7 +290,7 @@ function GetTheApps() {
       action={
         <a
           class={computer.id === on ? "button" : "button secondary"}
-          href={DESKTOP_RELEASES}
+          href={downloads?.[computer.id]?.url ?? DESKTOP_RELEASES}
           target="_blank"
           rel="noreferrer"
           aria-label={t("welcome.downloadFor", { system: t(computer.name) })}

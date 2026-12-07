@@ -24,7 +24,7 @@ export const welcomeEn = {
   "welcome.mac": "Accordion for Mac",
   "welcome.macNeeds": "macOS 11 or later.",
   "welcome.download": "Download",
-  "welcome.downloadFor": "Download Accordion for {system}",
+  "welcome.downloadFor": "Download {system}",
   "welcome.phone": "Phone app",
   "welcome.planned": "Planned",
   "welcome.phoneMeanwhile": "Until then, open {address} in your phone's browser.",

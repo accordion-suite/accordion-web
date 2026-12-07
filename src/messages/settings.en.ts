@@ -409,9 +409,10 @@ export const settingsEn = {
   "network.notSinceStart": "It hasn't connected since the server started.",
   "network.updatesTitle": "Update check",
   "network.updatesPurposeGithub":
-    "Checks for and downloads new releases. Like any download, GitHub sees your internet address. Nothing else is sent.",
+    "Checks for and downloads new releases, and finds the newest desktop app for the welcome. Like any download, GitHub sees your internet address. Nothing else is sent.",
   "network.updatesPurpose": "Checks for and downloads new releases. Nothing about this server is sent.",
-  "network.updatesWhereGithub": "Connects to github.com, which sends downloads on to GitHub's download server.",
+  "network.updatesWhereGithub":
+    "Connects to github.com, which sends downloads on to GitHub's download server, and api.github.com for the desktop app.",
   "network.updatesOften": "Once a day, and when an update downloads.",
   "network.updatesOff": "Turn off the update check",
   "network.updatesOn": "Turn on the update check",
