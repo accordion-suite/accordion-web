@@ -102,11 +102,7 @@ export function DevicesPage({ username, admin }: { username: string; admin: bool
       </section>
 
       {creating && (
-        <CreateDialog
-          username={username}
-          onCreated={() => void passwords.reload()}
-          onClose={() => setCreating(false)}
-        />
+        <CreateDialog username={username} onCreated={() => void passwords.reload()} onClose={() => setCreating(false)} />
       )}
       {deleting && (
         <ConfirmDialog
@@ -127,15 +123,7 @@ export function DevicesPage({ username, admin }: { username: string; admin: bool
 
 /** Names the device, then shows its new password once, with how to use
  * it. */
-function CreateDialog({
-  username,
-  onCreated,
-  onClose,
-}: {
-  username: string;
-  onCreated: () => void;
-  onClose: () => void;
-}) {
+function CreateDialog({ username, onCreated, onClose }: { username: string; onCreated: () => void; onClose: () => void }) {
   const [name, setName] = useState("");
   const [created, setCreated] = useState<Created | null>(null);
   const [error, setError] = useState("");
@@ -147,9 +135,7 @@ function CreateDialog({
     setBusy(true);
     setError("");
     try {
-      const made = await checked(() =>
-        api<Created>("POST", "/api/app-passwords", { device_name: name, use_for: "dav" }),
-      );
+      const made = await checked(() => api<Created>("POST", "/api/app-passwords", { device_name: name, use_for: "dav" }));
       if (made) {
         setCreated(made);
         onCreated();
@@ -337,9 +323,7 @@ function SetupsCard() {
               <div class="row-text">
                 <strong>{t("devices.setupRow")}</strong>
                 <span class="hint">
-                  {setup.made_by
-                    ? t("devices.setupBy", { name: setup.made_by, ...when })
-                    : t("devices.setupByUnknown", when)}
+                  {setup.made_by ? t("devices.setupBy", { name: setup.made_by, ...when }) : t("devices.setupByUnknown", when)}
                 </span>
               </div>
               <button
@@ -375,58 +359,108 @@ interface SignedInSession {
 }
 
 /** The browsers and apps the reader is signed in on, each with a way to
- * sign it out (decision 3). */
+ * sign it out (decision 3), and ways to sign out the rest at once. */
 function SessionsCard() {
   const sessions = useLoad<SignedInSession[]>("/api/sessions");
-  const [ending, setEnding] = useState<SignedInSession | null>(null);
+  const [ending, setEnding] = useState<SignedInSession | "browsers" | "others" | null>(null);
+  const all = sessions.data;
+  const apps = all?.filter((session) => session.client === "app") ?? [];
+  const browsers = all?.filter((session) => session.client === "browser") ?? [];
+  const otherBrowsers = browsers.filter((session) => !session.current).length;
+
+  async function end(query: string) {
+    await api("DELETE", `/api/sessions${query}`);
+    setEnding(null);
+    await sessions.reload();
+  }
 
   return (
     <section class="settings-card">
       <h2>{t("devices.sessionsTitle")}</h2>
       <p>{t("devices.sessionsIntro")}</p>
-      {sessions.data === null ? (
+      {all === null ? (
         <LoadState error={sessions.error} />
       ) : (
-        <ul class="rows">
-          {sessions.data.map((session) => (
-            <li key={session.id} class="row">
-              <div class="row-text">
-                <strong>{session.device_name}</strong>
-                <span class="hint">
-                  {t(session.client === "app" ? "devices.sessionApp" : "devices.sessionBrowser")}{" "}
-                  {session.current
-                    ? t("devices.sessionThis")
-                    : t("devices.sessionUsed", {
-                        created: formatDay(session.created_at),
-                        used: formatDay(session.last_used_at),
-                      })}
-                </span>
-              </div>
-              {!session.current && (
-                <button type="button" class="secondary" onClick={() => setEnding(session)}>
-                  {t("devices.sessionSignOut")}
+        <>
+          {apps.length > 0 && (
+            <>
+              <h3 class="session-group">{t("devices.sessionsApps")}</h3>
+              <SessionRows sessions={apps} onEnd={setEnding} />
+            </>
+          )}
+          <h3 class="session-group">{t("devices.sessionsBrowsers")}</h3>
+          <SessionRows sessions={browsers} onEnd={setEnding} />
+          {apps.length + otherBrowsers > 0 && (
+            <div class="form-buttons">
+              {apps.length > 0 && otherBrowsers > 0 && (
+                <button type="button" class="secondary" onClick={() => setEnding("browsers")}>
+                  {t("devices.sessionsSignOutBrowsers")}
                 </button>
               )}
-            </li>
-          ))}
-        </ul>
+              <button type="button" class="secondary" onClick={() => setEnding("others")}>
+                {t("devices.sessionsSignOutOthers")}
+              </button>
+            </div>
+          )}
+        </>
       )}
-      {ending && (
+      {ending === "browsers" && (
+        <ConfirmDialog
+          title={t("devices.sessionsSignOutBrowsersTitle")}
+          body={t("devices.sessionsSignOutBrowsersBody")}
+          confirm={t("devices.sessionsSignOutBrowsers")}
+          onConfirm={() => end("?only=browsers")}
+          onClose={() => setEnding(null)}
+        />
+      )}
+      {ending === "others" && (
+        <ConfirmDialog
+          title={t("devices.sessionsSignOutOthersTitle")}
+          body={t(apps.length > 0 ? "devices.sessionsSignOutOthersBodyApps" : "devices.sessionsSignOutOthersBody")}
+          confirm={t("devices.sessionsSignOutOthers")}
+          onConfirm={() => end("")}
+          onClose={() => setEnding(null)}
+        />
+      )}
+      {typeof ending === "object" && ending !== null && (
         <ConfirmDialog
           title={t("devices.sessionSignOutTitle", { name: ending.device_name })}
           body={t(ending.client === "app" ? "devices.sessionSignOutApp" : "devices.sessionSignOutBrowser", {
             name: ending.device_name,
           })}
           confirm={t("devices.sessionSignOut")}
-          onConfirm={async () => {
-            await api("DELETE", `/api/sessions/${ending.id}`);
-            setEnding(null);
-            await sessions.reload();
-          }}
+          onConfirm={() => end(`/${ending.id}`)}
           onClose={() => setEnding(null)}
         />
       )}
     </section>
+  );
+}
+
+function SessionRows({ sessions, onEnd }: { sessions: SignedInSession[]; onEnd: (session: SignedInSession) => void }) {
+  return (
+    <ul class="rows">
+      {sessions.map((session) => (
+        <li key={session.id} class="row">
+          <div class="row-text">
+            <strong>{session.device_name}</strong>
+            <span class="hint">
+              {session.current
+                ? t("devices.sessionThis")
+                : t("devices.sessionUsed", {
+                    created: formatDay(session.created_at),
+                    used: formatDay(session.last_used_at),
+                  })}
+            </span>
+          </div>
+          {!session.current && (
+            <button type="button" class="secondary" onClick={() => onEnd(session)}>
+              {t("devices.sessionSignOut")}
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -488,9 +522,7 @@ function RemoteCard({ admin }: { admin: boolean }) {
               </button>
             </div>
           )}
-          {data.on && data.devices.length >= data.max && (
-            <p class="hint">{t("devices.remoteMax", { max: String(data.max) })}</p>
-          )}
+          {data.on && data.devices.length >= data.max && <p class="hint">{t("devices.remoteMax", { max: String(data.max) })}</p>}
         </>
       )}
 

@@ -4314,6 +4314,13 @@ main.settings-page {
   margin: 0 0 8px;
 }
 
+.settings-card h3.session-group {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
 .settings-card label + .hint {
   margin: 0 0 6px;
 }
