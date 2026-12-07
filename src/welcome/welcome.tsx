@@ -180,7 +180,7 @@ function MakeItYours() {
 
   return (
     <>
-      <p class="hint">{t("welcome.themeLead")}</p>
+      <p class="welcome-lead">{t("welcome.themeLead")}</p>
       <fieldset class="welcome-group">
         <legend>{t("appearance.theme")}</legend>
         <div class="mode-choices">

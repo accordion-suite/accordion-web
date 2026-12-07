@@ -5,7 +5,7 @@ export const welcomeEn = {
   "welcome.step": "Step {step} of {count}",
   "welcome.title": "Welcome to {server}, {name}",
   "welcome.lead": "Your files, documents, and notes, all in one place.",
-  "welcome.drive": "Files and photos in one place, shared with whoever you choose.",
+  "welcome.drive": "Files and photos, shared with whoever you choose.",
   "welcome.docs": "Write together, with comments and earlier versions.",
   "welcome.notes": "Lists, reminders, and voice memos.",
   "welcome.google": "Moving from Google?",
