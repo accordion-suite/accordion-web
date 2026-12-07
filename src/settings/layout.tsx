@@ -41,8 +41,9 @@ export interface Section {
   label: MessageKey;
   icon: FunctionComponent;
   group: Group;
-  /** An app's section only admins see, such as Notes' transcripts. */
-  admin?: boolean;
+  /** The app it needs to be on, such as Notes for the server's
+   * transcripts. */
+  module?: string;
 }
 
 /** The reader's own settings, an app's, or the server's, which are for
@@ -80,7 +81,6 @@ export const SECTIONS: readonly Section[] = [
   { id: "import", label: "settings.import", icon: ImportIcon, group: "you" },
   { id: "drive", label: "settings.driveGeneral", icon: DriveIcon, group: "drive" },
   { id: "notes", label: "settings.notesGeneral", icon: NoteIcon, group: "notes" },
-  { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "notes", admin: true },
   { id: "docs", label: "settings.docsGeneral", icon: DocIcon, group: "docs" },
   { id: "general", label: "settings.serverGeneral", icon: ServerIcon, group: "server" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },
@@ -92,6 +92,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "remote", label: "settings.remote", icon: RemoteIcon, group: "server" },
   { id: "retention", label: "settings.retention", icon: TrashIcon, group: "server" },
   { id: "previews", label: "settings.previews", icon: PreviewsIcon, group: "server" },
+  { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "server", module: "notes" },
   { id: "log", label: "settings.adminLog", icon: LogIcon, group: "server" },
 ];
 
@@ -137,7 +138,9 @@ export function SettingsLayout({
           <GroupLinks
             key={group}
             title={t(title)}
-            sections={SECTIONS.filter((section) => section.group === group && (!section.admin || session.admin_pages))}
+            sections={SECTIONS.filter(
+              (section) => section.group === group && (!section.module || modules.includes(section.module)),
+            )}
             path={path}
           />
         ))}
