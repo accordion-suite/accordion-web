@@ -27,7 +27,6 @@ import {
   setAppearance,
 } from "../shell/appearance.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
-import { followLink } from "../shell/router.ts";
 
 /** Where the desktop app's releases are, as computer setups link to. */
 const DESKTOP_RELEASES = "https://github.com/accordion-suite/accordion-desktop/releases";
@@ -57,8 +56,12 @@ export function Welcome({ session, onClose }: { session: Session; onClose: () =>
 
   // Seen or skipped, it doesn't show again. Failing to say so only means it
   // shows once more.
+  function seen(): Promise<unknown> {
+    return api("PUT", "/api/account/welcomed").catch(() => undefined);
+  }
+
   function finish() {
-    void api("PUT", "/api/account/welcomed").catch(() => undefined);
+    void seen();
     onClose();
   }
 
@@ -73,7 +76,7 @@ export function Welcome({ session, onClose }: { session: Session; onClose: () =>
   return (
     <Dialog title={title} class="welcome" closeOutside={false} onClose={finish}>
       <p class="welcome-step">{t("welcome.step", { step, count: STEPS })}</p>
-      {step === 1 ? <WhatsHere session={session} onClose={finish} /> : step === 2 ? <MakeItYours /> : <GetTheApps />}
+      {step === 1 ? <WhatsHere session={session} seen={seen} /> : step === 2 ? <MakeItYours /> : <GetTheApps />}
       <div class="welcome-foot">
         <span class="welcome-dots" aria-hidden="true">
           {Array.from({ length: STEPS }, (_, index) => (
@@ -104,7 +107,7 @@ export function Welcome({ session, onClose }: { session: Session; onClose: () =>
 }
 
 /** Step 1: the apps that are on, and a way in from Google. */
-function WhatsHere({ session, onClose }: { session: Session; onClose: () => void }) {
+function WhatsHere({ session, seen }: { session: Session; seen: () => Promise<unknown> }) {
   const modules = modulesOn(session);
   const apps = APPS.filter((app) => modules.includes(app.id));
   return (
@@ -128,11 +131,16 @@ function WhatsHere({ session, onClose }: { session: Session; onClose: () => void
           <ImportIcon />
           <span>
             {t("welcome.google")}{" "}
+            {/* In a new tab, so the rest of the welcome stays here. It counts
+                as seen first, or the new tab would show it too. */}
             <a
               href="/settings/import"
+              target="_blank"
+              rel="noreferrer"
               onClick={(event) => {
-                followLink(event);
-                onClose();
+                const link = event.currentTarget.href;
+                event.preventDefault();
+                void seen().then(() => window.open(link, "_blank", "noreferrer"));
               }}
             >
               {t("welcome.import")}
