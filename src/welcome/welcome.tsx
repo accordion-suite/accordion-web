@@ -4,14 +4,15 @@
 
 import "./messages.ts";
 
-import type { ComponentChildren, FunctionComponent } from "preact";
+import type { FunctionComponent } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
 import { api, modulesOn, serverName, type Session } from "../api.ts";
-import { DownloadIcon, DriveIcon, Icon } from "../drive/icons.tsx";
+import { DriveIcon } from "../drive/icons.tsx";
 import { DocIcon } from "../docs/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { NoteIcon } from "../notes/icons.tsx";
+import { AppDownloads } from "../settings/app-downloads.tsx";
 import { COLOR_NAMES, STYLE_NAMES, StylePreview } from "../settings/appearance-parts.tsx";
 import { ImportIcon } from "../settings/icons.tsx";
 import {
@@ -27,14 +28,6 @@ import {
   setAppearance,
 } from "../shell/appearance.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
-
-/** Where the desktop app's releases are, until the server has found the
- * newest files. */
-const DESKTOP_RELEASES = "https://github.com/accordion-suite/accordion-desktop/releases";
-
-/** The newest installer and disk image, as the server's update check finds
- * them. */
-type DesktopDownloads = Record<"windows" | "mac", { version: string; url: string } | null>;
 
 const STEPS = 3;
 
@@ -254,121 +247,13 @@ function MakeItYours() {
   );
 }
 
-type System = "windows" | "mac" | "phone" | "other";
-
-/** What the reader is on, for which app comes first. */
-function system(): System {
-  const agent = navigator.userAgent;
-  if (/Android|iPhone|iPad/.test(agent)) return "phone";
-  // iPads ask for the desktop site, so they say Macintosh, but have touch.
-  if (/Macintosh/.test(agent)) return navigator.maxTouchPoints > 1 ? "phone" : "mac";
-  if (/Windows/.test(agent)) return "windows";
-  return "other";
-}
-
 /** Step 3: the desktop app, for this computer first, and the phone app
  * that's planned. */
 function GetTheApps() {
-  const on = system();
-  const [downloads, setDownloads] = useState<DesktopDownloads | null>(null);
-
-  useEffect(() => {
-    api<DesktopDownloads>("GET", "/api/apps/desktop").then(setDownloads, () => undefined);
-  }, []);
-
-  const computers: { id: "windows" | "mac"; name: MessageKey; needs: MessageKey; icon: FunctionComponent }[] = [
-    { id: "windows", name: "welcome.windows", needs: "welcome.windowsNeeds", icon: MonitorIcon },
-    { id: "mac", name: "welcome.mac", needs: "welcome.macNeeds", icon: LaptopIcon },
-  ];
-  if (on === "mac") computers.reverse();
-  const cards = computers.map((computer) => (
-    <AppCard
-      key={computer.id}
-      icon={<computer.icon />}
-      name={t(computer.name)}
-      current={computer.id === on}
-      action={
-        <a
-          class={computer.id === on ? "button" : "button secondary"}
-          href={downloads?.[computer.id]?.url ?? DESKTOP_RELEASES}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={t("welcome.downloadFor", { system: t(computer.name) })}
-        >
-          <DownloadIcon />
-          {t("welcome.download")}
-        </a>
-      }
-    >
-      {t(computer.needs)}
-    </AppCard>
-  ));
-  const phone = (
-    <AppCard key="phone" icon={<PhoneIcon />} name={t("welcome.phone")} current={false} tag={t("welcome.planned")}>
-      {t("welcome.phoneMeanwhile", { address: location.host })}
-    </AppCard>
-  );
   return (
     <>
       <p class="welcome-lead">{t("welcome.appsLead")}</p>
-      <div class="welcome-cards">{on === "phone" ? [phone, ...cards] : [...cards, phone]}</div>
+      <AppDownloads />
     </>
   );
 }
-
-function AppCard({
-  icon,
-  name,
-  current,
-  tag,
-  action,
-  children,
-}: {
-  icon: ComponentChildren;
-  name: string;
-  /** Whether it's for the device the reader is on. */
-  current: boolean;
-  tag?: string;
-  action?: ComponentChildren;
-  children: ComponentChildren;
-}) {
-  return (
-    <section class="welcome-card">
-      <span class={current ? "welcome-tile" : "welcome-tile quiet"}>{icon}</span>
-      <div class="welcome-card-text">
-        <h3>
-          {name}
-          {tag && <span class="welcome-tag">{tag}</span>}
-        </h3>
-        <p class="hint">{children}</p>
-      </div>
-      {action}
-    </section>
-  );
-}
-
-const MonitorIcon = () => (
-  <Icon>
-    <rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
-    <path d="M8 20h8M12 16v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-  </Icon>
-);
-
-const LaptopIcon = () => (
-  <Icon>
-    <path
-      d="M5 6a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v9H5zM2 18h20l-1 2H3z"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linejoin="round"
-    />
-  </Icon>
-);
-
-const PhoneIcon = () => (
-  <Icon>
-    <rect x="6" y="2" width="12" height="20" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" />
-    <path d="M11 18h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-  </Icon>
-);

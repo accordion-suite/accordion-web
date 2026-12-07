@@ -19,13 +19,4 @@ export const welcomeEn = {
   "welcome.auto": "Match this device",
   "welcome.appsTitle": "Get the apps",
   "welcome.appsLead": "Your files on all your devices, kept in sync.",
-  "welcome.windows": "Accordion for Windows",
-  "welcome.windowsNeeds": "Windows 10 or later.",
-  "welcome.mac": "Accordion for Mac",
-  "welcome.macNeeds": "macOS 11 or later.",
-  "welcome.download": "Download",
-  "welcome.downloadFor": "Download {system}",
-  "welcome.phone": "Phone app",
-  "welcome.planned": "Planned",
-  "welcome.phoneMeanwhile": "Until then, open {address} in your phone's browser.",
 } as const;

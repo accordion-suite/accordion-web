@@ -9126,13 +9126,13 @@ dialog.welcome .style-choices {
   background: linear-gradient(135deg, #f1f4f9 50%, #111418 50%);
 }
 
-.welcome-cards {
+.app-cards {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.welcome-card {
+.app-card {
   display: flex;
   flex-wrap: wrap;
   gap: 16px;
@@ -9142,12 +9142,12 @@ dialog.welcome .style-choices {
   border-radius: var(--radius-panel);
 }
 
-.welcome-card .welcome-tile {
+.app-card .welcome-tile {
   width: 48px;
   height: 48px;
 }
 
-.welcome-card-text {
+.app-card-text {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -9155,7 +9155,11 @@ dialog.welcome .style-choices {
   min-width: 160px;
 }
 
-.welcome-card h3 {
+.app-card-text p {
+  margin: 0;
+}
+
+.app-card h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -9165,7 +9169,7 @@ dialog.welcome .style-choices {
   font-weight: 600;
 }
 
-.welcome-tag {
+.app-tag {
   padding: 2px 8px;
   font-size: 0.75rem;
   font-weight: 500;

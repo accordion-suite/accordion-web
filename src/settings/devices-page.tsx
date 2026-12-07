@@ -1,7 +1,8 @@
-// Apps and devices: remote access devices, which reach Accordion away from
-// home through WireGuard (decision 21), and app passwords, which let File
-// Explorer, Finder, and phone apps open Drive (decision 3), each with its
-// own password that can be deleted without changing the reader's.
+// Apps and devices: the apps to download (decision 39), remote access
+// devices, which reach Accordion away from home through WireGuard (decision
+// 21), and app passwords, which let File Explorer, Finder, and phone apps
+// open Drive (decision 3), each with its own password that can be deleted
+// without changing the reader's.
 
 import { useEffect, useState } from "preact/hooks";
 
@@ -9,6 +10,7 @@ import { api } from "../api.ts";
 import { formatDay, t } from "../i18n.ts";
 import { ConfirmDialog, Dialog, problemText } from "../shell/dialog.tsx";
 import { followLink } from "../shell/router.ts";
+import { AppDownloads } from "./app-downloads.tsx";
 import { SettingsPage } from "./layout.tsx";
 import { LoadState, Secret, useLoad } from "./parts.tsx";
 import { usePasswordCheck } from "./password-check.tsx";
@@ -52,6 +54,10 @@ export function DevicesPage({ username, admin }: { username: string; admin: bool
 
   return (
     <SettingsPage title={t("settings.devices")} intro={t("devices.intro")}>
+      <section class="settings-card">
+        <h2>{t("devices.getTitle")}</h2>
+        <AppDownloads />
+      </section>
       <AppsCard />
       <SetupsCard />
       <SessionsCard />
