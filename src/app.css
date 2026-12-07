@@ -8974,3 +8974,248 @@ label.choice.docs-history-named {
   flex: 1;
   accent-color: var(--accent);
 }
+
+/* The welcome (decision 39): three steps in a dialog the first time
+   someone signs in. Each step's count sits above its title, and its lead
+   right under it. */
+dialog.welcome {
+  width: min(640px, calc(100vw - 32px));
+  padding: 32px;
+}
+
+dialog.welcome[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+dialog.welcome h2 {
+  margin: 0;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+dialog.welcome h2:focus {
+  outline: none;
+}
+
+dialog.welcome p {
+  margin: 0;
+}
+
+dialog.welcome .welcome-step {
+  order: -1;
+  margin: 0 0 -16px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+dialog.welcome .welcome-lead {
+  margin: -16px 0 0;
+  color: var(--muted);
+}
+
+.welcome-apps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome-apps li {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--page);
+  border-radius: var(--radius);
+}
+
+.welcome-apps .choice-text strong {
+  font-weight: 600;
+}
+
+/* An app's icon on a tinted tile, gray when it's not for this device. */
+.welcome-tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+}
+
+.welcome-tile.quiet {
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.welcome-google {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.welcome-group {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.welcome-group legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font-weight: 600;
+}
+
+dialog.welcome .color-choices,
+dialog.welcome .style-choices {
+  margin: 0;
+}
+
+.mode-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mode-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.mode-choice:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.mode-choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Each choice drawn in its own colors, whichever is showing. */
+.mode-preview {
+  height: 56px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.mode-preview[data-mode="light"] {
+  background: linear-gradient(135deg, #f1f4f9 50%, #ffffff 50%);
+}
+
+.mode-preview[data-mode="dark"] {
+  background: linear-gradient(135deg, #111418 50%, #242a32 50%);
+}
+
+.mode-preview[data-mode="auto"] {
+  background: linear-gradient(135deg, #f1f4f9 50%, #111418 50%);
+}
+
+.welcome-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.welcome-card {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.welcome-card .welcome-tile {
+  width: 48px;
+  height: 48px;
+}
+
+.welcome-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 160px;
+}
+
+.welcome-card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.welcome-tag {
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--warning);
+  background: var(--warning-soft);
+  border-radius: var(--radius-pill);
+}
+
+.welcome-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.welcome-dots {
+  display: flex;
+  gap: 6px;
+  margin-right: auto;
+}
+
+.welcome-dots i {
+  width: 8px;
+  height: 8px;
+  background: var(--border);
+  border-radius: 999px;
+}
+
+.welcome-dots i.on {
+  width: 20px;
+  background: var(--accent);
+}
+
+/* Skip and Back, beside the way forward. */
+dialog.welcome button.quiet {
+  color: var(--accent);
+  background: transparent;
+  border-color: transparent;
+}
+
+dialog.welcome button.quiet:hover {
+  background: var(--surface);
+}
+
+@media (max-width: 600px) {
+  dialog.welcome {
+    padding: 24px 20px;
+  }
+
+  dialog.welcome h2 {
+    font-size: 1.5rem;
+  }
+}

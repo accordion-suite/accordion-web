@@ -12,6 +12,7 @@ import { AppearancePage } from "./appearance-page.tsx";
 import { BackupsPage } from "./backups-page.tsx";
 import { DevicesPage } from "./devices-page.tsx";
 import { DrivePage } from "./drive-page.tsx";
+import { GeneralPage } from "./general-page.tsx";
 import { HealthPage } from "./health-page.tsx";
 import { ImportPage } from "./import-page.tsx";
 import { ModulesPage } from "./modules-page.tsx";
@@ -84,6 +85,8 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <ActivityPage key={id} me={session.user.id} />;
     case "log":
       return <AdminLogPage key={id} me={session.user.id} />;
+    case "general":
+      return <GeneralPage key={id} session={session} onChanged={onSessionChanged} />;
     case "people":
       return <PeoplePage key={id} />;
     case "health":

@@ -108,6 +108,11 @@ export function logText(event: LoggedEvent, me: string): string {
       return t("log.groupRenamed", { from: detail(event, "from"), to: detail(event, "to") });
     case "group_deleted":
       return t("log.groupDeleted", values);
+    case "server_renamed":
+      // A server set up before names had none to rename from.
+      return detail(event, "from")
+        ? t("log.serverRenamed", { from: detail(event, "from"), to: detail(event, "to") })
+        : t("log.serverNamed", { to: detail(event, "to") });
     case "group_joined":
       return t("log.groupJoined", values);
     case "group_left":

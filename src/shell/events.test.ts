@@ -140,6 +140,14 @@ test("groups read plainly in the admin log and the bell", () => {
   assert.equal(logText(event(3, "group_joined", { ...noItem, other: kim }), ME), "Added Kim to the group Kids");
   assert.equal(logText(event(4, "group_left", { ...noItem, other: kim }), ME), "Removed Kim from the group Kids");
   assert.equal(logText(event(5, "group_deleted", noItem), ME), "Deleted the group Kids");
+  assert.equal(
+    logText(event(7, "server_renamed", { item: null, details: { from: null, to: "Riverside" } }), ME),
+    "Named the server Riverside",
+  );
+  assert.equal(
+    logText(event(8, "server_renamed", { item: null, details: { from: "Riverside", to: "Acme Design" } }), ME),
+    "Renamed the server Riverside to Acme Design",
+  );
 
   const joined = {
     id: 6,

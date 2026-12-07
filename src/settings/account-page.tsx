@@ -1,10 +1,12 @@
-// Account: the reader's picture, name, username, and password.
+// Account: the reader's picture, name, username, and password, and the
+// welcome again.
 
 import { useState } from "preact/hooks";
 
 import { api, type Session } from "../api.ts";
 import { t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
+import { showWelcome } from "../shell/welcome-open.ts";
 import { SettingsPage } from "./layout.tsx";
 import { PictureChooser } from "./picture-chooser.tsx";
 import { type Outcome, OutcomeLine } from "./parts.tsx";
@@ -19,6 +21,15 @@ export function AccountPage({ session, onChanged }: { session: Session; onChange
       </section>
       <NameForm session={session} onChanged={onChanged} />
       <PasswordForm username={session.user.username} />
+      <section class="settings-card">
+        <h2>{t("account.welcomeTitle")}</h2>
+        <p class="hint">{t("account.welcomeHint")}</p>
+        <div class="form-buttons">
+          <button type="button" class="secondary" onClick={showWelcome}>
+            {t("account.showWelcome")}
+          </button>
+        </div>
+      </section>
     </SettingsPage>
   );
 }

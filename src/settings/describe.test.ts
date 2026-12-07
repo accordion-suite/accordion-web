@@ -69,7 +69,7 @@ test("lists every connection, with a switch where there is one", () => {
     all.map((entry) => entry.title),
     [
       "Update check",
-      "Keeping your server's name pointed at it",
+      "Keeping your server's address pointed at it",
       "Certificate renewal",
       "Asking your router to forward remote access's port",
       "Keeping remote access's address current",

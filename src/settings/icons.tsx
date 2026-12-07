@@ -83,6 +83,15 @@ export const NetworkIcon = () => (
   </Icon>
 );
 
+/** The server itself, for its General page: a box with two drives. */
+export const ServerIcon = () => (
+  <Icon>
+    <rect x="4" y="4" width="16" height="7" rx="1.5" {...line} />
+    <rect x="4" y="13" width="16" height="7" rx="1.5" {...line} />
+    <path d="M8 7.5h.01M8 16.5h.01" {...line} stroke-width="2.4" />
+  </Icon>
+);
+
 export const RemoteIcon = () => (
   <Icon>
     <path d="M3.5 11.5 12 4.5l8.5 7" {...line} />

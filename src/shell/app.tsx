@@ -31,6 +31,7 @@ import { OAuthDone, OAuthPage } from "./oauth-page.tsx";
 import { SignIn } from "./sign-in.tsx";
 import { TopBar } from "./top-bar.tsx";
 import { checkForUpdate, useUpdateReady } from "./update.ts";
+import { onShowWelcome } from "./welcome-open.ts";
 
 export function App() {
   return (
@@ -134,6 +135,12 @@ function SignedIn({
   // Everyone's pictures, and again when anyone changes theirs.
   useEffect(() => void loadPictures(), []);
   useLive("people.pictures", () => void loadPictures());
+  // An admin renamed the server, so the welcome and menus follow.
+  useLive("server.name", () => void onSessionChanged());
+
+  // The welcome, once per account, and again from Settings > Account.
+  const [welcoming, setWelcoming] = useState(session.welcome === true);
+  useEffect(() => onShowWelcome(() => setWelcoming(true)), []);
 
   useEffect(() => {
     // A file dropped outside a folder's page would otherwise open in the
@@ -194,8 +201,23 @@ function SignedIn({
         </>
       )}
       <UploadPanel />
+      {welcoming && <LazyWelcome session={session} onClose={() => setWelcoming(false)} />}
     </>
   );
+}
+
+type WelcomeModule = typeof import("../welcome/welcome.tsx");
+
+/** The welcome, whose code loads only when it shows. If it can't load,
+ * nothing shows, and it tries again on the next sign-in. */
+function LazyWelcome(props: Parameters<WelcomeModule["Welcome"]>[0]) {
+  const [loaded, setLoaded] = useState<WelcomeModule | null>(null);
+
+  useEffect(() => {
+    import("../welcome/welcome.tsx").then(setLoaded, () => void checkForUpdate());
+  }, []);
+
+  return loaded ? <loaded.Welcome {...props} /> : null;
 }
 
 /** Drive's page for `path`, or null if it isn't one. Each page is keyed by

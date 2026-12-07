@@ -31,6 +31,7 @@ import {
   PersonIcon,
   PreviewsIcon,
   RemoteIcon,
+  ServerIcon,
   UpdatesIcon,
 } from "./icons.tsx";
 
@@ -81,6 +82,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "notes", label: "settings.notesGeneral", icon: NoteIcon, group: "notes" },
   { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "notes", admin: true },
   { id: "docs", label: "settings.docsGeneral", icon: DocIcon, group: "docs" },
+  { id: "general", label: "settings.serverGeneral", icon: ServerIcon, group: "server" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },
   { id: "modules", label: "settings.modules", icon: AppsIcon, group: "server" },
   { id: "health", label: "settings.health", icon: HealthIcon, group: "server" },

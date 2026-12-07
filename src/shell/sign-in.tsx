@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import { api, type Session } from "../api.ts";
 import { t } from "../i18n.ts";
@@ -9,6 +9,15 @@ export function SignIn({ onSignedIn }: { onSignedIn: (session: Session) => void 
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The server's name, such as "Riverside" (decision 39). A server that
+  // hasn't been named, or doesn't answer, is "Accordion".
+  const [server, setServer] = useState(t("app.name"));
+
+  useEffect(() => {
+    api<{ name: string | null }>("GET", "/api/server")
+      .then(({ name }) => name && setServer(name))
+      .catch(() => undefined);
+  }, []);
 
   async function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -27,7 +36,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: (session: Session) => void 
   return (
     <main class="sign-in">
       <div class="sign-in-card">
-        <PageTitle bare>{t("signIn.title")}</PageTitle>
+        <PageTitle bare>{t("signIn.title", { server })}</PageTitle>
         <p class="hint">{t("signIn.intro")}</p>
         <form onSubmit={submit}>
         <label for="username">{t("signIn.username")}</label>

@@ -67,6 +67,16 @@ export interface Session {
   /** The style and color the app draws in (decision 36). Servers from
    * before them don't send it. */
   appearance?: { style: string; color: string; vision?: string };
+  /** The server's name, such as "Riverside" (decision 39), or null for
+   * one that hasn't been named. Servers from before names don't send it. */
+  server_name?: string | null;
+  /** Whether to show the welcome, which each person sees once. */
+  welcome?: boolean;
+}
+
+/** The server's name, or "Accordion" for one that hasn't been named. */
+export function serverName(session: Session): string {
+  return session.server_name || "Accordion";
 }
 
 /** The modules that are on. A server from before Notes had only Drive,

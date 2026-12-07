@@ -23,6 +23,7 @@ import {
   setAppearance,
 } from "../shell/appearance.ts";
 import { problemText } from "../shell/dialog.tsx";
+import { COLOR_NAMES, STYLE_NAMES, StylePreview } from "./appearance-parts.tsx";
 import { SettingsPage } from "./layout.tsx";
 
 const CHOICES: readonly [Appearance, "appearance.light" | "appearance.dark" | "appearance.auto"][] = [
@@ -30,22 +31,6 @@ const CHOICES: readonly [Appearance, "appearance.light" | "appearance.dark" | "a
   ["dark", "appearance.dark"],
   ["auto", "appearance.auto"],
 ];
-
-const STYLE_NAMES = {
-  bubble: ["appearance.bubble", "appearance.bubbleHint"],
-  slate: ["appearance.slate", "appearance.slateHint"],
-} as const satisfies Record<Style, readonly [string, string]>;
-
-const COLOR_NAMES = {
-  blue: "appearance.blue",
-  purple: "appearance.purple",
-  teal: "appearance.teal",
-  green: "appearance.green",
-  orange: "appearance.orange",
-  red: "appearance.red",
-  pink: "appearance.pink",
-  graphite: "appearance.graphite",
-} as const satisfies Record<Color, string>;
 
 const VISION_NAMES = {
   standard: ["appearance.standard", null],
@@ -167,26 +152,5 @@ export function AppearancePage() {
         </fieldset>
       </section>
     </SettingsPage>
-  );
-}
-
-/** A small drawing of the style: a search box, the sidebar with its
- * chosen place, and a list with a selected row. */
-function StylePreview({ style }: { style: Style }) {
-  return (
-    <span class="style-preview" data-preview={style} aria-hidden="true">
-      <i class="sp-search" />
-      <span class="sp-side">
-        <i class="sp-place sp-current" />
-        <i class="sp-place" />
-        <i class="sp-place" />
-      </span>
-      <span class="sp-panel">
-        <i class="sp-row" />
-        <i class="sp-row sp-selected" />
-        <i class="sp-row" />
-        <i class="sp-row" />
-      </span>
-    </span>
   );
 }

@@ -11,11 +11,11 @@ export const en = {
   "error.offline": "Accordion didn't respond. Check your connection, then try again.",
   "error.problem": "Something went wrong. Try again in a moment.",
 
-  "signIn.title": "Sign in to Accordion",
+  "signIn.title": "Sign in to {server}",
   "signIn.username": "Username",
   "signIn.password": "Password",
   "signIn.submit": "Sign in",
-  "signIn.intro": "Use the username and password your household's admin gave you.",
+  "signIn.intro": "Use the username and password your admin gave you.",
 
   "shell.loading": "Loading…",
   // The browser tab's title, after the page that's showing.
