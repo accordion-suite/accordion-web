@@ -113,6 +113,11 @@ export function logText(event: LoggedEvent, me: string): string {
       return detail(event, "from")
         ? t("log.serverRenamed", { from: detail(event, "from"), to: detail(event, "to") })
         : t("log.serverNamed", { to: detail(event, "to") });
+    case "time_zone_changed":
+      // Until someone chose one, the server used its computer's.
+      return detail(event, "from")
+        ? t("log.timeZoneChanged", { from: detail(event, "from"), to: detail(event, "to") })
+        : t("log.timeZoneChosen", { to: detail(event, "to") });
     case "group_joined":
       return t("log.groupJoined", values);
     case "group_left":

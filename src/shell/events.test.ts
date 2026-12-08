@@ -148,6 +148,14 @@ test("groups read plainly in the admin log and the bell", () => {
     logText(event(8, "server_renamed", { item: null, details: { from: "Riverside", to: "Acme Design" } }), ME),
     "Renamed the server Riverside to Acme Design",
   );
+  assert.equal(
+    logText(event(9, "time_zone_changed", { item: null, details: { from: null, to: "Australia/Perth" } }), ME),
+    "Set the time zone to Australia/Perth",
+  );
+  assert.equal(
+    logText(event(10, "time_zone_changed", { item: null, details: { from: "Australia/Perth", to: "Europe/Lisbon" } }), ME),
+    "Changed the time zone from Australia/Perth to Europe/Lisbon",
+  );
 
   const joined = {
     id: 6,

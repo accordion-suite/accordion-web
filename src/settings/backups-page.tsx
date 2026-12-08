@@ -5,12 +5,13 @@ import type { TargetedEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
-import { formatHour, t } from "../i18n.ts";
+import { formatHour, formatMoment, t } from "../i18n.ts";
 import { ConfirmDialog, problemText } from "../shell/dialog.tsx";
 import { type Target, targetLines } from "./describe.ts";
 import { SettingsPage } from "./layout.tsx";
 import { FormDialog, LoadState, Secret, useLoad } from "./parts.tsx";
 import { usePasswordCheck } from "./password-check.tsx";
+import { deviceZone, sameClock, zoneName } from "./time-zones.ts";
 
 interface Status {
   /** Whether there's a recovery key, and whether the admin confirmed they
@@ -18,6 +19,11 @@ interface Status {
   key: "none" | "unconfirmed" | "confirmed";
   running: boolean;
   hour: number;
+  /** The time zone the hour is in, such as `Australia/Perth`. */
+  time_zone: string;
+  /** When the next nightly backup starts, in milliseconds since 1970.
+   * Null while the night's work runs. */
+  next_backup: number | null;
   targets: Target[];
 }
 
@@ -111,6 +117,16 @@ export function BackupsPage() {
   else if (data.targets.length === 0) summary = t("backups.nowhere");
   else summary = t("backups.nightly", { hour: formatHour(data.hour) });
 
+  // The time shows as this device reads it, like every other time on the
+  // page. Where that isn't the server's clock, the line says so: a 3 AM
+  // backup that shows as 11 AM otherwise looks like a mistake.
+  let next = null;
+  if (data.next_backup !== null && data.targets.length > 0 && !data.running) {
+    const when = new Date(data.next_backup);
+    const here = sameClock(data.time_zone, deviceZone() || data.time_zone, when);
+    next = <p class="hint">{t(here ? "backups.next" : "backups.nextElsewhere", { when: formatMoment(data.next_backup) })}</p>;
+  }
+
   return (
     <SettingsPage title={t("settings.backups")}>
       {errorLine}
@@ -130,8 +146,9 @@ export function BackupsPage() {
       <section class="settings-card">
         <h2>{t("backups.statusTitle")}</h2>
         <p role="status">{summary}</p>
+        {next}
         <label for="hour">{t("backups.hour")}</label>
-        <p class="hint">{t("backups.hourHint")}</p>
+        <p class="hint">{t("backups.hourHint", { zone: zoneName(data.time_zone) })}</p>
         <select
           id="hour"
           class="short"
