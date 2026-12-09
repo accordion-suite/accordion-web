@@ -238,7 +238,7 @@ export function NotificationsButton({ me }: { me: string }) {
                       <span class="hint">
                         <time dateTime={notification.at}>{when(notification.at)}</time>
                         {level &&
-                          ` · ${t(level === "editor" ? "notify.youCanEdit" : level === "commenter" ? "notify.youCanComment" : "notify.youCanView")}`}
+                          ` · ${t(level === "manager" ? "notify.youCanManage" : level === "editor" ? "notify.youCanEdit" : level === "commenter" ? "notify.youCanComment" : "notify.youCanView")}`}
                       </span>
                     </a>
                     {reminder && (

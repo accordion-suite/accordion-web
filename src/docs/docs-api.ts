@@ -12,7 +12,7 @@ export interface DocumentInfo {
   folder: string | null;
   modified_at: string;
   /** A commenter views and comments, but can't change the text. */
-  access: "owner" | "editor" | "commenter" | "viewer";
+  access: "owner" | "manager" | "editor" | "commenter" | "viewer";
   /** Who owns it, for a document someone shared. */
   owner: string | null;
   /** The contents' SHA-256, which the thumbnail's address carries. */

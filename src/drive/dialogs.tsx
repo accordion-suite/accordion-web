@@ -17,6 +17,7 @@ import {
   type GroupShareEntry,
   type Item,
   type ShareEntry,
+  canShare,
   levelKey,
   shareLevels,
 } from "./item.ts";
@@ -645,9 +646,10 @@ interface ServerGroup {
 }
 
 /** Who can open an item, to share it with more people or groups, change
- * what each may do, or stop sharing, and its links. Only the owner shares
- * with people and groups, so an editor sees only the links. `onClose` says
- * whether anything changed, so lists can show the item as shared. */
+ * what each may do, or stop sharing, and its links. The owner and managers
+ * share with people and groups, so an editor sees only the links. Only the
+ * owner makes managers or changes them. `onClose` says whether anything
+ * changed, so lists can show the item as shared. */
 export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: boolean) => void }) {
   const [shares, setShares] = useState<ShareEntry[] | null>(null);
   const [groupShares, setGroupShares] = useState<GroupShareEntry[]>([]);
@@ -665,6 +667,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   const [commentable, setCommentable] = useState(false);
   const changed = useRef(false);
   const owner = item.access === "owner";
+  const manages = canShare(item.access);
 
   async function load() {
     const [nextShares, nextGroupShares, nextPeople, nextGroups, access] = await Promise.all([
@@ -683,7 +686,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   }
 
   useEffect(() => {
-    if (!owner) return;
+    if (!manages) return;
     load().catch((problem) => setError(message(problem)));
     setCommentable(false);
     void isDocument(item).then(setCommentable);
@@ -706,18 +709,27 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   }
 
   const you = people?.find((person) => person.you);
+  const ownerId = owner ? you?.id : item.owner_id;
+  const ownerUsername = people?.find((person) => person.id === ownerId)?.username;
   const sharedWith = new Set(shares?.map((share) => share.user));
-  const others = people?.filter((person) => !person.you && !sharedWith.has(person.id)) ?? [];
+  const others = people?.filter((person) => !person.you && person.id !== ownerId && !sharedWith.has(person.id)) ?? [];
   const sharedWithGroups = new Set(groupShares.map((share) => share.group));
   // A group of only the owner gives nobody anything.
   const otherGroups = groups.filter(
-    (group) => !sharedWithGroups.has(group.id) && group.members.some((member) => member !== you?.id),
+    (group) => !sharedWithGroups.has(group.id) && group.members.some((member) => member !== ownerId),
   );
   const allGroups = [...groupShares, ...throughGroups.map((each) => each.share)];
   /** The groups that also give `user` access, for their row. */
   const alsoThrough = (user: string) => groupsWith(user, allGroups);
   const levelName = (value: ShareEntry["level"]) => t(levelKey(value));
-  const levels = shareLevels(commentable);
+  const levels = shareLevels(commentable, undefined, owner);
+  /** Whether the reader may change a share at `level`: a manager's is the
+   * owner's to change. */
+  const changeable = (level: ShareEntry["level"]) => owner || level !== "manager";
+  const help = [
+    t(item.kind === "folder" ? "share.help" : levels.includes("commenter") ? "share.helpDocument" : "share.helpFile"),
+    ...(owner ? [t("share.helpManager"), t(item.kind === "folder" ? "share.storageFolder" : "share.storageFile")] : []),
+  ].join(" ");
 
   function linksChanged() {
     changed.current = true;
@@ -747,7 +759,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
 
   return (
     <Dialog title={t("share.title", { name: item.name })} class="share-dialog" onClose={() => onClose(changed.current)}>
-      {!owner ? (
+      {!manages ? (
         <>
           <p class="hint">{t("share.ownerOnly", { name: item.owner ?? "" })}</p>
           <LinksSection item={item} onChanged={linksChanged} />
@@ -801,12 +813,10 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
               </button>
             </form>
           )}
-          <p class="hint">
-            {t(item.kind === "folder" ? "share.help" : levels.includes("commenter") ? "share.helpDocument" : "share.helpFile")}
-          </p>
+          <p class="hint">{help}</p>
           <h3 class="share-heading">{t("share.who")}</h3>
           <ul class="share-people">
-            {you && (
+            {owner && you && (
               <li>
                 <span class="avatar small" aria-hidden="true">
                   <Face user={you.id} name={you.display_name} />
@@ -814,6 +824,18 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                 <span class="share-name">
                   <span>{t("share.ownerYou", { name: you.display_name })}</span>
                   <span class="share-username">{you.username}</span>
+                </span>
+                <span class="share-role">{t("share.ownerRole")}</span>
+              </li>
+            )}
+            {!owner && (
+              <li>
+                <span class="avatar small" aria-hidden="true">
+                  <Face user={item.owner_id} name={item.owner ?? ""} />
+                </span>
+                <span class="share-name">
+                  <span>{item.owner}</span>
+                  {ownerUsername && <span class="share-username">{ownerUsername}</span>}
                 </span>
                 <span class="share-role">{t("share.ownerRole")}</span>
               </li>
@@ -827,39 +849,45 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                   <span>{entry.name}</span>
                   <span class="share-username">{groupHint(entry)}</span>
                 </span>
-                <select
-                  class="short"
-                  aria-label={t("share.levelFor", { name: entry.name })}
-                  value={entry.level}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const next = event.currentTarget.value as ShareEntry["level"];
-                    void change(
-                      () => api("PUT", `/api/drive/items/${item.id}/group-shares/${entry.group}`, { level: next }),
-                      t("share.changedGroup", { name: entry.name, level: levelName(next).toLowerCase(), item: item.name }),
-                    );
-                  }}
-                >
-                  {shareLevels(commentable, entry.level).map((each) => (
-                    <option key={each} value={each}>
-                      {levelName(each)}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  class="secondary"
-                  disabled={busy}
-                  aria-label={t("share.removeNamed", { name: entry.name })}
-                  onClick={() =>
-                    void change(
-                      () => api("DELETE", `/api/drive/items/${item.id}/group-shares/${entry.group}`),
-                      t("share.removed", { item: item.name, name: entry.name }),
-                    )
-                  }
-                >
-                  {t("share.remove")}
-                </button>
+                {changeable(entry.level) ? (
+                  <>
+                    <select
+                      class="short"
+                      aria-label={t("share.levelFor", { name: entry.name })}
+                      value={entry.level}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const next = event.currentTarget.value as ShareEntry["level"];
+                        void change(
+                          () => api("PUT", `/api/drive/items/${item.id}/group-shares/${entry.group}`, { level: next }),
+                          t("share.changedGroup", { name: entry.name, level: levelName(next).toLowerCase(), item: item.name }),
+                        );
+                      }}
+                    >
+                      {shareLevels(commentable, entry.level, owner).map((each) => (
+                        <option key={each} value={each}>
+                          {levelName(each)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      class="secondary"
+                      disabled={busy}
+                      aria-label={t("share.removeNamed", { name: entry.name })}
+                      onClick={() =>
+                        void change(
+                          () => api("DELETE", `/api/drive/items/${item.id}/group-shares/${entry.group}`),
+                          t("share.removed", { item: item.name, name: entry.name }),
+                        )
+                      }
+                    >
+                      {t("share.remove")}
+                    </button>
+                  </>
+                ) : (
+                  <span class="share-role">{levelName(entry.level)}</span>
+                )}
               </li>
             ))}
             {shares.map((entry) => (
@@ -871,44 +899,48 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                   <span>{entry.display_name}</span>
                   <span class="share-username">{entry.username}</span>
                   {alsoThrough(entry.user).length > 0 && (
-                    <span class="share-username">
-                      {t("share.alsoThrough", { groups: formatList(alsoThrough(entry.user)) })}
-                    </span>
+                    <span class="share-username">{t("share.alsoThrough", { groups: formatList(alsoThrough(entry.user)) })}</span>
                   )}
                 </span>
-                <select
-                  class="short"
-                  aria-label={t("share.levelFor", { name: entry.display_name })}
-                  value={entry.level}
-                  disabled={busy}
-                  onChange={(event) => {
-                    const next = event.currentTarget.value as ShareEntry["level"];
-                    void change(
-                      () => api("PUT", `/api/drive/items/${item.id}/shares/${entry.user}`, { level: next }),
-                      t("share.changed", { name: entry.display_name, level: levelName(next).toLowerCase(), item: item.name }),
-                    );
-                  }}
-                >
-                  {shareLevels(commentable, entry.level).map((each) => (
-                    <option key={each} value={each}>
-                      {levelName(each)}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  class="secondary"
-                  disabled={busy}
-                  aria-label={t("share.removeNamed", { name: entry.display_name })}
-                  onClick={() =>
-                    void change(
-                      () => api("DELETE", `/api/drive/items/${item.id}/shares/${entry.user}`),
-                      t("share.removed", { item: item.name, name: entry.display_name }),
-                    )
-                  }
-                >
-                  {t("share.remove")}
-                </button>
+                {changeable(entry.level) ? (
+                  <>
+                    <select
+                      class="short"
+                      aria-label={t("share.levelFor", { name: entry.display_name })}
+                      value={entry.level}
+                      disabled={busy}
+                      onChange={(event) => {
+                        const next = event.currentTarget.value as ShareEntry["level"];
+                        void change(
+                          () => api("PUT", `/api/drive/items/${item.id}/shares/${entry.user}`, { level: next }),
+                          t("share.changed", { name: entry.display_name, level: levelName(next).toLowerCase(), item: item.name }),
+                        );
+                      }}
+                    >
+                      {shareLevels(commentable, entry.level, owner).map((each) => (
+                        <option key={each} value={each}>
+                          {levelName(each)}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      class="secondary"
+                      disabled={busy}
+                      aria-label={t("share.removeNamed", { name: entry.display_name })}
+                      onClick={() =>
+                        void change(
+                          () => api("DELETE", `/api/drive/items/${item.id}/shares/${entry.user}`),
+                          t("share.removed", { item: item.name, name: entry.display_name }),
+                        )
+                      }
+                    >
+                      {t("share.remove")}
+                    </button>
+                  </>
+                ) : (
+                  <span class="share-role">{levelName(entry.level)}</span>
+                )}
               </li>
             ))}
           </ul>

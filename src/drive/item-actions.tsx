@@ -250,7 +250,7 @@ export function useItemActions({
     }
     entries.push({ label: t("details.title"), onSelect: () => details(item) });
     entries.push(SEPARATOR);
-    // Editors share by link. Only the owner shares with people.
+    // Editors share by link. The owner and managers share with people.
     if (canChange(item.access)) entries.push({ label: t("share.open"), onSelect: () => setOpen({ kind: "share", item }) });
     if (item.access === "owner" && item.shared) {
       entries.push({ label: t("sharedByMe.stop"), onSelect: () => setOpen({ kind: "unshare", item }) });

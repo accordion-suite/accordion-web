@@ -18,7 +18,7 @@ import { ShareDialog } from "./dialogs.tsx";
 import { CloseIcon, InfoIcon, ItemIcon, kindOf } from "./icons.tsx";
 import { folderPath } from "./item-actions.tsx";
 import { CardPreview } from "./item-list.tsx";
-import { type Item, canEdit, levelKey } from "./item.ts";
+import { type Item, canEdit, canShare, levelKey } from "./item.ts";
 import { folderName } from "./places.ts";
 import { type Access, announceChange, type GroupAccess, groupsWith, pathTo, whoHasAccess } from "./store.ts";
 
@@ -226,6 +226,8 @@ function About({ item }: { item: Item }) {
   const [facts, setFacts] = useState<Facts | null>(null);
   const names = useFormats();
   const owner = item.access === "owner";
+  // Managers see who has access as the owner does.
+  const manages = canShare(item.access);
 
   // The item changes with each reload of the page, such as after a rename
   // or a share, so it's read again then.
@@ -233,7 +235,7 @@ function About({ item }: { item: Item }) {
     let current = true;
     pathTo(item)
       .then(async (found) => {
-        const access = owner ? await whoHasAccess(found) : null;
+        const access = manages ? await whoHasAccess(found) : null;
         if (!current) return;
         setPath(found);
         setPeople(access?.people ?? null);
@@ -278,13 +280,13 @@ function About({ item }: { item: Item }) {
 
       <section class="details-section">
         <h3>{t("details.access")}</h3>
-        {owner ? (
+        {manages ? (
           people === null ? (
             <p class="hint">{t("shell.loading")}</p>
           ) : (
             <ul class="details-people">
               <li>
-                <span>{t("details.you")}</span>
+                <span>{owner ? t("details.you") : item.owner}</span>
                 <span class="hint">{t("share.ownerRole")}</span>
               </li>
               {groups.map(({ share, from }) => (
@@ -333,7 +335,7 @@ function About({ item }: { item: Item }) {
             </span>
           </p>
         )}
-        {owner && item.parent !== null && !item.trashed_at && (
+        {manages && item.parent !== null && !item.trashed_at && (
           <button type="button" class="secondary" onClick={() => setSharing(true)}>
             {t("details.manageAccess")}
           </button>

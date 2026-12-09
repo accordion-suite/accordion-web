@@ -250,7 +250,9 @@ export interface GroupAccess {
  * directly or through a folder above it, with the most access each has. */
 export async function whoHasAccess(path: readonly Item[]): Promise<{ people: Access[]; groups: GroupAccess[] }> {
   const item = path[path.length - 1]!;
-  const shared = path.filter((folder) => folder.shared);
+  // The owner knows which are shared. A manager asks about each folder they
+  // manage, and can't ask about the rest.
+  const shared = path.filter((folder) => folder.shared || folder.access === "manager");
   const [lists, groupLists] = await Promise.all([
     Promise.all(shared.map((folder) => api<ShareEntry[]>("GET", `/api/drive/items/${folder.id}/shares`))),
     Promise.all(shared.map((folder) => api<GroupShareEntry[]>("GET", `/api/drive/items/${folder.id}/group-shares`))),

@@ -28,10 +28,13 @@ export interface Item {
   /** What the reader may do with it. An editor can add, rename, move, and
    * delete inside a folder someone shared with them, and a viewer can only
    * open, download, and copy. A commenter is a viewer who can also comment
-   * where there are comments, such as in Docs. */
-  access: "owner" | "editor" | "commenter" | "viewer";
+   * where there are comments, such as in Docs. A manager is an editor who
+   * can also share it, below manager. */
+  access: "owner" | "manager" | "editor" | "commenter" | "viewer";
   /** The owner's name, when it's someone else's. */
   owner: string | null;
+  /** The owner's ID, when it's someone else's. */
+  owner_id?: string | null;
   /** For the owner: whether they shared it with anyone. */
   shared: boolean;
   /** For a folder: the color the reader picked for it, if any. */
@@ -66,26 +69,40 @@ export function canEdit(item: Pick<Item, "access" | "trashed_at">): boolean {
 
 /** Whether `access` lets someone change an item. */
 export function canChange(access: Item["access"]): boolean {
-  return access === "owner" || access === "editor";
+  return access === "owner" || access === "manager" || access === "editor";
+}
+
+/** Whether `access` lets someone share an item with people and groups. */
+export function canShare(access: Item["access"]): boolean {
+  return access === "owner" || access === "manager";
 }
 
 /** A document Docs may open, by its name. Docs says for sure. */
 export const DOC_NAME = /^[^.].*\.html$/i;
 
-/** The levels the owner can share an item at, least first. Commenter is
+/** The levels someone can share an item at, least first. Commenter is
  * only for a Docs document, the only kind of file with comments, unless
  * someone is a commenter already. A page that's only named `.html` isn't
- * one until Docs makes a document from it. */
-export function shareLevels(document: boolean, current?: ShareEntry["level"]): ShareEntry["level"][] {
-  return document || current === "commenter" ? ["viewer", "commenter", "editor"] : ["viewer", "editor"];
+ * one until Docs makes a document from it. Only the `owner` makes
+ * managers. */
+export function shareLevels(document: boolean, current?: ShareEntry["level"], owner = true): ShareEntry["level"][] {
+  const levels: ShareEntry["level"][] =
+    document || current === "commenter" ? ["viewer", "commenter", "editor"] : ["viewer", "editor"];
+  return owner ? [...levels, "manager"] : levels;
 }
 
 /** How much each level lets someone do, to compare them. */
-export const LEVEL_RANK: Record<ShareEntry["level"], number> = { viewer: 0, commenter: 1, editor: 2 };
+export const LEVEL_RANK: Record<ShareEntry["level"], number> = { viewer: 0, commenter: 1, editor: 2, manager: 3 };
 
 /** The name of a level, such as "Viewer". */
-export function levelKey(level: ShareEntry["level"]): "share.viewer" | "share.commenter" | "share.editor" {
-  return level === "editor" ? "share.editor" : level === "commenter" ? "share.commenter" : "share.viewer";
+export function levelKey(level: ShareEntry["level"]): "share.viewer" | "share.commenter" | "share.editor" | "share.manager" {
+  return level === "manager"
+    ? "share.manager"
+    : level === "editor"
+      ? "share.editor"
+      : level === "commenter"
+        ? "share.commenter"
+        : "share.viewer";
 }
 
 /** An item in a list that reaches across folders, such as search results,
@@ -121,7 +138,7 @@ export interface ShareEntry {
   user: string;
   username: string;
   display_name: string;
-  level: "viewer" | "commenter" | "editor";
+  level: "viewer" | "commenter" | "editor" | "manager";
 }
 
 /** A group an item is shared with, as

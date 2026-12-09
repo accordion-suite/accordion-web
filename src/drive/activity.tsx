@@ -92,11 +92,13 @@ function note(event: LoggedEvent): string {
     case "shared":
     case "share_changed":
       return t(
-        detail(event, "level") === "editor"
-          ? "events.canEdit"
-          : detail(event, "level") === "commenter"
-            ? "events.canComment"
-            : "events.canView",
+        detail(event, "level") === "manager"
+          ? "events.canManage"
+          : detail(event, "level") === "editor"
+            ? "events.canEdit"
+            : detail(event, "level") === "commenter"
+              ? "events.canComment"
+              : "events.canView",
         { name: sharedWithName(event) },
       );
     case "unshared":
