@@ -14,6 +14,7 @@ import * as Y from "yjs";
 
 import { api, type Session } from "../api.ts";
 import { NameDialog, ShareDialog } from "../drive/dialogs.tsx";
+import { hiddenItem, RequestAccess } from "../drive/transfers.tsx";
 import { ChevronIcon, CloseIcon, MoreIcon } from "../drive/icons.tsx";
 import { type Item, canChange } from "../drive/item.ts";
 import { formatDate, formatList, type MessageKey, t } from "../i18n.ts";
@@ -568,6 +569,8 @@ function DocumentPage({
   /** The template's contents, for the editor to start from. */
   const startState = useRef<Uint8Array | null>(null);
   const [failed, setFailed] = useState(false);
+  // A document the reader can't open, or that doesn't exist.
+  const [hidden, setHidden] = useState(false);
   const [status, setStatus] = useState<LiveStatus>(opening ? "connecting" : "live");
   const [visitors, setVisitors] = useState<Visitor[]>([]);
   const [format, setFormat] = useState<Formatting | null>(null);
@@ -645,7 +648,7 @@ function DocumentPage({
     let current = true;
     openDocument(opening).then(
       (opened) => current && setInfo(opened),
-      () => current && setFailed(true),
+      (problem: unknown) => current && (hiddenItem(problem) ? setHidden(true) : setFailed(true)),
     );
     return () => {
       current = false;
@@ -1798,6 +1801,16 @@ function DocumentPage({
     </TopBar>
   );
 
+  if (hidden && opening) {
+    return (
+      <>
+        {bar()}
+        <main class="page narrow">
+          <RequestAccess item={opening} />
+        </main>
+      </>
+    );
+  }
   if (failed) {
     return (
       <>

@@ -101,6 +101,35 @@ test("notifications say what happened and lead to it", () => {
   assert.equal(notificationLink({ ...replied, item: null }), "/docs/");
 });
 
+test("offers of ownership and requests for access lead to where they're answered", () => {
+  const offered = {
+    id: 3,
+    ids: [3],
+    at: "2026-12-09T10:00:00.000Z",
+    action: "ownership_offered",
+    actor: SAM,
+    seen: false,
+    read: false,
+    item: { id: "h", name: "Holiday", folder: true },
+    count: 1,
+    folder: null,
+    details: {},
+  };
+  assert.equal(notificationText(offered, ME), "Sam Rivera wants to make you the owner of Holiday");
+  assert.equal(notificationLink(offered), "/drive/shared?offer=h");
+  const asked = { ...offered, action: "access_requested", details: { message: null } };
+  assert.equal(notificationText(asked, ME), "Sam Rivera asked for access to Holiday");
+  assert.equal(notificationLink(asked), "/drive/item/h?share");
+  const declined = { ...offered, action: "ownership_declined" };
+  assert.equal(notificationText(declined, ME), "Sam Rivera declined to become the owner of Holiday");
+  assert.equal(notificationLink(declined), "/drive/item/h");
+  const transferred = { ...offered, action: "ownership_transferred" };
+  assert.equal(notificationText(transferred, ME), "Sam Rivera is now the owner of Holiday");
+  assert.equal(notificationLink(transferred), "/drive/item/h");
+  // Once the item is gone from the reader's reach.
+  assert.equal(notificationLink({ ...offered, item: null }), "/drive/shared");
+});
+
 test("logs say what happened from the reader's side", () => {
   const out = event(1, "shared", { actor: { id: ME, name: "Alex" }, other: SAM, item: { id: "h", name: "Holiday" } });
   assert.equal(logText(out, ME), "Shared Holiday with Sam Rivera");

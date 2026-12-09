@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
 import { formatDay, type MessageKey, t } from "../i18n.ts";
-import { detail, type EventItem, type EventPage, itemName, type LoggedEvent, sharedWithName, viaText, when, who } from "../shell/events.ts";
+import { detail, type EventItem, type EventPage, itemName, type LoggedEvent, personName, sharedWithName, viaText, when, who } from "../shell/events.ts";
 import { useLive } from "../shell/live.ts";
 import { ItemIcon } from "./icons.tsx";
 import type { Item } from "./item.ts";
@@ -61,6 +61,7 @@ const SENTENCES: Record<string, MessageKey> = {
   link_created: "events.linkCreated",
   link_removed: "events.linkRemoved",
   link_opened: "events.linkOpened",
+  ownership_transferred: "events.ownershipTransferred",
 };
 
 /** What a group says happened, such as "You uploaded 3 items". */
@@ -103,6 +104,8 @@ function note(event: LoggedEvent): string {
       );
     case "unshared":
       return t("events.noAccess", { name: sharedWithName(event) });
+    case "ownership_transferred":
+      return t("events.ownerBefore", { name: personName(event.other) });
     case "link_created": {
       const expires = event.details?.["expires"];
       return typeof expires === "string" ? t("events.linkExpires", { day: formatDay(expires) }) : t("events.linkNeverExpires");

@@ -18,6 +18,7 @@ import { SharedPage } from "../drive/shared-page.tsx";
 import { StarredPage } from "../drive/starred-page.tsx";
 import { StoragePage } from "../drive/storage-page.tsx";
 import { forgetFolders } from "../drive/store.ts";
+import { ItemLinkPage } from "../drive/transfers.tsx";
 import { TrashPage } from "../drive/trash-page.tsx";
 import { loadTypes } from "../drive/types.ts";
 import { UploadPanel } from "../drive/upload-panel.tsx";
@@ -244,6 +245,9 @@ function drivePage(path: string) {
   }
   const folder = /^\/drive\/folder\/([^/]+)$/.exec(trimmed);
   if (folder) return <FolderPage key={trimmed} folder={folder[1]!} />;
+  // An item's address in Accordion, which Copy link copies (decision 35).
+  const item = /^\/drive\/item\/([^/]+)$/.exec(trimmed);
+  if (item) return <ItemLinkPage key={trimmed} id={item[1]!} />;
   // An app's place beside My Drive, such as Notes (decision 32).
   const place = /^\/drive\/place\/([a-z]+)$/.exec(trimmed);
   return place ? <FolderPage key={trimmed} folder={null} place={place[1]!} /> : null;

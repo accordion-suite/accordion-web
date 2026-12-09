@@ -9,7 +9,7 @@ import { ApiError, api } from "../api.ts";
 import { formatDate, formatList, formatSize, type MessageKey, t } from "../i18n.ts";
 import { GroupIcon } from "../settings/icons.tsx";
 import { Face } from "../shell/avatar.tsx";
-import { Dialog, problemText as message } from "../shell/dialog.tsx";
+import { ConfirmDialog, Dialog, problemText as message } from "../shell/dialog.tsx";
 import type { Child } from "./folder-upload.ts";
 import {
   FOLDER_COLORS,
@@ -29,6 +29,7 @@ import { keptFor, useRetention } from "./retention.ts";
 import { extensionChange, freeName, stemLength } from "./names.ts";
 import { type Consent, type Person as Leaving, askToMove, everyone, moveWithConsent } from "./move-check.tsx";
 import { folderName, isAppPlace, loadPlaces } from "./places.ts";
+import { itemLink, type OfferEntry, type RequestEntry } from "./transfers.tsx";
 
 /** Asks for a name, such as for a new folder. `onSubmit` throws to show a
  * problem, such as a name that's taken, and leaves the dialog open. */
@@ -665,18 +666,28 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [commentable, setCommentable] = useState(false);
+  // The owner's offer of it to someone, waiting for them to accept.
+  const [offer, setOffer] = useState<OfferEntry | null>(null);
+  const [offering, setOffering] = useState<ShareEntry | null>(null);
+  const [requests, setRequests] = useState<RequestEntry[]>([]);
+  // The level chosen for each request, by who asked.
+  const [requestLevels, setRequestLevels] = useState<Record<string, ShareEntry["level"]>>({});
   const changed = useRef(false);
   const owner = item.access === "owner";
   const manages = canShare(item.access);
 
   async function load() {
-    const [nextShares, nextGroupShares, nextPeople, nextGroups, access] = await Promise.all([
+    const [nextShares, nextGroupShares, nextPeople, nextGroups, access, nextOffer, nextRequests] = await Promise.all([
       api<ShareEntry[]>("GET", `/api/drive/items/${item.id}/shares`),
       api<GroupShareEntry[]>("GET", `/api/drive/items/${item.id}/group-shares`),
       people ? Promise.resolve(people) : api<Person[]>("GET", "/api/directory"),
       api<ServerGroup[]>("GET", "/api/groups"),
       pathTo(item).then(whoHasAccess),
+      owner ? api<OfferEntry | null>("GET", `/api/drive/items/${item.id}/transfer`) : Promise.resolve(null),
+      api<RequestEntry[]>("GET", `/api/drive/items/${item.id}/access-requests`),
     ]);
+    setOffer(nextOffer);
+    setRequests(nextRequests);
     setShares(nextShares);
     setGroupShares(nextGroupShares);
     setPeople(nextPeople);
@@ -753,6 +764,16 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
     }
   }
 
+  async function copyLink() {
+    setError("");
+    try {
+      await navigator.clipboard.writeText(itemLink(item));
+      setStatus(t("share.linkCopied"));
+    } catch (problem) {
+      setError(message(problem));
+    }
+  }
+
   /** What a group's row says under its name. */
   const groupHint = (group: GroupShareEntry) =>
     group.everyone ? t("share.everyoneGroup") : t("share.groupCount", { count: group.members.length });
@@ -766,6 +787,74 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
         </>
       ) : shares && people ? (
         <>
+          {requests.length > 0 && (
+            <>
+              <h3 class="share-heading">{t("share.requests")}</h3>
+              <ul class="share-people share-requests">
+                {requests.map((request) => {
+                  const name = request.user.display_name;
+                  const chosen = requestLevels[request.user.id] ?? "viewer";
+                  return (
+                    <li key={request.user.id}>
+                      <span class="avatar small" aria-hidden="true">
+                        <Face user={request.user.id} name={name} />
+                      </span>
+                      <span class="share-name">
+                        <span>{name}</span>
+                        <span class="share-username">{request.user.username}</span>
+                        {request.message && <span class="share-message">{request.message}</span>}
+                      </span>
+                      <select
+                        class="short"
+                        aria-label={t("share.levelForRequest", { name })}
+                        value={chosen}
+                        disabled={busy}
+                        onChange={(event) =>
+                          setRequestLevels({
+                            ...requestLevels,
+                            [request.user.id]: event.currentTarget.value as ShareEntry["level"],
+                          })
+                        }
+                      >
+                        {shareLevels(commentable, undefined, false).map((each) => (
+                          <option key={each} value={each}>
+                            {levelName(each)}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        aria-label={t("share.shareNamed", { name })}
+                        onClick={() =>
+                          void change(
+                            () => api("PUT", `/api/drive/items/${item.id}/shares/${request.user.id}`, { level: chosen }),
+                            t("share.shared", { item: item.name, name }),
+                          )
+                        }
+                      >
+                        {t("share.submit")}
+                      </button>
+                      <button
+                        type="button"
+                        class="secondary"
+                        disabled={busy}
+                        aria-label={t("share.declineNamed", { name })}
+                        onClick={() =>
+                          void change(
+                            () => api("DELETE", `/api/drive/items/${item.id}/access-requests/${request.user.id}`),
+                            t("share.declined", { name }),
+                          )
+                        }
+                      >
+                        {t("share.decline")}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
           {others.length === 0 && otherGroups.length === 0 ? (
             <p class="hint">{t(people.some((person) => !person.you) ? "share.everyone" : "share.noOthers")}</p>
           ) : (
@@ -901,6 +990,24 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                   {alsoThrough(entry.user).length > 0 && (
                     <span class="share-username">{t("share.alsoThrough", { groups: formatList(alsoThrough(entry.user)) })}</span>
                   )}
+                  {offer?.to.id === entry.user && (
+                    <span class="share-username share-offer">
+                      {t("share.offerWaiting")}{" "}
+                      <button
+                        type="button"
+                        class="link"
+                        disabled={busy}
+                        onClick={() =>
+                          void change(
+                            () => api("DELETE", `/api/drive/items/${item.id}/transfer`),
+                            t("share.offerCanceled", { name: entry.display_name }),
+                          )
+                        }
+                      >
+                        {t("share.cancelOffer")}
+                      </button>
+                    </span>
+                  )}
                 </span>
                 {changeable(entry.level) ? (
                   <>
@@ -910,6 +1017,13 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                       value={entry.level}
                       disabled={busy}
                       onChange={(event) => {
+                        if (event.currentTarget.value === "owner") {
+                          // Making someone the owner asks first, and the
+                          // select stays on their level meanwhile.
+                          event.currentTarget.value = entry.level;
+                          setOffering(entry);
+                          return;
+                        }
                         const next = event.currentTarget.value as ShareEntry["level"];
                         void change(
                           () => api("PUT", `/api/drive/items/${item.id}/shares/${entry.user}`, { level: next }),
@@ -922,6 +1036,7 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
                           {levelName(each)}
                         </option>
                       ))}
+                      {owner && offer?.to.id !== entry.user && <option value="owner">{t("share.makeOwner")}</option>}
                     </select>
                     <button
                       type="button"
@@ -984,7 +1099,27 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
         <button type="button" onClick={() => onClose(changed.current)}>
           {t("dialog.done")}
         </button>
+        <button type="button" class="secondary share-copy" onClick={() => void copyLink()}>
+          {t("share.copyLink")}
+        </button>
       </div>
+      {offering && (
+        <ConfirmDialog
+          title={t("share.offerTitle", { name: offering.display_name })}
+          body={t("share.offerBody")}
+          confirm={t("share.offerSend")}
+          safe
+          onConfirm={async () => {
+            const to = offering;
+            setOffering(null);
+            await change(
+              () => api("PUT", `/api/drive/items/${item.id}/transfer`, { to: to.user }),
+              t("share.offered", { name: to.display_name, item: item.name }),
+            );
+          }}
+          onClose={() => setOffering(null)}
+        />
+      )}
     </Dialog>
   );
 }

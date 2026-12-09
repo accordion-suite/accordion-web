@@ -4099,6 +4099,35 @@ dialog.share-dialog {
   display: none;
 }
 
+/* What someone wrote when they asked for access. */
+.share-message {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Copy link sits apart from Done, at the start of the row. */
+.share-copy {
+  order: -1;
+  margin-right: auto;
+}
+
+/* Offers to make the reader an item's owner, above Shared with me. */
+.offers {
+  margin-bottom: 16px;
+}
+
+.request-access textarea {
+  width: 100%;
+  padding: round(10px * var(--density), 1px) 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  resize: vertical;
+}
+
 /* On phones, the buttons go under the name. */
 @media (max-width: 600px) {
   dialog.viewer[open] {

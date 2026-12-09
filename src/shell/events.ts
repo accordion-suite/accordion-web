@@ -140,6 +140,10 @@ const SENTENCES: Record<string, MessageKey> = {
   reminder_due: "notify.reminder",
   mentioned: "notify.mentioned",
   replied: "notify.replied",
+  ownership_offered: "notify.ownershipOffered",
+  ownership_declined: "notify.ownershipDeclined",
+  ownership_transferred: "notify.ownershipTransferred",
+  access_requested: "notify.accessRequested",
 };
 
 /** A note's title from its file's name, "Groceries" for "Groceries.md". */
@@ -195,6 +199,12 @@ export function notificationLink(notification: Notification): string {
   if (notification.action === "shared" || notification.action === "share_changed") {
     if (!item) return "/drive/shared";
     return item.folder ? `/drive/folder/${item.id}` : `/drive/shared?file=${item.id}`;
+  }
+  // An offer waits in Shared with me, and a request in the Share dialog.
+  if (notification.action === "ownership_offered") return item ? `/drive/shared?offer=${item.id}` : "/drive/shared";
+  if (notification.action === "access_requested") return item ? `/drive/item/${item.id}?share` : "/drive/";
+  if (notification.action === "ownership_declined" || notification.action === "ownership_transferred") {
+    return item ? `/drive/item/${item.id}` : "/drive/";
   }
   if (notification.action === "trashed") return "/drive/trash";
   if (!folder) return "/drive/";

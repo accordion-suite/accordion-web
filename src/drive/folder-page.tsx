@@ -20,6 +20,7 @@ import { typing, useDrive, useTarget } from "./layout.tsx";
 import { dropProps } from "./move.ts";
 import { folderName, placeName } from "./places.ts";
 import { focusNextList, pathTo, remember, useChanges } from "./store.ts";
+import { hiddenItem, RequestAccess } from "./transfers.tsx";
 
 interface Loaded {
   path: Item[];
@@ -53,13 +54,19 @@ export function FolderPage({ folder, place }: { folder: string | null; place?: s
   const drive = useDrive();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
+  // A folder the reader can't open, or that doesn't exist.
+  const [hidden, setHidden] = useState(false);
   const [menu, setMenu] = useState<{ place: MenuPlace; byKeyboard: boolean } | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
   const here = loaded?.path[loaded.path.length - 1] ?? null;
 
   function refresh() {
     load(folder, place).then(setLoaded, (problem: Error) =>
-      loaded ? drive.notify({ message: problem.message, problem: true }) : setError(problem.message),
+      loaded
+        ? drive.notify({ message: problem.message, problem: true })
+        : folder !== null && hiddenItem(problem)
+          ? setHidden(true)
+          : setError(problem.message),
     );
   }
 
@@ -147,6 +154,13 @@ export function FolderPage({ folder, place }: { folder: string | null; place?: s
     setMenu({ place: byKeyboard ? { under: target } : { x: event.clientX, y: event.clientY }, byKeyboard });
   }
 
+  if (hidden && folder !== null) {
+    return (
+      <main class="page narrow">
+        <RequestAccess item={folder} />
+      </main>
+    );
+  }
   if (error) {
     return (
       <main class="page">
