@@ -21,6 +21,7 @@ import { typing, useDrive, useTarget } from "./layout.tsx";
 import { dropProps } from "./move.ts";
 import { folderName, placeName } from "./places.ts";
 import { focusNextList, pathTo, remember, useChanges } from "./store.ts";
+import { HeldLine } from "./held.tsx";
 import { loadShortcuts } from "./shortcuts.ts";
 import { hiddenItem, RequestAccess } from "./transfers.tsx";
 
@@ -235,6 +236,7 @@ export function FolderPage({ folder, place }: { folder: string | null; place?: s
         </nav>
         <PageTools />
       </div>
+      {editable && <HeldLine folder={here} />}
       {loaded.children.length === 0 ? (
         <div class="empty">
           <p class="empty-title">{t("drive.emptyTitle")}</p>

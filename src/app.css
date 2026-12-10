@@ -2172,6 +2172,39 @@ main.page:has(> .page-head > .page-tools) {
   background: var(--surface-strong);
 }
 
+/* Files sent through a link that wait for review (decision 41). */
+.held-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.held-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.held-name {
+  display: flex;
+  flex: 1 1 14em;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.held-name .hint {
+  margin: 0;
+}
+
+.held-buttons {
+  display: flex;
+  gap: 8px;
+}
+
 .empty {
   display: grid;
   place-items: center;
@@ -4993,6 +5026,23 @@ dialog.shortcuts kbd {
 
 .link-form input.short {
   max-width: 10em;
+}
+
+.link-form label.link-review {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.link-form .link-review input {
+  width: auto;
+  margin: 3px 0 0;
+}
+
+.link-review .hint {
+  display: block;
+  margin: 0;
+  font-weight: normal;
 }
 
 .made-link {

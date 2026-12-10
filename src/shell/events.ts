@@ -165,6 +165,12 @@ export function notificationText(notification: Notification, me: string): string
       group,
     });
   }
+  if (notification.action === "link_uploaded") {
+    return t(notification.details?.["review"] === true ? "notify.linkUploadedReview" : "notify.linkUploaded", {
+      who: detail(notification, "sender"),
+      name: notification.item ? itemName(notification.item) : "",
+    });
+  }
   if (notification.action === "import_finished") {
     const state = notification.details?.["state"];
     return t(state === "canceled" ? "notify.importCanceled" : state === "failed" ? "notify.importFailed" : "notify.importDone");

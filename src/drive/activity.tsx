@@ -22,7 +22,8 @@ export interface Group {
  * the same day, adding the same way or moving to the same folder. */
 function groupKey(event: LoggedEvent): string {
   const day = new Date(event.at).toDateString();
-  const how = event.action === "added" ? detail(event, "how") : "";
+  // Files sent through a link are grouped by who sent them.
+  const how = event.action === "added" ? `${detail(event, "how")}${detail(event, "sender")}` : "";
   const to = event.action === "moved" ? JSON.stringify(event.details?.["to"] ?? null) : "";
   return [event.actor?.id ?? "", event.action, day, how, to].join("|");
 }
@@ -70,6 +71,7 @@ export function sentence(group: Group, me: string): string {
   const values = { who: who(first.actor, me), count: group.events.length };
   if (first.action === "added") {
     const how = detail(first, "how");
+    if (how === "link") return t("events.sentThroughLink", { ...values, who: detail(first, "sender") });
     const key: MessageKey =
       how === "created" ? "events.created" : how === "copied" ? "events.copied" : "events.uploaded";
     return t(key, values);

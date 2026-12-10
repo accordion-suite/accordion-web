@@ -1,12 +1,13 @@
 // Links in the share dialog (decision 22): an item's links, making one for
 // people without an account, and removing one. A new link's address is
-// shown once, because the server keeps only its hash.
+// shown once, because the server keeps only its hash. A link to a folder can
+// take files too, or only take them (decision 41).
 
 import type { TargetedSubmitEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
-import { formatDay, t } from "../i18n.ts";
+import { formatDay, formatSize, t } from "../i18n.ts";
 import { problemText as message } from "../shell/dialog.tsx";
 import type { Item } from "./item.ts";
 
@@ -26,7 +27,27 @@ export interface Link {
   downloads: number;
   opens: number;
   last_opened_at: string | null;
+  /** What visitors can do. */
+  kind: LinkKind;
+  /** Whether sent files wait for review. */
+  review: boolean;
+  size_limit: number | null;
+  /** Bytes sent through it that are still kept. */
+  sent: number;
 }
+
+const KINDS = ["view", "upload", "both"] as const;
+export type LinkKind = (typeof KINDS)[number];
+
+const KIND_NAMES = {
+  view: "links.kindView",
+  upload: "links.kindUpload",
+  both: "links.kindBoth",
+} as const;
+
+/** Size limits a link can have, in bytes. */
+const GB = 1_000_000_000;
+const SIZE_LIMITS = [null, GB, 5 * GB, 10 * GB, 50 * GB] as const;
 
 const EXPIRES = ["1d", "7d", "30d", "1y", "never"] as const;
 type Expires = (typeof EXPIRES)[number];
@@ -42,11 +63,20 @@ const EXPIRES_NAMES = {
 /** What a link's row says about it. */
 export function linkFacts(link: Link): string {
   const facts = [
+    t(link.kind === "upload" ? "links.takesFiles" : link.kind === "both" ? "links.viewsAndTakesFiles" : "links.viewOnly"),
     link.expires_at
       ? t("links.expiresOn", { day: formatDay(link.expires_at) })
       : t("links.neverExpires"),
   ];
   if (link.password) facts.push(t("links.hasPassword"));
+  if (link.review) facts.push(t("links.reviewsFiles"));
+  if (link.kind !== "view") {
+    facts.push(
+      link.size_limit === null
+        ? t("links.sent", { size: formatSize(link.sent) })
+        : t("links.sentOf", { size: formatSize(link.sent), limit: formatSize(link.size_limit) }),
+    );
+  }
   if (link.download_limit !== null) {
     facts.push(t("links.downloadsOf", { count: String(link.downloads), limit: String(link.download_limit) }));
   }
@@ -69,7 +99,12 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
   const [password, setPassword] = useState("");
   const [limit, setLimit] = useState("");
   const [note, setNote] = useState("");
+  const [kind, setKind] = useState<LinkKind>("view");
+  const [review, setReview] = useState(false);
+  const [sizeLimit, setSizeLimit] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const folder = item.kind === "folder";
+  const takes = folder && kind !== "view";
   const [busy, setBusy] = useState(false);
 
   async function load() {
@@ -93,14 +128,20 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
       const reply = await api<{ url: string }>("POST", `/api/drive/items/${item.id}/links`, {
         expires,
         password,
-        download_limit: downloadLimit,
+        download_limit: takes && kind === "upload" ? null : downloadLimit,
         note,
+        kind: folder ? kind : "view",
+        review: takes && review,
+        size_limit: takes ? sizeLimit : null,
       });
       setMade(reply.url);
       setMaking(false);
       setPassword("");
       setLimit("");
       setNote("");
+      setKind("view");
+      setReview(false);
+      setSizeLimit(null);
       onChanged();
       await load();
     } catch (problem) {
@@ -125,7 +166,7 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
   return (
     <section class="share-links">
       <h3 class="share-heading">{t("links.title")}</h3>
-      <p class="hint">{t("links.help")}</p>
+      <p class="hint">{t(item.kind === "folder" ? "links.helpFolder" : "links.help")}</p>
       {made && <MadeLink url={made} />}
       {links === null ? (
         !error && <p class="loading">{t("shell.loading")}</p>
@@ -156,6 +197,41 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
       )}
       {making ? (
         <form class="link-form" onSubmit={make} noValidate>
+          {folder && (
+            <>
+              <label for="link-kind">{t("links.kind")}</label>
+              <select id="link-kind" value={kind} onChange={(event) => setKind(event.currentTarget.value as LinkKind)}>
+                {KINDS.map((value) => (
+                  <option key={value} value={value}>
+                    {t(KIND_NAMES[value])}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          {takes && (
+            <>
+              <label class="check link-review">
+                <input type="checkbox" checked={review} onChange={(event) => setReview(event.currentTarget.checked)} />
+                <span>
+                  {t("links.review")}
+                  <span class="hint">{t("links.reviewHint")}</span>
+                </span>
+              </label>
+              <label for="link-size">{t("links.sizeLimit")}</label>
+              <select
+                id="link-size"
+                value={sizeLimit === null ? "" : String(sizeLimit)}
+                onChange={(event) => setSizeLimit(event.currentTarget.value === "" ? null : Number(event.currentTarget.value))}
+              >
+                {SIZE_LIMITS.map((value) => (
+                  <option key={value ?? "none"} value={value === null ? "" : String(value)}>
+                    {value === null ? t("links.noSizeLimit") : formatSize(value)}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
           <label for="link-expires">{t("links.expires")}</label>
           <select id="link-expires" value={expires} onChange={(event) => setExpires(event.currentTarget.value as Expires)}>
             {EXPIRES.map((value) => (
@@ -172,14 +248,18 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
             value={password}
             onInput={(event) => setPassword(event.currentTarget.value)}
           />
-          <label for="link-limit">{t("links.limit")}</label>
-          <input
-            id="link-limit"
-            class="short"
-            inputMode="numeric"
-            value={limit}
-            onInput={(event) => setLimit(event.currentTarget.value)}
-          />
+          {!(takes && kind === "upload") && (
+            <>
+              <label for="link-limit">{t("links.limit")}</label>
+              <input
+                id="link-limit"
+                class="short"
+                inputMode="numeric"
+                value={limit}
+                onInput={(event) => setLimit(event.currentTarget.value)}
+              />
+            </>
+          )}
           <label for="link-note">{t("links.note")}</label>
           <input
             id="link-note"

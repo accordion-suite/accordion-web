@@ -48,6 +48,8 @@ interface Facts {
   pages: number | null;
   /** Whether a document goes on past `pages`. */
   more_pages: boolean;
+  /** Who sent it through a link, if someone did. */
+  sent_by?: string;
 }
 
 /** The full name of each format, which loads the first time the panel
@@ -411,6 +413,12 @@ function About({ item }: { item: Item }) {
           )}
           <dt>{t("shared.owner")}</dt>
           <dd>{item.owner ?? t("details.me")}</dd>
+          {facts?.sent_by && (
+            <>
+              <dt>{t("details.sentBy")}</dt>
+              <dd>{t("details.sentThroughLink", { name: facts.sent_by })}</dd>
+            </>
+          )}
           <dt>{t("drive.modified")}</dt>
           <dd>{formatMoment(item.modified_at)}</dd>
           <dt>{t("details.created")}</dt>
