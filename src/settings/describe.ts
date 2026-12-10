@@ -117,6 +117,8 @@ export interface NetworkStatus {
   } | null;
   /** The speech model's download, while transcripts are on. */
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
+  /** Languages for reading scans and pictures, while any must download. */
+  ocr?: { host: string; ready: boolean; problem: string | null } | null;
 }
 
 /** One connection the server makes: why, where, how often, the last time,
@@ -277,6 +279,17 @@ export function connections(status: NetworkStatus): Connection[] {
         ? t("network.modelsFailed", { problem: models.problem })
         : t(models.ready ? "network.modelsReady" : "network.modelsDownloading"),
       fixed: t("network.modelsFixed"),
+    });
+  }
+  const ocr = status.ocr;
+  if (ocr) {
+    all.push({
+      title: t("network.ocrTitle"),
+      purpose: t("network.ocrPurpose"),
+      where: ocr.host === "github.com" ? t("network.updatesWhereGithub") : t("network.connectsTo", { host: ocr.host }),
+      often: t("network.ocrOften"),
+      last: ocr.problem ? t("network.modelsFailed", { problem: ocr.problem }) : t(ocr.ready ? "network.ocrReady" : "network.ocrDownloading"),
+      fixed: t("network.ocrFixed"),
     });
   }
 

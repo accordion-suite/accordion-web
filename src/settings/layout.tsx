@@ -29,6 +29,7 @@ import {
   PaletteIcon,
   PeopleIcon,
   PersonIcon,
+  OcrIcon,
   PreviewsIcon,
   RemoteIcon,
   ServerIcon,
@@ -92,6 +93,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "remote", label: "settings.remote", icon: RemoteIcon, group: "server" },
   { id: "retention", label: "settings.retention", icon: TrashIcon, group: "server" },
   { id: "previews", label: "settings.previews", icon: PreviewsIcon, group: "server" },
+  { id: "ocr", label: "settings.ocr", icon: OcrIcon, group: "server", module: "drive" },
   { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "server", module: "notes" },
   { id: "log", label: "settings.adminLog", icon: LogIcon, group: "server" },
 ];

@@ -5288,6 +5288,40 @@ dialog.shortcuts kbd {
   margin-top: 12px;
 }
 
+/* Text in pictures' chosen languages, each with its size and Remove. */
+.ocr-languages {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.ocr-languages li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: round(calc(48px * var(--density)), 1px);
+  border-bottom: 1px solid var(--border);
+}
+
+.ocr-language-name {
+  display: flex;
+  flex-direction: column;
+}
+
+.ocr-language-name .hint {
+  font-weight: normal;
+}
+
+.ocr-add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
 .note-memos .note-image-missing {
   flex: 1;
   padding: 8px 0;

@@ -185,6 +185,14 @@ test("groups read plainly in the admin log and the bell", () => {
     logText(event(10, "time_zone_changed", { item: null, details: { from: "Australia/Perth", to: "Europe/Lisbon" } }), ME),
     "Changed the time zone from Australia/Perth to Europe/Lisbon",
   );
+  assert.equal(
+    logText(event(11, "ocr_changed", { item: null, details: { on: true, languages: ["eng", "fra", "chi_sim"] } }), ME),
+    "Set text in pictures to read English, French, and Chinese (Simplified)",
+  );
+  assert.equal(
+    logText(event(12, "ocr_changed", { item: null, details: { on: false, languages: ["eng"] } }), ME),
+    "Turned off text in pictures",
+  );
 
   const joined = {
     id: 6,

@@ -2,8 +2,9 @@
 // sees it, such as "Shared Holiday with Sam Rivera" or "Sam Rivera shared
 // Holiday with you".
 
-import { formatSize, type MessageKey, t } from "../i18n.ts";
+import { formatList, formatSize, type MessageKey, t } from "../i18n.ts";
 import { detail, type LoggedEvent, personName, sharedWithName, who } from "../shell/events.ts";
+import { languageName } from "./ocr-languages.ts";
 
 const ACCOUNT_CHANGES: Record<string, MessageKey> = {
   name: "log.renamedAccount",
@@ -102,6 +103,12 @@ export function logText(event: LoggedEvent, me: string): string {
       return t(event.details?.trash_days !== undefined ? "log.storageRetentionChanged" : "log.retentionChanged");
     case "previews_changed":
       return t("log.previewsChanged");
+    case "ocr_changed": {
+      const codes = Array.isArray(event.details?.languages) ? (event.details.languages as string[]) : [];
+      return event.details?.on === false
+        ? t("log.ocrOff")
+        : t("log.ocrOn", { languages: formatList(codes.map(languageName)) });
+    }
     case "group_created":
       return t("log.groupCreated", values);
     case "group_renamed":

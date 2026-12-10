@@ -9,7 +9,8 @@
 // viewer shows text files as a page of text, which people who can change them
 // can edit. Other files show their thumbnail or icon and offer the download.
 // A note offers to open in Notes, where its pictures, checklist, and color
-// show as they do there.
+// show as they do there. A scan or a picture whose words the server read
+// offers to copy them (decision 42).
 
 import { useEffect, useRef, useState } from "preact/hooks";
 
@@ -75,6 +76,68 @@ function useOpensIn(file: Item): { href: string; label: "viewer.openInNotes" | "
   return opens;
 }
 
+/** Whether the server read words in `file`, a scan or a picture, which
+ * Copy text copies. Text files and documents have their own text. */
+function useHasWords(file: Item): boolean {
+  const [words, setWords] = useState(false);
+  useEffect(() => {
+    setWords(false);
+    if (file.kind !== "file" || isText(file)) return;
+    let current = true;
+    api<{ words?: boolean }>("GET", `/api/drive/items/${file.id}/facts`).then(
+      (facts) => current && setWords(facts.words === true),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [file.id, file.kind, file.name, file.modified_at]);
+  return words;
+}
+
+/** Copies the words the server read in a scan or a picture. Safari copies
+ * only while the click is still handling, so the words go to the clipboard
+ * as a promise. The button says how it went. */
+function CopyText({ file }: { file: Item }) {
+  const [said, setSaid] = useState<"" | "copied" | "failed">("");
+  useEffect(() => {
+    setSaid("");
+  }, [file.id]);
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(""), 2500);
+    return () => clearTimeout(timer);
+  }, [said]);
+
+  async function copy() {
+    const words = fetch(`/api/drive/items/${file.id}/words`, { credentials: "same-origin" }).then((reply) => {
+      if (!reply.ok) throw new Error(reply.statusText);
+      return reply.blob();
+    });
+    try {
+      if (typeof ClipboardItem === "function") {
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": words })]);
+      } else {
+        await navigator.clipboard.writeText(await (await words).text());
+      }
+      setSaid("copied");
+    } catch {
+      setSaid("failed");
+    }
+  }
+
+  return (
+    <>
+      <button type="button" class="secondary" onClick={() => void copy()}>
+        {said === "copied" ? t("viewer.textCopied") : said === "failed" ? t("viewer.copyTextFailed") : t("viewer.copyText")}
+      </button>
+      <span class="visually-hidden" role="status">
+        {said === "copied" ? t("viewer.textCopied") : said === "failed" ? t("viewer.copyTextFailed") : ""}
+      </span>
+    </>
+  );
+}
+
 /** `files` are the folder's files, in the folder's order, and `file` is one
  * of them. `onShow` moves to another. */
 export function Viewer({
@@ -96,6 +159,7 @@ export function Viewer({
   const [editAsked, setEditing] = useState(() => (history.state as { edit?: boolean } | null)?.edit === true);
   const editing = editAsked && canEditText(file);
   const opensIn = useOpensIn(file);
+  const hasWords = useHasWords(file);
   const drive = useDrive();
   const openWith = useOpenWithDocs(drive.notify);
   // A document opens in Docs as it is; other files Docs reads become one.
@@ -165,6 +229,7 @@ export function Viewer({
             {t("viewer.edit")}
           </button>
         )}
+        {!editing && hasWords && <CopyText file={file} />}
         <a class="button secondary" href={`/api/drive/items/${file.id}/content`} download={file.name}>
           {t("viewer.download")}
         </a>
