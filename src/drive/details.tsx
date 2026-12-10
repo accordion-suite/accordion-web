@@ -113,7 +113,9 @@ export function DetailsPanel({
           <CloseIcon />
         </button>
       </div>
-      {only ? (
+      {only?.shortcut?.lost ? (
+        <p class="details-empty hint">{t("shortcut.lostDetails")}</p>
+      ) : only ? (
         <>
           <div class="details-tabs" role="tablist" aria-label={t("details.tabs")}>
             {(["details", "activity"] as const).map((each) => (

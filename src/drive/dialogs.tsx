@@ -240,12 +240,14 @@ async function parentOf(folder: Item): Promise<Item | null> {
   }
 }
 
-async function place(id: string | null, moving: ReadonlySet<string>): Promise<Place> {
+/** A folder to browse. Without `elsewhere`, the reader's other top folders
+ * aren't offered, so they stay in My Drive. */
+async function place(id: string | null, moving: ReadonlySet<string>, elsewhere = true): Promise<Place> {
   const folder = await api<Item>("GET", id === null ? "/api/drive/top" : `/api/drive/items/${id}`);
   const [parent, children, others] = await Promise.all([
     parentOf(folder),
     api<Item[]>("GET", `/api/drive/items/${folder.id}/children`),
-    otherTops(folder),
+    elsewhere ? otherTops(folder) : [],
   ]);
   const collator = new Intl.Collator(undefined, { numeric: true });
   // A folder can't move into itself, so the folders being moved aren't
@@ -434,6 +436,76 @@ export function ChooseFolderDialog({
       <div class="dialog-buttons">
         <button type="button" disabled={!shown} onClick={() => shown && onChosen(shown.folder.id, name(shown.folder))}>
           {shown ? t("search.searchIn", { name: name(shown.folder) }) : t("search.search")}
+        </button>
+        <button type="button" class="secondary" onClick={onClose}>
+          {t("dialog.cancel")}
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Lets the reader browse My Drive to one of their folders, for a shortcut
+ * to go in: to add one, or to move one. Shortcuts go only there. */
+export function ShortcutFolderDialog({
+  title,
+  start,
+  submit,
+  current,
+  onChosen,
+  onClose,
+}: {
+  title: string;
+  /** The folder to start in, or null for My Drive. */
+  start: string | null;
+  /** The button's text, with the folder's name. */
+  submit: (name: string) => string;
+  /** The folder the shortcut is in already, which isn't offered. */
+  current?: string;
+  /** Adds or moves the shortcut, throwing to say why it couldn't. */
+  onChosen: (id: string, name: string) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [at, setAt] = useState<string | null>(start);
+  const [shown, setShown] = useState<Place | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const location = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    setError("");
+    place(at, new Set(), false).then(setShown, (problem) => setError(message(problem)));
+  }, [at]);
+
+  const name = folderName;
+  const here = shown?.folder;
+
+  function open(id: string) {
+    setAt(id);
+    location.current?.focus();
+  }
+
+  async function choose() {
+    if (!here) return;
+    setBusy(true);
+    setError("");
+    try {
+      await onChosen(here.id, name(here));
+    } catch (problem) {
+      setError(message(problem));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title={title} onClose={onClose}>
+      <FolderBrowser shown={shown} error={error} heading={location} name={name} open={open} />
+      <p class="error" role="alert">
+        {error}
+      </p>
+      <div class="dialog-buttons">
+        <button type="button" disabled={busy || !here || here.id === current} onClick={choose}>
+          {here ? submit(name(here)) : submit(t("drive.myDrive"))}
         </button>
         <button type="button" class="secondary" onClick={onClose}>
           {t("dialog.cancel")}

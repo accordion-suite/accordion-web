@@ -19,6 +19,15 @@ export function Icon({ children, class: className }: { children: ComponentChildr
   );
 }
 
+/** The arrow on a shortcut's icon, as in Google Drive: a curved arrow on
+ * a small round badge at the icon's corner. */
+export const ShortcutBadge = () => (
+  <svg class="shortcut-badge" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+    <circle cx="8" cy="8" r="7.25" />
+    <path d="M5.25 11V9.5a2.75 2.75 0 0 1 2.75-2.75h2.75M8.75 4.5l2.25 2.25-2.25 2.25" />
+  </svg>
+);
+
 export const HomeIcon = () => (
   <Icon>
     <path d="M12 3.2 2.8 11h2.7v9h5v-6h3v6h5v-9h2.7z" fill="currentColor" />

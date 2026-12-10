@@ -2322,6 +2322,49 @@ table.items tr.cut > *,
   opacity: 0.55;
 }
 
+/* A shortcut to something the reader can't open anymore. */
+table.items tr.lost > *,
+.tile.lost,
+.card.lost {
+  opacity: 0.55;
+}
+
+/* A shortcut's icon, with its arrow at the bottom left, as in Google
+   Drive. */
+.shortcut-icon {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.tile .shortcut-icon,
+.card-top .shortcut-icon {
+  z-index: 1;
+}
+
+.shortcut-badge {
+  position: absolute;
+  bottom: -3px;
+  left: -4px;
+  width: 15px;
+  height: 15px;
+}
+
+/* A ring in the list's own color keeps the badge apart from the icon. */
+.shortcut-badge circle {
+  fill: var(--text);
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+
+.shortcut-badge path {
+  fill: none;
+  stroke: var(--panel);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* A folder that a dragged item would move into. */
 table.items tr.drop-target > * {
   background: var(--accent-soft);

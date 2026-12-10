@@ -9,6 +9,7 @@ import type { TargetedKeyboardEvent, TargetedMouseEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
+import { useLive } from "../shell/live.ts";
 import { t } from "../i18n.ts";
 import { Menu, type MenuPlace } from "../shell/menu.tsx";
 import { PageTitle } from "../shell/page.tsx";
@@ -20,6 +21,7 @@ import { typing, useDrive, useTarget } from "./layout.tsx";
 import { dropProps } from "./move.ts";
 import { folderName, placeName } from "./places.ts";
 import { focusNextList, pathTo, remember, useChanges } from "./store.ts";
+import { loadShortcuts } from "./shortcuts.ts";
 import { hiddenItem, RequestAccess } from "./transfers.tsx";
 
 interface Loaded {
@@ -45,7 +47,9 @@ async function load(id: string | null, place: string | undefined): Promise<Loade
     api<Item[]>("GET", `/api/drive/items/${folder.id}/children`),
   ]);
   remember(children);
-  return { path, children: sortChildren(children) };
+  // The reader's shortcuts here, shown among the folder's own items.
+  const shortcuts = await loadShortcuts(folder.id, children);
+  return { path, children: sortChildren([...children, ...shortcuts]) };
 }
 
 /** `folder` is null for a top folder: My Drive, or `place`, such as
@@ -72,6 +76,11 @@ export function FolderPage({ folder, place }: { folder: string | null; place?: s
 
   useEffect(refresh, [folder, place]);
   useChanges(refresh, { folder: here?.id });
+  // A shortcut grays out, or comes back, as what's shared with the reader
+  // changes.
+  useLive("drive.shared", () => {
+    if (loaded?.children.some((child) => child.shortcut)) refresh();
+  });
   // With nothing selected, the details panel shows the folder.
   useEffect(() => {
     drive.setPageItem(here);

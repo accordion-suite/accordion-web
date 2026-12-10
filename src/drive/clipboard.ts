@@ -55,9 +55,14 @@ export function hasClipped(): boolean {
  * folders can't be copied. */
 export function clippable(mode: Clipped["mode"], chosen: readonly Item[]): Item[] | string {
   if (mode === "cut") {
+    // Cutting moves what a shortcut leads to, so shortcuts move by
+    // dragging or Move instead.
+    if (chosen.some((item) => item.shortcut)) return t("shortcut.cantCut");
     return chosen.every((item) => canChange(item.access) && !item.trashed_at) ? [...chosen] : t("drive.cantCut");
   }
-  const files = chosen.filter((item) => item.kind === "file");
+  // Copying a shortcut to a file copies the file, if the reader can still
+  // open it.
+  const files = chosen.filter((item) => item.kind === "file" && !item.shortcut?.lost);
   return files.length > 0 ? files : t("drive.cantCopyFolders");
 }
 

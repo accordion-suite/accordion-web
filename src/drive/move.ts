@@ -9,6 +9,7 @@
 // move pointer, and dropping outside a folder does nothing. A small card
 // with the items' name follows the pointer, as in Google Drive.
 
+import { api } from "../api.ts";
 import { t } from "../i18n.ts";
 import type { Item } from "./item.ts";
 import type { Notice } from "./layout.tsx";
@@ -125,10 +126,17 @@ export function dropProps(
 }
 
 async function moveInto(
-  items: readonly Item[],
+  all: readonly Item[],
   folder: { id: string; name: string },
   notify: (notice: Notice | null) => void,
 ): Promise<void> {
+  // Shortcuts move on their own, within the reader's My Drive.
+  const links = all.filter((item) => item.shortcut);
+  if (links.length > 0) {
+    await moveShortcuts(links, all.length, folder, notify);
+    return;
+  }
+  const items = all;
   const moving = items.filter((item) => item.parent !== folder.id);
   const moved: Item[] = [];
   const lost: Person[][] = [];
@@ -159,6 +167,35 @@ async function moveInto(
     });
   } catch (failure) {
     // Such as a folder dropped into one of its own folders.
+    notify({ message: failure instanceof Error ? failure.message : t("error.problem"), problem: true });
+  }
+  announceChange();
+}
+
+/** Moves the reader's shortcuts into `folder`, which has to be one of
+ * their folders in My Drive. Dragged with other items, nothing moves. */
+async function moveShortcuts(
+  links: readonly Item[],
+  dragged: number,
+  folder: { id: string; name: string },
+  notify: (notice: Notice | null) => void,
+): Promise<void> {
+  if (links.length < dragged) {
+    notify({ message: t("shortcut.moveApart"), problem: true });
+    return;
+  }
+  const moving = links.filter((link) => link.parent !== folder.id);
+  const to = (id: (link: Item) => string) => async () => {
+    for (const link of moving) await api("PATCH", `/api/drive/shortcuts/${link.shortcut!.id}`, { folder: id(link) });
+  };
+  try {
+    await to(() => folder.id)();
+    notify({
+      message: naming(moving, "drive.movedOne", "drive.movedMany", folder.name),
+      undo: to((link) => link.parent!),
+      redo: to(() => folder.id),
+    });
+  } catch (failure) {
     notify({ message: failure instanceof Error ? failure.message : t("error.problem"), problem: true });
   }
   announceChange();

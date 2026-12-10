@@ -47,6 +47,10 @@ export interface Item {
   /** For a top folder: which place it is, "drive" for My Drive, or an
    * app's, such as "notes". */
   place?: string | null;
+  /** Set when a folder's list shows the item through one of the reader's
+   * shortcuts (see `shortcuts.ts`): the shortcut's ID, and whether the
+   * reader can't open the item anymore. */
+  shortcut?: { id: string; lost: boolean };
 }
 
 /** Where a file's thumbnail is. Browsers keep it for a year, so the

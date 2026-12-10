@@ -47,6 +47,7 @@ import {
   RenameIcon,
   RestoreIcon,
   SortIcon,
+  ShortcutBadge,
   StarIcon,
   TrashIcon,
 } from "./icons.tsx";
@@ -62,6 +63,7 @@ import {
 } from "./item.ts";
 import { placeName } from "./places.ts";
 import { typing, useDrive } from "./layout.tsx";
+import { changeable, isLost, isShortcut } from "./shortcuts.ts";
 import { useDriveSettings } from "./preferences.ts";
 import { dropProps, endDrag, naming, startDrag } from "./move.ts";
 import { nextSort, type SortKey, sortItems } from "./sort.ts";
@@ -286,23 +288,28 @@ export function ItemList({
   }, [items]);
 
   const chosenItems = items.filter((item) => selected.has(item.id));
-  const chosenEditable = chosenItems.every(canEdit);
+  const chosenEditable = chosenItems.every(changeable);
+  const chosenLost = chosenItems.some(isLost);
 
   // The details panel shows what's selected, as it is after each reload.
   useEffect(() => drive.select(chosenItems), [items, selected]);
   useEffect(() => () => drive.select([]), []);
   // The grid and the viewer's Previous and Next follow the list's sort too.
   const ordered = sortItems(items, sort);
-  const shown = ordered.filter((item) => item.kind === "file");
+  const files = ordered.filter((item) => item.kind === "file");
   const folders = ordered.filter((item) => item.kind === "folder");
-  const files = shown;
+  // The viewer steps through the files it can show, which leaves out
+  // shortcuts to files the reader can't open anymore.
+  const shown = files.filter((item) => !isLost(item));
   const shownFile = shown.find((file) => file.id === showing);
 
   /** Opens a file in the viewer, or goes to a folder. From the keyboard,
    * the folder's first item takes the focus. */
   function openItem(item: Item, byKeyboard = false) {
+    // A shortcut the reader can't follow anymore asks for access.
+    if (isLost(item)) navigate(itemHref(item));
     // A folder in the trash has no page, as in Google Drive.
-    if (item.kind === "folder" && trash) drive.notify({ message: t("trash.folderClosed", { name: item.name }) });
+    else if (item.kind === "folder" && trash) drive.notify({ message: t("trash.folderClosed", { name: item.name }) });
     else if (item.kind === "folder") {
       if (byKeyboard) focusNextList();
       navigate(folderPath(item));
@@ -313,7 +320,7 @@ export function ItemList({
   /** What a click does when it doesn't select: download a file, if the
    * reader chose that, or open the item. */
   function activate(item: Item) {
-    if (clickAction === "download" && item.kind === "file") download([item]);
+    if (clickAction === "download" && item.kind === "file" && !isLost(item)) download([item]);
     else openItem(item);
   }
 
@@ -422,10 +429,10 @@ export function ItemList({
         event.preventDefault();
         return;
       }
-      if (chosen.length === 0 || !chosen.every(canEdit)) return;
+      if (chosen.length === 0 || !chosen.every(changeable)) return;
       void actions.trash(chosen);
     } else if (event.key === "F2") {
-      if (!only || !canEdit(only)) return;
+      if (!only || !changeable(only)) return;
       actions.rename(only);
     } else if (event.key === "Enter" && !command && !event.altKey && !event.shiftKey) {
       // Enter opens the item whose name has the focus, here rather than
@@ -442,13 +449,18 @@ export function ItemList({
       // In new tabs, as a link opens with Ctrl. Browsers may allow only
       // the first.
       if (trash) return;
-      for (const item of chosen) window.open(item.kind === "folder" ? folderPath(item) : filePath(item), "_blank");
+      for (const item of chosen) window.open(itemHref(item), "_blank");
     } else if (command && event.altKey && !event.shiftKey && letter) {
       if (trash || chosen.length === 0) return;
       if (letter === "p" && only?.kind === "file") openItem(only);
       else if (letter === "a" && only && canChange(only.access)) actions.share(only);
-      else if (letter === "m" && chosen.every(canEdit)) actions.move(chosen);
-      else if (letter === "s") void actions.star(chosen, chosen.some((item) => !item.starred));
+      else if (letter === "m" && chosen.every(changeable)) actions.move(chosen);
+      else if (letter === "s" && !chosen.some(isLost)) {
+        void actions.star(
+          chosen,
+          chosen.some((item) => !item.starred),
+        );
+      }
       else return;
     } else if (command && event.shiftKey && !event.altKey && letter === "c") {
       if (chosen.length === 0) return;
@@ -635,13 +647,37 @@ export function ItemList({
     });
   }
 
+  /** Where an item's name leads: a folder's page, a file in the viewer,
+   * or for a shortcut the reader can't follow, the page that asks for
+   * access. */
+  function itemHref(item: Item): string {
+    if (isLost(item)) return `/drive/item/${item.id}`;
+    return item.kind === "folder" ? folderPath(item) : filePath(item);
+  }
+
+  /** An item's icon, with its card on hover, and a shortcut's arrow. */
+  function icon(item: Item) {
+    const shown = (
+      <span class={isShortcut(item) ? "shortcut-icon" : undefined}>
+        <ItemIcon item={item} />
+        {isShortcut(item) && <ShortcutBadge />}
+      </span>
+    );
+    if (isLost(item)) return shown;
+    return (
+      <HoverCard item={item} onStar={trash ? undefined : (on) => void actions.star([item], on)}>
+        {isShortcut(item) ? shown : <ItemIcon item={item} />}
+      </HoverCard>
+    );
+  }
+
   /** The item's name, as a link to it. A click selects the item, and Enter
    * opens it. A middle click opens it in a new tab, as links do. */
   function nameLink(item: Item, className?: string) {
     return (
       <a
         class={className}
-        href={item.kind === "folder" ? folderPath(item) : filePath(item)}
+        href={itemHref(item)}
         // A tile cuts off a long name, so hovering shows all of it.
         title={item.name}
         data-open
@@ -653,6 +689,7 @@ export function ItemList({
         }}
       >
         {item.name}
+        {item.shortcut && <span class="visually-hidden">{item.shortcut.lost ? t("shortcut.lostMark") : t("shortcut.mark")}</span>}
         {selected.has(item.id) && <span class="visually-hidden">{t("drive.selectedMark")}</span>}
       </a>
     );
@@ -718,7 +755,7 @@ export function ItemList({
    * if it's selected, and lets a folder take a drag. */
   function dragging(item: Item) {
     return {
-      draggable: canEdit(item),
+      draggable: changeable(item),
       onDragStart: (event: DragEvent) => {
         // As in Google Drive, dragging an item outside the selection
         // selects it instead.
@@ -732,7 +769,7 @@ export function ItemList({
         endDrag();
         setDropOn(null);
       },
-      ...(item.kind === "folder" && canEdit(item) ? dropProps(item, setDropOn, drive.notify) : {}),
+      ...(item.kind === "folder" && canEdit(item) && !isLost(item) ? dropProps(item, setDropOn, drive.notify) : {}),
     };
   }
 
@@ -740,7 +777,13 @@ export function ItemList({
    * it. */
   function classes(item: Item, base = "") {
     return (
-      [base, selected.has(item.id) && "selected", dropOn === item.id && "drop-target", cut.has(item.id) && "cut"]
+      [
+        base,
+        selected.has(item.id) && "selected",
+        dropOn === item.id && "drop-target",
+        cut.has(item.id) && "cut",
+        isLost(item) && "lost",
+      ]
         .filter(Boolean)
         .join(" ") || undefined
     );
@@ -824,12 +867,12 @@ export function ItemList({
                 <MoveIcon />
               </BarButton>
             )}
-            {!trash && (
+            {!trash && !chosenLost && (
               <BarButton label={t("viewer.download")} onClick={() => download(chosenItems)}>
                 <DownloadIcon />
               </BarButton>
             )}
-            {trash ? null : chosenItems.some((item) => !item.starred) ? (
+            {trash || chosenLost ? null : chosenItems.some((item) => !item.starred) ? (
               <BarButton label={t("drive.addStar")} onClick={() => actions.star(chosenItems, true)}>
                 <StarIcon />
               </BarButton>
@@ -839,7 +882,10 @@ export function ItemList({
               </BarButton>
             )}
             {chosenEditable && (
-              <BarButton label={t("drive.toTrash")} onClick={() => actions.trash(chosenItems)}>
+              <BarButton
+                label={chosenItems.every(isShortcut) ? t("shortcut.remove") : t("drive.toTrash")}
+                onClick={() => actions.trash(chosenItems)}
+              >
                 <TrashIcon />
               </BarButton>
             )}
@@ -883,9 +929,7 @@ export function ItemList({
               <tr key={item.id} data-id={item.id} class={classes(item)} {...dragging(item)} {...choosing(item)}>
                 <th scope="row">
                   <span class="name-cell">
-                    <HoverCard item={item} onStar={trash ? undefined : (on) => void actions.star([item], on)}>
-                      <ItemIcon item={item} />
-                    </HoverCard>
+                    {icon(item)}
                     {nameLink(item, "item-name")}
                     {starMark(item)}
                   </span>
@@ -918,9 +962,7 @@ export function ItemList({
                     {...dragging(item)}
                     {...choosing(item)}
                   >
-                    <HoverCard item={item} onStar={trash ? undefined : (on) => void actions.star([item], on)}>
-                      <ItemIcon item={item} />
-                    </HoverCard>
+                    {icon(item)}
                     {nameLink(item, "tile-name")}
                     {starMark(item)}
                     {moreButton(item)}
@@ -942,9 +984,7 @@ export function ItemList({
                     {...choosing(item)}
                   >
                     <div class="card-top">
-                      <HoverCard item={item} onStar={trash ? undefined : (on) => void actions.star([item], on)}>
-                        <ItemIcon item={item} />
-                      </HoverCard>
+                      {icon(item)}
                       {nameLink(item, "tile-name")}
                       {starMark(item)}
                       {moreButton(item)}

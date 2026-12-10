@@ -16,7 +16,7 @@ import { type MenuEntry, SEPARATOR } from "../shell/menu.tsx";
 import { navigate } from "../shell/router.ts";
 import { ConfirmDialog } from "../shell/dialog.tsx";
 import { clipFromMenu } from "./clipboard.ts";
-import { ColorDialog, MoveDialog, NameDialog, ShareDialog, VersionsDialog } from "./dialogs.tsx";
+import { ColorDialog, MoveDialog, NameDialog, ShareDialog, ShortcutFolderDialog, VersionsDialog } from "./dialogs.tsx";
 import { type Found, type Item, canChange, canEdit } from "./item.ts";
 import type { Notice } from "./layout.tsx";
 import { consentFor, movedNotice, moveWithConsent } from "./move-check.tsx";
@@ -24,6 +24,7 @@ import { naming } from "./move.ts";
 import { placePath } from "./places.ts";
 import { freeName } from "./names.ts";
 import { opensWithDocs, useOpenWithDocs } from "./open-with-docs.tsx";
+import { addShortcut, changeable, isLost, isShortcut, offersShortcut, shortcutAddress } from "./shortcuts.ts";
 import { announceChange } from "./store.ts";
 
 /** A folder's page. My Drive and each app's place have their own
@@ -44,6 +45,19 @@ export function filePath(file: Item): string {
   const query = new URLSearchParams(location.search);
   query.set("file", file.id);
   return `${location.pathname}?${query}`;
+}
+
+/** Where the item a shortcut leads to is: the folder it's in, or Shared
+ * with me when that's all the reader can open. */
+async function targetLocation(item: Item): Promise<string> {
+  const target = await api<Item>("GET", `/api/drive/items/${item.id}`);
+  if (target.parent === null) return folderPath(target);
+  try {
+    return folderPath(await api<Item>("GET", `/api/drive/items/${target.parent}`));
+  } catch (problem) {
+    if (problem instanceof ApiError && problem.status === 404) return "/drive/shared";
+    throw problem;
+  }
 }
 
 /** Marks a history entry that the viewer opened from the list, so closing
@@ -74,7 +88,9 @@ type Open =
   | { kind: "versions"; item: Item }
   | { kind: "share"; item: Item }
   | { kind: "unshare"; item: Item }
-  | { kind: "color"; item: Item };
+  | { kind: "color"; item: Item }
+  | { kind: "addShortcut"; item: Item }
+  | { kind: "moveShortcuts"; items: Item[] };
 
 export interface ItemActions {
   /** The menu for one item, or for several selected together. */
@@ -119,26 +135,38 @@ export function useItemActions({
     announceChange();
   }
 
+  /** Moves items to the trash, and removes shortcuts, which leaves what
+   * they lead to as it is. */
   async function trash(chosen: Item[]) {
+    const links = chosen.filter(isShortcut);
+    const items = chosen.filter((item) => !isShortcut(item));
+    const remove = async () => {
+      for (const link of links) await api("DELETE", shortcutAddress(link));
+      for (const item of items) await api("DELETE", `/api/drive/items/${item.id}`);
+      if (items.length > 0) trashed?.(items);
+    };
     try {
-      for (const item of chosen) await api("DELETE", `/api/drive/items/${item.id}`);
-      trashed?.(chosen);
+      await remove();
       // Someone else's items go to their owner's trash, and only the owner
       // can restore them.
-      if (chosen.some((item) => item.access !== "owner")) {
+      if (items.some((item) => item.access !== "owner")) {
         done(naming(chosen, "drive.trashedSharedOne", "drive.trashedSharedMany"));
         return;
       }
-      done(naming(chosen, "drive.trashedOne", "drive.trashedMany"), {
-        async undo() {
-          for (const item of chosen) await api("POST", `/api/drive/items/${item.id}/restore`);
+      const only = items.length === 0;
+      done(
+        only
+          ? naming(links, "shortcut.removedOne", "shortcut.removedMany")
+          : naming(chosen, "drive.trashedOne", "drive.trashedMany"),
+        {
+          async undo() {
+            for (const link of links) await api("POST", `${shortcutAddress(link)}/restore`);
+            for (const item of items) await api("POST", `/api/drive/items/${item.id}/restore`);
+          },
+          redo: remove,
+          undone: naming(chosen, "drive.restoredOne", "drive.restoredMany"),
         },
-        async redo() {
-          for (const item of chosen) await api("DELETE", `/api/drive/items/${item.id}`);
-          trashed?.(chosen);
-        },
-        undone: naming(chosen, "drive.restoredOne", "drive.restoredMany"),
-      });
+      );
     } catch (failure) {
       failed(failure);
     }
@@ -198,13 +226,19 @@ export function useItemActions({
       label: starring ? t("drive.addStar") : t("drive.removeStar"),
       onSelect: () => star(chosen, starring),
     };
-    const editable = chosen.every(canEdit);
-    // Cut and copy, as in a file manager. Folders can't be copied.
+    const editable = chosen.every(changeable);
+    const links = chosen.filter(isShortcut);
+    // Shortcuts to what the reader can't open anymore can only be renamed,
+    // moved, or removed.
+    if (links.length > 0 && chosen.every(isLost)) return lostEntries(links);
+    const lost = chosen.some(isLost);
+    // Cut and copy, as in a file manager. Folders can't be copied, and
+    // shortcuts move by dragging or Move.
     const clipEntries: MenuEntry[] = [];
-    if (editable) {
+    if (editable && links.length === 0) {
       clipEntries.push({ label: t("drive.cut"), shortcut: "Ctrl+X", onSelect: () => void clipFromMenu("cut", chosen, notify) });
     }
-    if (chosen.some((item) => item.kind === "file")) {
+    if (!lost && chosen.some((item) => item.kind === "file")) {
       clipEntries.push({
         label: t("drive.copy"),
         shortcut: "Ctrl+C",
@@ -213,14 +247,15 @@ export function useItemActions({
     }
     if (chosen.length > 1) {
       const entries: MenuEntry[] = [];
-      if (editable) {
+      // Shortcuts move on their own, within My Drive.
+      if (editable && (links.length === 0 || links.length === chosen.length)) {
         entries.push({
           label: t("drive.moveMany", { count: chosen.length }),
-          onSelect: () => setOpen({ kind: "move", items: chosen }),
+          onSelect: () => setOpen(links.length > 0 ? { kind: "moveShortcuts", items: links } : { kind: "move", items: chosen }),
         });
       }
       entries.push(...clipEntries);
-      entries.push({ label: t("viewer.download"), onSelect: () => download(chosen) }, starEntry);
+      if (!lost) entries.push({ label: t("viewer.download"), onSelect: () => download(chosen) }, starEntry);
       if (editable) {
         entries.push(SEPARATOR, {
           label: t("drive.trashMany", { count: chosen.length }),
@@ -231,6 +266,7 @@ export function useItemActions({
       return entries;
     }
     const item = chosen[0]!;
+    if (isShortcut(item)) return shortcutEntries(item, clipEntries, starEntry);
     const entries: MenuEntry[] = [];
     if (item.kind === "folder") {
       entries.push(
@@ -266,10 +302,68 @@ export function useItemActions({
     if (located(item)) {
       entries.push({ label: t("drive.showLocation"), onSelect: () => navigate(locationPath(item)) });
     }
+    if (offersShortcut(item)) {
+      entries.push({ label: t("shortcut.add"), onSelect: () => setOpen({ kind: "addShortcut", item }) });
+    }
     if (editable) {
       entries.push(SEPARATOR, { label: t("drive.toTrash"), shortcut: "Delete", onSelect: () => trash(chosen) });
     }
     return entries;
+  }
+
+  /** Renaming, moving, and removing shortcuts, which is all there is for
+   * one to something the reader can't open anymore. */
+  function shortcutChanges(links: Item[]): MenuEntry[] {
+    const entries: MenuEntry[] = [];
+    if (links.length === 1) {
+      entries.push({ label: t("drive.rename"), shortcut: "F2", onSelect: () => setOpen({ kind: "rename", item: links[0]! }) });
+    }
+    entries.push(
+      {
+        label: links.length === 1 ? t("drive.move") : t("drive.moveMany", { count: links.length }),
+        onSelect: () => setOpen({ kind: "moveShortcuts", items: links }),
+      },
+      SEPARATOR,
+      {
+        label: links.length === 1 ? t("shortcut.remove") : t("shortcut.removeMany", { count: links.length }),
+        shortcut: "Delete",
+        onSelect: () => trash(links),
+      },
+    );
+    return entries;
+  }
+
+  function lostEntries(links: Item[]): MenuEntry[] {
+    const entries: MenuEntry[] = [];
+    if (links.length === 1) {
+      entries.push({ label: t("drive.open"), onSelect: () => navigate(`/drive/item/${links[0]!.id}`) }, SEPARATOR);
+    }
+    return [...entries, ...shortcutChanges(links)];
+  }
+
+  /** A shortcut's menu: opening, downloading, and sharing act on what it
+   * leads to, and the rest on the shortcut. */
+  function shortcutEntries(item: Item, clipEntries: MenuEntry[], starEntry: MenuEntry): MenuEntry[] {
+    const entries: MenuEntry[] = [];
+    if (item.kind === "folder") {
+      entries.push({ label: t("drive.open"), onSelect: () => navigate(folderPath(item)) });
+    } else {
+      entries.push({ label: t("drive.open"), onSelect: () => navigate(filePath(item), { state: OPENED_HERE }) });
+      if (docs && opensWithDocs(item)) {
+        entries.push({ label: t("openWith.action"), onSelect: () => void openWith.open(item) });
+      }
+    }
+    entries.push(
+      { label: t("viewer.download"), onSelect: () => download([item]) },
+      { label: t("details.title"), onSelect: () => details(item) },
+      SEPARATOR,
+    );
+    if (canChange(item.access)) entries.push({ label: t("share.open"), onSelect: () => setOpen({ kind: "share", item }) });
+    entries.push(...clipEntries, starEntry, {
+      label: t("drive.showLocation"),
+      onSelect: () => void targetLocation(item).then((path) => navigate(path), failed),
+    });
+    return [...entries, SEPARATOR, ...shortcutChanges([item])];
   }
 
   const close = () => setOpen(null);
@@ -281,14 +375,16 @@ export function useItemActions({
         submit={t("drive.rename")}
         initial={open.item.name}
         file={open.item.kind === "file"}
-        askExtension={open.item.kind === "file"}
+        // A shortcut's name doesn't decide how the file opens.
+        askExtension={open.item.kind === "file" && !isShortcut(open.item)}
         onSubmit={async (name) => {
           const { id, name: before } = open.item;
-          await api("PATCH", `/api/drive/items/${id}`, { name });
+          const address = isShortcut(open.item) ? shortcutAddress(open.item) : `/api/drive/items/${id}`;
+          await api("PATCH", address, { name });
           setOpen(null);
           done(t("drive.renamed", { name }), {
-            undo: () => api("PATCH", `/api/drive/items/${id}`, { name: before }),
-            redo: () => api("PATCH", `/api/drive/items/${id}`, { name }),
+            undo: () => api("PATCH", address, { name: before }),
+            redo: () => api("PATCH", address, { name }),
           });
         }}
         onClose={close}
@@ -315,6 +411,50 @@ export function useItemActions({
             async redo() {
               for (const item of moved) await moveWithConsent(item, { parent: id }, consent, to);
             },
+          });
+        }}
+        onClose={close}
+      />
+    );
+  } else if (open?.kind === "addShortcut") {
+    const { item } = open;
+    dialog = (
+      <ShortcutFolderDialog
+        title={t("shortcut.addTitle", { name: item.name })}
+        start={null}
+        submit={(name) => t("shortcut.addHere", { name })}
+        onChosen={async (folder, name) => {
+          const added = await addShortcut(item, folder);
+          setOpen(null);
+          done(t("shortcut.added", { name: item.name, folder: name }), {
+            undo: () => api("DELETE", `/api/drive/shortcuts/${added.id}`),
+            redo: () => api("POST", `/api/drive/shortcuts/${added.id}/restore`),
+          });
+        }}
+        onClose={close}
+      />
+    );
+  } else if (open?.kind === "moveShortcuts") {
+    const links = open.items.filter(isShortcut);
+    const first = links[0]!;
+    dialog = (
+      <ShortcutFolderDialog
+        title={links.length === 1 ? t("drive.moveOne", { name: first.name }) : t("drive.moveMany", { count: links.length })}
+        start={first.parent}
+        current={links.every((link) => link.parent === first.parent) ? first.parent! : undefined}
+        submit={(name) => t("drive.moveHere", { name })}
+        onChosen={async (folder, name) => {
+          const moving = links.filter((link) => link.parent !== folder);
+          const to = (id: string) => async () => {
+            for (const link of moving) await api("PATCH", shortcutAddress(link), { folder: id });
+          };
+          await to(folder)();
+          setOpen(null);
+          done(naming(links, "drive.movedOne", "drive.movedMany", name), {
+            async undo() {
+              for (const link of moving) await api("PATCH", shortcutAddress(link), { folder: link.parent });
+            },
+            redo: to(folder),
           });
         }}
         onClose={close}
@@ -373,7 +513,12 @@ export function useItemActions({
     trash,
     star,
     rename: (item) => setOpen({ kind: "rename", item }),
-    move: (items) => setOpen({ kind: "move", items }),
+    move(items) {
+      const links = items.filter(isShortcut);
+      if (links.length === 0) setOpen({ kind: "move", items });
+      else if (links.length === items.length) setOpen({ kind: "moveShortcuts", items: links });
+      else notify({ message: t("shortcut.moveApart"), problem: true });
+    },
     share: (item) => setOpen({ kind: "share", item }),
     busy: open !== null || openWith.dialog !== null,
     dialog: dialog ?? openWith.dialog,
