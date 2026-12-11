@@ -2273,8 +2273,32 @@ main.page:has(> .page-head > .page-tools) {
   background: var(--panel);
 }
 
+/* One line of filters, scrolling sideways where they don't fit: a second
+   line would make the row taller than the selection bar, so selecting would
+   move the list and a double click would open the item below. Menus are
+   fixed, so the scrolling doesn't cut them off. */
 .list-toolbar .filters {
-  margin-bottom: 0;
+  flex: 1;
+  flex-wrap: nowrap;
+  align-self: stretch;
+  min-width: 0;
+  /* The row's whole height and room at the sides for the chips' focus
+     rings, which the scrolling would cut off, with the chips where they
+     were. Padding above and below would make the row taller. */
+  margin: 0 -5px;
+  padding: 0 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.list-toolbar .filters > * {
+  flex-shrink: 0;
+}
+
+/* Slate's row is too short for a ring outside the chip, so it goes just
+   inside. */
+:root[data-style="slate"] .list-toolbar .filters > :focus-visible {
+  outline-offset: -3px;
 }
 
 .selection-bar {
