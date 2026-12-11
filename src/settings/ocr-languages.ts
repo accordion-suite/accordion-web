@@ -40,7 +40,6 @@ export const LANGUAGE_NAMES: Readonly<Record<string, string>> = {
   fil: "Filipino",
   fin: "Finnish",
   fra: "French",
-  frk: "German (Fraktur, older)",
   frm: "French (Middle)",
   fry: "Western Frisian",
   gla: "Scottish Gaelic",
