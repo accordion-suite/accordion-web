@@ -7474,14 +7474,16 @@ button.checklist-add {
   user-select: none;
 }
 
-/* The top ruler's bar runs the window's width, meeting the side ruler's
-   at the corner, with the ruler in it over the page. */
+/* The top ruler's bar runs the window's width, joining the side ruler's
+   at the corner, so its line underneath starts past the side bar, and the
+   ruler sits in it over the page. */
 .docs-ruler.top {
   position: relative;
   height: 20px;
   margin-top: 6px;
-  background: var(--surface);
-  box-shadow: inset 0 -1px 0 var(--border);
+  background:
+    linear-gradient(var(--border), var(--border)) right bottom / calc(100% - 20px) 1px no-repeat,
+    var(--surface);
 }
 
 .docs-header.ruled {
