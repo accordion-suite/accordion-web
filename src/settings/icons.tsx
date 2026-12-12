@@ -31,6 +31,14 @@ export const OcrIcon = () => (
   </Icon>
 );
 
+/** A large and a small letter A, for fonts. */
+export const FontsIcon = () => (
+  <Icon>
+    <path d="M3.5 19 8.5 5h1l5 14M5.4 14h7.2" {...line} />
+    <path d="M15 19l3-8.5h.6l3 8.5m-5.6-3h4.6" {...line} />
+  </Icon>
+);
+
 /** An arrow into a box, for bringing things in from elsewhere. */
 export const ImportIcon = () => (
   <Icon>

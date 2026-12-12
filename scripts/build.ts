@@ -58,6 +58,8 @@ const docsFonts: Plugin = {
       const ranges: string[] = [];
       const faces: string[] = [];
       for (const font of FONTS) {
+        // Every font that comes with the app has its package.
+        if (!font.package) throw new Error(`${font.name} has no package.`);
         const folder = resolve("node_modules", font.package);
         const metadata = JSON.parse(await readFile(join(folder, "metadata.json"), "utf8")) as {
           id: string;

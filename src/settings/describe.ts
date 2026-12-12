@@ -119,6 +119,8 @@ export interface NetworkStatus {
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
   /** Languages for reading scans and pictures, while any must download. */
   ocr?: { host: string; ready: boolean; problem: string | null } | null;
+  /** Packs that are on, such as Docs' fonts (decision 43). */
+  packs?: { id: string; host: string; ready: boolean; problem: string | null }[];
 }
 
 /** One connection the server makes: why, where, how often, the last time,
@@ -290,6 +292,20 @@ export function connections(status: NetworkStatus): Connection[] {
       often: t("network.ocrOften"),
       last: ocr.problem ? t("network.modelsFailed", { problem: ocr.problem }) : t(ocr.ready ? "network.ocrReady" : "network.ocrDownloading"),
       fixed: t("network.ocrFixed"),
+    });
+  }
+  for (const pack of status.packs ?? []) {
+    // The font pack is the only pack so far.
+    if (pack.id !== "fonts") continue;
+    all.push({
+      title: t("network.fontsTitle"),
+      purpose: t("network.fontsPurpose"),
+      where: pack.host === "github.com" ? t("network.updatesWhereGithub") : t("network.connectsTo", { host: pack.host }),
+      often: t("network.fontsOften"),
+      last: pack.problem
+        ? t("network.modelsFailed", { problem: pack.problem })
+        : t(pack.ready ? "network.fontsReady" : "network.fontsDownloading"),
+      fixed: t("network.fontsFixed"),
     });
   }
 

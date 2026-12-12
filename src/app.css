@@ -5313,6 +5313,15 @@ dialog.shortcuts kbd {
 }
 
 /* Text in pictures' chosen languages, each with its size and Remove. */
+.fonts-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0 16px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
 .ocr-languages {
   list-style: none;
   margin: 12px 0 0;
@@ -8465,6 +8474,137 @@ dialog.docs-open-dialog {
   color: var(--muted);
   font-size: 0.875rem;
   white-space: nowrap;
+}
+
+/* More fonts: filters across the top, every font in a list that scrolls,
+   and the reader's own fonts beside it, or under it on a phone. */
+dialog.more-fonts-dialog {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.more-fonts-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.more-fonts-filters input {
+  flex: 1 1 200px;
+  width: auto;
+  min-width: 0;
+}
+
+.more-fonts-filters select {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.more-fonts-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.more-fonts-list,
+.more-fonts-mine ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more-fonts-list {
+  max-height: min(400px, calc(100dvh - 300px));
+  overflow-y: auto;
+}
+
+.more-fonts-row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: round(calc(40px * var(--density)), 1px);
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.more-fonts-row:hover,
+.more-fonts-row:focus-visible {
+  background: var(--surface);
+}
+
+.more-fonts-row[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.more-fonts-check {
+  color: var(--accent);
+  font-weight: 700;
+  text-align: center;
+}
+
+.more-fonts-check svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+}
+
+.more-fonts-name {
+  overflow: hidden;
+  font-size: 1.125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.more-fonts-mine {
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.more-fonts-mine h3 {
+  margin: 0 0 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.more-fonts-mine ul {
+  max-height: min(360px, calc(100dvh - 340px));
+  overflow-y: auto;
+}
+
+.more-fonts-mine li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .more-fonts-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .more-fonts-list {
+    max-height: 40dvh;
+  }
+
+  .more-fonts-mine {
+    padding: 12px 0 0;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }
 
 /* On a phone, when it changed goes under the name. */

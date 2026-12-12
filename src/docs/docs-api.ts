@@ -247,6 +247,8 @@ export interface DocsSettings {
   page: PageSetup | null;
   /** Whether Docs' home shows **Start a new document**. */
   show_templates: boolean;
+  /** The font pack's fonts in the reader's font menu (decision 43). */
+  fonts: string[];
 }
 
 let settings: DocsSettings | null = null;

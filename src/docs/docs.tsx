@@ -79,8 +79,22 @@ import {
   undo,
 } from "./editor.ts";
 import { ColorMenu } from "./color-menu.tsx";
-import { fitSize, FONTS, fontStack, onFontsReplaced, type Replaced, reportReplaced, SIZES } from "./fonts.ts";
+import {
+  fitSize,
+  type FontChoice,
+  fontIsHere,
+  fontNamed,
+  FONTS,
+  fontStack,
+  onFontsReplaced,
+  packIsOn,
+  type Replaced,
+  reportReplaced,
+  SIZES,
+} from "./fonts.ts";
+import { MoreFontsDialog } from "./more-fonts.tsx";
 import { importedFontsKey } from "../drive/open-with-docs.tsx";
+import { loadPackFonts } from "./font-faces.ts";
 import {
   AlignIcon,
   BoldIcon,
@@ -646,8 +660,10 @@ function DocumentPage({
   useEffect(() => {
     if (!opening) return;
     let current = true;
-    openDocument(opening).then(
-      (opened) => current && setInfo(opened),
+    // The font pack's list first, so the editor keeps a document's pack
+    // fonts.
+    Promise.all([openDocument(opening), loadPackFonts()]).then(
+      ([opened]) => current && setInfo(opened),
       (problem: unknown) => current && (hiddenItem(problem) ? setHidden(true) : setFailed(true)),
     );
     return () => {
@@ -661,7 +677,7 @@ function DocumentPage({
     // Without settings, the page follows the browser's region.
     const settings = loadSettings().catch(() => null);
     const state = source ? templateState(source.from) : Promise.resolve(null);
-    Promise.all([state, settings]).then(
+    Promise.all([state, settings, loadPackFonts()]).then(
       ([started]) => {
         if (!current) return;
         startState.current = started;
@@ -1314,7 +1330,14 @@ function DocumentPage({
         const fresh = replaced.filter((each) => !toldFonts.current.has(each.from.toLowerCase()));
         if (!fresh.length) return;
         for (const each of fresh) toldFonts.current.add(each.from.toLowerCase());
-        tell(fresh.map((each) => t(FONT_NOTICES[each.kind], { from: each.from, to: each.to })).join(" "));
+        tell(
+          fresh
+            .map((each) => {
+              const key = each.kind === "away" && !packIsOn() ? "docs.fontPackOff" : FONT_NOTICES[each.kind];
+              return t(key, { from: each.from, to: each.to });
+            })
+            .join(" "),
+        );
       }),
     [],
   );
@@ -1920,6 +1943,7 @@ function DocumentPage({
               onRestart={startRestart}
               onCellColor={() => setColoringCell(true)}
               onComment={startComment}
+              admin={session.user.role === "owner" || session.user.role === "admin"}
             />
           )}
           {finding && view.current && (
@@ -2221,6 +2245,7 @@ const FONT_NOTICES: Record<Replaced["kind"], MessageKey> = {
   same: "docs.fontSame",
   like: "docs.fontLike",
   other: "docs.fontOther",
+  away: "docs.fontAway",
 };
 
 const SIZE_NAMES: Record<PageSize, MessageKey> = {
@@ -2738,6 +2763,7 @@ function Toolbar({
   onRestart,
   onCellColor,
   onComment,
+  admin,
 }: {
   format: Formatting;
   run: Run;
@@ -2749,6 +2775,8 @@ function Toolbar({
   onRestart: () => void;
   onCellColor: () => void;
   onComment: () => void;
+  /** Whether the reader can turn the font pack on in Settings. */
+  admin: boolean;
 }) {
   const [tableMenu, setTableMenu] = useState<{
     place: MenuPlace;
@@ -2785,7 +2813,7 @@ function Toolbar({
         <option value="code">{t("docs.styleCode")}</option>
       </select>
       <span class="docs-toolbar-gap" />
-      <FontPicker font={format.text.font} weight={format.text.weight} run={run} />
+      <FontPicker font={format.text.font} weight={format.text.weight} run={run} admin={admin} />
       <span class="docs-toolbar-gap" />
       <SizeBox size={format.text.size} run={run} />
       <span class="docs-toolbar-gap" />
@@ -2904,18 +2932,33 @@ function Toolbar({
   );
 }
 
-/** The font menu, each font's name shown in that font, as in Google Docs.
- * Choosing a font sets it in its regular weight, and a font with more than
- * one weight has them in a submenu. With more than one font selected, the
- * button shows none. */
-function FontPicker({ font, weight, run }: { font: string | null; weight: number | null; run: Run }) {
+/** The font menu, each font's name shown in that font, as in Google Docs:
+ * the fonts that come with the app, and the font pack's fonts the reader
+ * added with **More fonts**. Choosing a font sets it in its regular
+ * weight, and a font with more than one weight has them in a submenu.
+ * With more than one font selected, the button shows none. */
+function FontPicker({ font, weight, run, admin }: { font: string | null; weight: number | null; run: Run; admin: boolean }) {
   const [menu, setMenu] = useState<{
     place: MenuPlace;
     byKeyboard: boolean;
   } | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [mine, setMine] = useState<readonly string[]>(() => knownSettings()?.fonts ?? []);
+  useEffect(() => {
+    let current = true;
+    loadSettings().then(
+      (settings) => current && setMine(settings.fonts),
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, []);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button
+        ref={button}
         type="button"
         class="docs-style docs-font"
         title={t("docs.font")}
@@ -2936,29 +2979,57 @@ function FontPicker({ font, weight, run }: { font: string | null; weight: number
       {menu && (
         <Menu
           label={t("docs.font")}
-          entries={FONTS.map((choice) => ({
-            label: choice.name,
-            font: fontStack(choice.name),
-            checked: choice.name === font,
-            onSelect: () => run(setFont(choice.name)),
-            submenu:
-              choice.weights.length > 1
-                ? choice.weights.map((each) => ({
-                    label: t(`docs.weight${each}` as MessageKey),
-                    font: fontStack(choice.name),
-                    weight: each,
-                    checked: choice.name === font && each === weight,
-                    onSelect: () => run(setFont(choice.name, each)),
-                  }))
-                : undefined,
-          }))}
+          entries={[
+            { label: t("docs.moreFonts"), onSelect: () => setChoosing(true) },
+            SEPARATOR,
+            ...menuFonts(mine, font).map((choice) => ({
+              label: choice.name,
+              font: fontStack(choice.name),
+              checked: choice.name === font,
+              onSelect: () => run(setFont(choice.name)),
+              submenu:
+                choice.weights.length > 1
+                  ? choice.weights.map((each) => ({
+                      label: t(`docs.weight${each}` as MessageKey),
+                      font: fontStack(choice.name),
+                      weight: each,
+                      checked: choice.name === font && each === weight,
+                      onSelect: () => run(setFont(choice.name, each)),
+                    }))
+                  : undefined,
+            })),
+          ]}
           place={menu.place}
           byKeyboard={menu.byKeyboard}
           onClose={() => setMenu(null)}
         />
       )}
+      {choosing && (
+        <MoreFontsDialog
+          mine={mine}
+          admin={admin}
+          onSaved={setMine}
+          onClose={() => {
+            setChoosing(false);
+            // Back to the text, where the caret was.
+            run(() => true);
+          }}
+        />
+      )}
     </>
   );
+}
+
+/** The font menu's fonts, by name: the app's own, the pack fonts the
+ * reader added that this server has, and the selection's font, if it's a
+ * pack font, so it shows as chosen. */
+function menuFonts(mine: readonly string[], current: string | null): FontChoice[] {
+  const fonts = new Map(FONTS.map((choice) => [choice.name, choice]));
+  for (const name of [...mine, ...(current ? [current] : [])]) {
+    const choice = fontNamed(name);
+    if (choice?.pack && (fontIsHere(choice) || name === current)) fonts.set(choice.name, choice);
+  }
+  return [...fonts.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The size in points, with a step down and up on either side, as in

@@ -15,17 +15,103 @@
 // one, else a file for each weight. The browser only downloads the files a
 // page uses. accordion-docs' `fonts.rs` keeps the same list, stand-ins,
 // and weights.
+//
+// The font pack (decision 43) adds about 2,100 more, which the server has
+// once an admin turns it on. Docs knows their names whether or not it's
+// on (`setPackFonts`), so a document keeps a pack font while it's off and
+// shows it in a font of the same kind meanwhile.
 
 export type FontKind = "sans-serif" | "serif" | "monospace" | "display" | "handwriting";
 
 export interface FontChoice {
   /** The font's own name, which documents use and the menu shows. */
   name: string;
-  /** Fontsource's package for it, such as `@fontsource-variable/arimo`. */
-  package: string;
+  /** Fontsource's package for it, such as `@fontsource-variable/arimo`,
+   * for the fonts that come with the app. */
+  package?: string;
   kind: FontKind;
   /** The weights it has, from 100 to 900. */
   weights: readonly number[];
+  /** Set for a font in the font pack (decision 43). */
+  pack?: PackFont;
+}
+
+/** What a font pack font has besides its name, kind, and weights. */
+export interface PackFont {
+  /** Its folder on the server, such as `poppins`. */
+  id: string;
+  italic: boolean;
+  /** The pack's parts it has files in, such as `latin` and `japanese`. */
+  parts: readonly string[];
+}
+
+/** The font pack as the server lists it: every font in it, whether or not
+ * the pack is on, so documents keep their fonts' names, and the parts
+ * that are here. */
+export interface PackList {
+  on: boolean;
+  ready: readonly string[];
+  version: number;
+  fonts: readonly { name: string; id: string; kind: FontKind; weights: number[]; italic: boolean; parts: string[] }[];
+}
+
+let packFonts: readonly FontChoice[] = [];
+let packByName = new Map<string, FontChoice>();
+let packReady = new Set<string>();
+let packOn = false;
+/** Whether the pack's list arrived, so a font missing from it is one Docs
+ * doesn't have, not one the page hasn't heard of yet. */
+let packKnown = false;
+
+/** Takes the pack's list, as `GET /api/docs/fonts` gives it, or notes
+ * that it couldn't be had with `null`. */
+export function setPackFonts(list: PackList | null): void {
+  packKnown = list !== null;
+  packOn = list?.on ?? false;
+  packReady = new Set(list?.ready ?? []);
+  packFonts = (list?.fonts ?? []).map((font) => ({
+    name: font.name,
+    kind: font.kind,
+    weights: font.weights,
+    pack: { id: font.id, italic: font.italic, parts: font.parts },
+  }));
+  packByName = new Map(packFonts.map((font) => [font.name.toLowerCase(), font]));
+}
+
+/** Whether the page knows every font Docs has: its own, and the pack's. */
+export function fontsKnown(): boolean {
+  return packKnown;
+}
+
+/** Whether an admin turned the font pack on. */
+export function packIsOn(): boolean {
+  return packOn;
+}
+
+/** The parts of the pack this server has now. */
+export function readyParts(): ReadonlySet<string> {
+  return packReady;
+}
+
+/** The pack's fonts this server has now: the ones with a part that's
+ * here. */
+export function shownPackFonts(): FontChoice[] {
+  return packFonts.filter((font) => fontIsHere(font));
+}
+
+/** Whether a font's files are on this server: always for the app's own,
+ * and for a pack font while a part it's in is here. */
+export function fontIsHere(font: FontChoice): boolean {
+  return !font.pack || font.pack.parts.some((part) => packReady.has(part));
+}
+
+/** What the page does when text shows in a pack font, so its files
+ * load: set by font-faces.ts, which this file can't import, since the
+ * build reads this file too. */
+let showing: ((font: FontChoice) => void) | null = null;
+
+export function onShowingPackFont(listener: (font: FontChoice) => void): void {
+  showing = listener;
 }
 
 const ALL = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
@@ -95,11 +181,27 @@ export const FONTS: readonly FontChoice[] = [
 export const DEFAULT_FONT = "Arimo";
 export const DEFAULT_SIZE = 11;
 
-/** The font Docs has by this name, ignoring case. */
+/** The font Docs has by this name, ignoring case: one of its own, or one
+ * in the font pack, whether or not the pack is on, so a document keeps a
+ * pack font's name while the pack is off. */
 export function fontNamed(name: string): FontChoice | undefined {
   const lower = name.toLowerCase();
-  return FONTS.find((font) => font.name.toLowerCase() === lower);
+  return FONTS.find((font) => font.name.toLowerCase() === lower) ?? packByName.get(lower);
 }
+
+/** A font of the same kind that comes with the app, which text in a pack
+ * font shows in while its files aren't on this server. */
+export function standInFor(font: FontChoice): string {
+  return STAND_IN_OF_KIND[font.kind];
+}
+
+const STAND_IN_OF_KIND: Record<FontKind, string> = {
+  "sans-serif": "Arimo",
+  serif: "Tinos",
+  monospace: "Cousine",
+  display: "Arimo",
+  handwriting: "Caveat",
+};
 
 /** Fonts Docs doesn't have, and the one it uses instead. `same` marks
  * fonts made to the same letter widths, so lines break in the same places.
@@ -123,7 +225,6 @@ export const STAND_INS: Readonly<Record<string, { font: string; same: boolean }>
   verdana: { font: "Noto Sans", same: false },
   tahoma: { font: "Noto Sans", same: false },
   "segoe ui": { font: "Noto Sans", same: false },
-  "dejavu sans": { font: "Noto Sans", same: false },
   "lucida grande": { font: "Noto Sans", same: false },
   "lucida sans unicode": { font: "Noto Sans", same: false },
   "trebuchet ms": { font: "Source Sans 3", same: false },
@@ -197,7 +298,9 @@ export interface ResolvedFont {
 export interface Replaced {
   from: string;
   to: string;
-  kind: "same" | "like" | "other";
+  /** `away` is a font pack font whose files aren't on this server, which
+   * the document keeps. */
+  kind: "same" | "like" | "other" | "away";
 }
 
 /** The font Docs uses for a CSS `font-family`, such as `"Segoe UI",
@@ -305,10 +408,21 @@ const GENERIC_CSS: Record<FontKind, string> = {
 };
 
 /** The CSS `font-family` for one of Docs' fonts, with a generic family
- * after it while its file loads. */
+ * after it while its file loads. A pack font whose files aren't on this
+ * server shows in a font of its kind that comes with the app, which the
+ * editor says (font-notice in docs.tsx). */
 export function fontStack(name: string): string {
-  const kind = fontNamed(name)?.kind ?? "sans-serif";
-  return `"${name.replace(/["\\]/g, "")}", ${GENERIC_CSS[kind]}`;
+  const font = fontNamed(name);
+  const kind = font?.kind ?? "sans-serif";
+  let shown = name;
+  if (font?.pack) {
+    if (fontIsHere(font)) showing?.(font);
+    else {
+      shown = standInFor(font);
+      reportReplaced({ from: font.name, to: shown, kind: "away" });
+    }
+  }
+  return `"${shown.replace(/["\\]/g, "")}", ${GENERIC_CSS[kind]}`;
 }
 
 /** A font's name as the server keeps it (accordion-docs' `style.rs`):

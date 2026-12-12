@@ -3,9 +3,12 @@ import { test } from "node:test";
 
 import { EditorState } from "prosemirror-state";
 
-import { onFontsReplaced, type Replaced } from "./fonts.ts";
+import { onFontsReplaced, type Replaced, setPackFonts } from "./fonts.ts";
 import { schema } from "./schema.ts";
 import { fontCheck } from "./text-style.ts";
+
+// As once the font pack's list has arrived, with nothing in it.
+setPackFonts({ on: false, ready: [], version: 1, fonts: [] });
 
 const { font_family: family, font_weight: weight } = schema.marks;
 
@@ -46,4 +49,20 @@ test("a weight the font doesn't have becomes the nearest it has", () => {
   assert.equal(weight!.isInSet(amatic.marks), undefined);
   assert.ok(schema.marks["bold"]!.isInSet(amatic.marks));
   assert.equal(weight!.isInSet(checked("x", "Raleway", 300).marks)?.attrs["weight"], 300);
+});
+
+test("until the font pack's list arrives, fonts Docs doesn't know stay", () => {
+  setPackFonts(null);
+  try {
+    const state = EditorState.create({ schema, plugins: [fontCheck(() => true)] });
+    const text = schema.text("Hello", [schema.marks["font_family"]!.create({ family: "Poppins" })]);
+    const next = state.apply(state.tr.insert(1, text));
+    let family: unknown = null;
+    next.doc.descendants((node) => {
+      if (node.isText) family = node.marks[0]?.attrs["family"];
+    });
+    assert.equal(family, "Poppins");
+  } finally {
+    setPackFonts({ on: false, ready: [], version: 1, fonts: [] });
+  }
 });

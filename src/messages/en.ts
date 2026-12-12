@@ -301,6 +301,7 @@ export const en = {
   "openWith.fontSame": "{to} for {from}, with the same letter widths.",
   "openWith.fontLike": "{to} for {from}, which looks like it.",
   "openWith.fontOther": "{to} for {from}.",
+  "fonts.otherScripts": "Other scripts",
   "openWith.original": "The original file stays as it is.",
   "openWith.confirm": "Open with Docs",
   "viewer.fontSample": "The quick brown fox jumps over the lazy dog",

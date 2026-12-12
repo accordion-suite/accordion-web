@@ -88,3 +88,50 @@ test("the menu is in order", () => {
   const names = FONTS.map((font) => font.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
 });
+
+test("pack fonts keep their names, and show in a font of their kind while away", async () => {
+  const { setPackFonts, fontsKnown, fontIsHere, onFontsReplaced, onShowingPackFont, shownPackFonts } = await import("./fonts.ts");
+  const list = (ready: string[], on = true) => ({
+    on,
+    ready,
+    version: 1,
+    fonts: [
+      { name: "Poppins", id: "poppins", kind: "sans-serif" as const, weights: [300, 400, 700], italic: true, parts: ["latin", "devanagari"] },
+      { name: "Noto Serif JP", id: "noto-serif-jp", kind: "serif" as const, weights: [400], italic: false, parts: ["latin", "japanese"] },
+      { name: "Ma Shan Zheng", id: "ma-shan-zheng", kind: "handwriting" as const, weights: [400], italic: false, parts: ["chinese"] },
+    ],
+  });
+  const told: string[] = [];
+  onFontsReplaced((replaced) => told.push(...replaced.map((each) => `${each.from}>${each.to}:${each.kind}`)));
+  const shown: string[] = [];
+  onShowingPackFont((font) => shown.push(font.name));
+  try {
+    setPackFonts(list(["latin"]));
+    assert.ok(fontsKnown());
+    // A document's pack font stays itself, with its weights in names.
+    assert.deepEqual(resolveFont("'Poppins', sans-serif"), { name: "Poppins", weight: null, replaced: null });
+    assert.deepEqual(resolveFont("Poppins Light"), { name: "Poppins", weight: 300, replaced: null });
+    assert.equal(fontNamed("poppins")?.pack?.id, "poppins");
+    // Here: shown in itself, and its files asked for.
+    assert.equal(fontStack("Poppins"), '"Poppins", sans-serif');
+    assert.deepEqual(shown, ["Poppins"]);
+    // A font whose only part isn't here shows in Caveat, and says so.
+    assert.ok(!fontIsHere(fontNamed("Ma Shan Zheng")!));
+    assert.equal(fontStack("Ma Shan Zheng"), '"Caveat", cursive');
+    assert.deepEqual(
+      shownPackFonts().map((font) => font.name),
+      ["Poppins", "Noto Serif JP"],
+    );
+    // Off: every pack font is away, but its name stays.
+    setPackFonts(list([], false));
+    assert.equal(fontStack("Noto Serif JP"), '"Tinos", serif');
+    assert.equal(resolveFont("Noto Serif JP").name, "Noto Serif JP");
+    await Promise.resolve();
+    assert.deepEqual(told, ["Ma Shan Zheng>Caveat:away", "Noto Serif JP>Tinos:away"]);
+    // Without the list, nothing counts as known, so nothing is replaced.
+    setPackFonts(null);
+    assert.ok(!fontsKnown());
+  } finally {
+    setPackFonts(null);
+  }
+});

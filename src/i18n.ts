@@ -27,6 +27,12 @@ export function addMessages(more: Readonly<Record<string, string | Plural>>): vo
 let locale = "en";
 let plurals = new Intl.PluralRules(locale);
 
+/** The language numbers, sizes, and dates use, for the browser's other
+ * names, such as a script's. */
+export function getLocale(): string {
+  return locale;
+}
+
 /** Switches the language that numbers, sizes, and dates use. */
 export function setLocale(next: string): void {
   locale = next;

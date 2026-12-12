@@ -16,7 +16,7 @@ import * as Y from "yjs";
 
 import { type DocumentInfo, loadSettings, newDocumentPage, pictureAddress, previewState, templateState } from "./docs-api.ts";
 import { createPrintView, FRAGMENT } from "./editor.ts";
-import { addFonts, loadedFaces } from "./font-faces.ts";
+import { addFonts, loadedFaces, loadPackFonts } from "./font-faces.ts";
 import { PAGE, type PageSetup, readPage } from "./page-setup.ts";
 import { geometryOf, layOutNow, setPageGeometry, setPageParts, showPaper } from "./pages.ts";
 import { readParts } from "./parts.ts";
@@ -84,7 +84,7 @@ function draw(source: PreviewSource): Promise<Drawn> {
 }
 
 async function layOut(source: PreviewSource): Promise<Drawn> {
-  const state = await source.state();
+  const [state] = await Promise.all([source.state(), loadPackFonts()]);
   const doc = new Y.Doc();
   Y.applyUpdate(doc, state);
   const setup = source.paper(readPage(doc.getMap<unknown>(PAGE)));

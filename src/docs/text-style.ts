@@ -11,6 +11,7 @@ import {
   DEFAULT_SIZE,
   fitSize,
   fontNamed,
+  fontsKnown,
   fontStack,
   nearestWeight,
   reportReplaced,
@@ -268,7 +269,9 @@ export function fontCheck(editable: () => boolean): Plugin {
         const to = pos + node.nodeSize;
         const named = family.isInSet(node.marks)?.attrs["family"] as string | undefined;
         let name = named ?? DEFAULT_FONT;
-        if (named !== undefined && !fontNamed(named)) {
+        // Until the font pack's list arrives, a font the page hasn't heard
+        // of may be one of its fonts, so it stays.
+        if (named !== undefined && !fontNamed(named) && fontsKnown()) {
           const resolved = resolveFont(named);
           if (resolved.replaced) reportReplaced(resolved.replaced);
           name = resolved.name;
@@ -276,8 +279,9 @@ export function fontCheck(editable: () => boolean): Plugin {
           if (name !== DEFAULT_FONT) tr.addMark(from, to, family.create({ family: name }));
         }
         const weight = weightType.isInSet(node.marks)?.attrs["weight"] as number | undefined;
-        if (weight !== undefined) {
-          const nearest = nearestWeight(fontNamed(name)!, weight);
+        const font = fontNamed(name);
+        if (weight !== undefined && font) {
+          const nearest = nearestWeight(font, weight);
           if (nearest !== weight) {
             tr.removeMark(from, to, weightType);
             if (nearest === 700) tr.addMark(from, to, marks["bold"]!.create());

@@ -5,6 +5,7 @@
 import { formatList, formatSize, type MessageKey, t } from "../i18n.ts";
 import { detail, type LoggedEvent, personName, sharedWithName, who } from "../shell/events.ts";
 import { languageName } from "./ocr-languages.ts";
+import { partName } from "../docs/font-parts.ts";
 
 const ACCOUNT_CHANGES: Record<string, MessageKey> = {
   name: "log.renamedAccount",
@@ -108,6 +109,10 @@ export function logText(event: LoggedEvent, me: string): string {
       return event.details?.on === false
         ? t("log.ocrOff")
         : t("log.ocrOn", { languages: formatList(codes.map(languageName)) });
+    }
+    case "pack_changed": {
+      const parts = Array.isArray(event.details?.parts) ? (event.details.parts as string[]) : [];
+      return parts.length === 0 ? t("log.fontsOff") : t("log.fontsOn", { parts: formatList(parts.map(partName)) });
     }
     case "group_created":
       return t("log.groupCreated", values);

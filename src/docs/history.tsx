@@ -33,7 +33,7 @@ import {
 } from "./docs-api.ts";
 import { changesPlugin, compareDocs } from "./changes.ts";
 import { createPrintView, FRAGMENT } from "./editor.ts";
-import { addFonts } from "./font-faces.ts";
+import { addFonts, loadPackFonts } from "./font-faces.ts";
 import { BackIcon } from "./icons.tsx";
 import { useNarrow } from "./media.ts";
 import { defaultPageSize, newPageSetup, PAGE, readPage } from "./page-setup.ts";
@@ -458,7 +458,7 @@ function VersionPage({
     let current = true;
     setDocs(null);
     onCompared(null);
-    Promise.all([stateOf(id, version.id), before ? stateOf(id, before.id) : null]).then(
+    Promise.all([stateOf(id, version.id), before ? stateOf(id, before.id) : null, loadPackFonts()]).then(
       ([state, beforeState]) => {
         if (current) setDocs({ doc: docOf(state), before: beforeState && docOf(beforeState) });
       },
