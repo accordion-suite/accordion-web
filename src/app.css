@@ -7466,13 +7466,11 @@ button.checklist-add {
   scroll-margin-top: calc(var(--docs-header-height, 0px) + 24px);
 }
 
-/* The rulers (ruler.tsx), drawn as the paper is, white with gray margins,
-   in both themes. The top one sits under the toolbar, lined up with the
-   page; the side one beside the sheet with the caret. */
+/* The rulers (ruler.tsx), in the theme's colors: the text's width plain,
+   the margins shaded. The top one sits under the toolbar, lined up with
+   the page; the side one beside the sheet with the caret. */
 .docs-ruler {
-  --docs-ruler-ink: #5f6368;
-  --docs-ruler-marker: #1a5fb4;
-  color: var(--docs-ruler-ink);
+  color: var(--muted);
   user-select: none;
 }
 
@@ -7490,8 +7488,8 @@ button.checklist-add {
 
 .docs-ruler-strip,
 .docs-ruler.side {
-  background: #e3e5e8;
-  box-shadow: inset 0 0 0 1px #c4c7c5;
+  background: var(--surface-strong);
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 /* The side ruler's bar runs down the window's left edge the whole length
@@ -7516,7 +7514,7 @@ button.checklist-add {
 
 .docs-ruler-text {
   position: absolute;
-  background: #fff;
+  background: var(--panel);
 }
 
 .docs-ruler.top .docs-ruler-text {
@@ -7592,7 +7590,7 @@ button.checklist-add {
   top: 2px;
   width: 12px;
   height: 4px;
-  background: var(--docs-ruler-marker);
+  background: var(--accent);
 }
 
 .docs-ruler-indent.left,
@@ -7604,13 +7602,15 @@ button.checklist-add {
 .docs-ruler-indent.left::before,
 .docs-ruler-indent.right::before {
   top: 1px;
-  border-top: 8px solid var(--docs-ruler-marker);
+  border-top: 8px solid var(--accent);
   border-right: 6px solid transparent;
   border-left: 6px solid transparent;
 }
 
 /* While a marker or margin is dragged: a line where it would go, a tip
-   saying how far, and the drag's cursor everywhere. */
+   saying how far, and the drag's cursor everywhere. The line is mostly over
+   the page, which is paper in both themes, so it keeps the light theme's
+   blue. */
 .docs-ruler-guide {
   position: fixed;
   z-index: 1000;
@@ -7631,9 +7631,9 @@ button.checklist-add {
   z-index: 1001;
   padding: 4px 8px;
   font-size: 12px;
-  color: #fff;
+  color: var(--panel);
   white-space: nowrap;
-  background: #3c4043;
+  background: var(--text);
   border-radius: var(--radius-small, 4px);
   transform: translateX(-50%);
   pointer-events: none;
