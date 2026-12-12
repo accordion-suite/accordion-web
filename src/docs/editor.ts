@@ -29,10 +29,6 @@ import {
   type Transaction,
 } from "prosemirror-state";
 import {
-  addColumnAfter,
-  addColumnBefore,
-  addRowAfter,
-  addRowBefore,
   CellSelection,
   columnResizing,
   deleteColumn,
@@ -73,7 +69,7 @@ import { findPlugin } from "./find.ts";
 import { commentsPlugin } from "./comments.ts";
 import { pagesPlugin, type PartKind } from "./pages.ts";
 import { keepPastedStyles, schema } from "./schema.ts";
-import { BORDER_ATTRS, fitTables } from "./tables.ts";
+import { BORDER_ATTRS, addColumnLike, addRowLike, fitTables } from "./tables.ts";
 import { clearFormatting, fontCheck, stepFontSize, styleMarkViews, type TextStyle, textStyle } from "./text-style.ts";
 
 const nodes = schema.nodes as Record<string, NodeType>;
@@ -965,7 +961,7 @@ export const insertTable: Command = (state, dispatch) => {
 const tabInLastCell: Command = (state, dispatch) => {
   if (!isInTable(state)) return false;
   let adding: Transaction | null = null;
-  addRowAfter(state, (tr) => (adding = tr));
+  addRowLike(true)(state, (tr) => (adding = tr));
   if (!adding) return false;
   const added: Transaction = adding;
   let moving: Transaction | null = null;
@@ -980,10 +976,10 @@ const tabInLastCell: Command = (state, dispatch) => {
 };
 
 export const tableCommands = {
-  rowAbove: addRowBefore,
-  rowBelow: addRowAfter,
-  columnLeft: addColumnBefore,
-  columnRight: addColumnAfter,
+  rowAbove: addRowLike(false),
+  rowBelow: addRowLike(true),
+  columnLeft: addColumnLike(false),
+  columnRight: addColumnLike(true),
   deleteRow,
   deleteColumn,
   deleteTable,

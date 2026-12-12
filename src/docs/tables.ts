@@ -4,6 +4,18 @@
 // these attributes, in points (`src/yjs.rs`).
 
 import { type Attrs, Fragment, type Node, Slice } from "prosemirror-model";
+import type { Command, Transaction } from "prosemirror-state";
+import {
+  TableMap,
+  addColumnAfter,
+  addColumnBefore,
+  addRowAfter,
+  addRowBefore,
+  columnIsHeader,
+  isInTable,
+  rowIsHeader,
+  selectedRect,
+} from "prosemirror-tables";
 
 import { lengthFromCss, twentieths } from "./layout.ts";
 import { colorFromCss, declared } from "./schema.ts";
@@ -301,11 +313,94 @@ function fitTable(table: Node, room: number): Node {
       const widths = cell.attrs["colwidth"] as number[] | null;
       cells.push(
         widths
-          ? cell.type.create({ ...cell.attrs, colwidth: widths.map((width) => Math.max(24, Math.floor(width * scale))) }, cell.content, cell.marks)
+          ? cell.type.create(
+              { ...cell.attrs, colwidth: widths.map((width) => Math.max(24, Math.floor(width * scale))) },
+              cell.content,
+              cell.marks,
+            )
           : cell,
       );
     });
     rows.push(row.copy(Fragment.fromArray(cells)));
   });
   return table.copy(Fragment.fromArray(rows));
+}
+
+/** What a new cell copies from the cell beside it: its color, borders, and
+ * padding. */
+const CELL_LOOK = ["background", ...BORDER_ATTRS, "border_color", "padding"] as const;
+
+/** Adds a row above or below the selection that looks like the row beside
+ * it, as Google Docs does: each cell's color, borders, padding, and width,
+ * the row's height, and the kind and layout of each cell's first paragraph.
+ * prosemirror-tables makes plain cells. It takes the row it copies as
+ * prosemirror-tables picks the new cells' kind, so a row added under the
+ * heading row looks like the rows under it. */
+export function addRowLike(below: boolean): Command {
+  return (state, dispatch) => {
+    if (!isInTable(state)) return false;
+    if (!dispatch) return true;
+    const { map, table, tableStart, top, bottom } = selectedRect(state);
+    const row = below ? bottom : top;
+    let from = row > 0 ? row - 1 : 0;
+    if (rowIsHeader(map, table, from) && row > 0 && row < map.height) from = row;
+    return (below ? addRowAfter : addRowBefore)(state, (tr) => {
+      // The table starts where it did, since the row went in inside it.
+      const added = tr.doc.nodeAt(tableStart - 1)!;
+      const addedMap = TableMap.get(added);
+      let rowPos = tableStart;
+      for (let i = 0; i < row; i++) rowPos += added.child(i).nodeSize;
+      tr.setNodeMarkup(rowPos, null, { ...added.child(row).attrs, height: table.child(from).attrs["height"] ?? null });
+      for (let col = 0; col < addedMap.width; col++) {
+        const pos = addedMap.map[row * addedMap.width + col]!;
+        // A cell above that spans rows grew into the new row.
+        if (addedMap.findCell(pos).top !== row) continue;
+        const fromPos = map.map[from * map.width + col]!;
+        const widths = table.nodeAt(fromPos)!.attrs["colwidth"] as number[] | null;
+        const width = widths?.[col - map.colCount(fromPos)];
+        copyLook(tr, tableStart + pos, table.nodeAt(fromPos)!, { colwidth: width ? [width] : null });
+      }
+      dispatch(tr);
+    });
+  };
+}
+
+/** Adds a column left or right of the selection that looks like the column
+ * beside it, as {@link addRowLike} does for rows. Its width stays unset, as
+ * prosemirror-tables leaves it. */
+export function addColumnLike(right: boolean): Command {
+  return (state, dispatch) => {
+    if (!isInTable(state)) return false;
+    if (!dispatch) return true;
+    const { map, table, tableStart, left, right: end } = selectedRect(state);
+    const col = right ? end : left;
+    let from = col > 0 ? col - 1 : 0;
+    if (columnIsHeader(map, table, from) && col > 0 && col < map.width) from = col;
+    return (right ? addColumnAfter : addColumnBefore)(state, (tr) => {
+      const added = tr.doc.nodeAt(tableStart - 1)!;
+      const addedMap = TableMap.get(added);
+      for (let row = 0; row < addedMap.height; row++) {
+        const pos = addedMap.map[row * addedMap.width + col]!;
+        // A cell at the left that spans columns grew into the new one, and a
+        // new cell spans no rows, so only its own row reaches it.
+        const rect = addedMap.findCell(pos);
+        if (rect.left !== col || rect.top !== row) continue;
+        copyLook(tr, tableStart + pos, table.nodeAt(map.map[row * map.width + from]!)!, {});
+      }
+      dispatch(tr);
+    });
+  };
+}
+
+/** Gives the new cell at `pos` the look of `from`, and its empty paragraph
+ * the kind and layout of `from`'s first. An empty paragraph is the same size
+ * whatever its kind, so no position after it moves. */
+function copyLook(tr: Transaction, pos: number, from: Node, extra: Attrs) {
+  const cell = tr.doc.nodeAt(pos)!;
+  const look: Record<string, unknown> = { ...extra };
+  for (const name of CELL_LOOK) look[name] = from.attrs[name];
+  tr.setNodeMarkup(pos, null, { ...cell.attrs, ...look });
+  const first = from.firstChild;
+  const empty = cell.firstChild;
+  if (first?.isTextblock && empty?.isTextblock && empty.content.size === 0) tr.setNodeMarkup(pos + 1, first.type, first.attrs);
 }
