@@ -204,6 +204,24 @@ export function setParagraph(settings: ParagraphSettings): Command {
   });
 }
 
+/** Indents set from the ruler, in points; those left out stay as they are. */
+export interface Indents {
+  indent?: number;
+  indentRight?: number;
+  firstLine?: number;
+}
+
+/** Sets indents on each block in the selection, as dragging the ruler's
+ * markers does. */
+export function setIndents(indents: Indents): Command {
+  const length = (value: number, least: number) => twentieths(Math.min(MAX_INDENT, Math.max(least, value))) || null;
+  const attrs: Record<string, number | null> = {};
+  if (indents.indent !== undefined) attrs["indent"] = length(indents.indent, 0);
+  if (indents.indentRight !== undefined) attrs["indent_right"] = length(indents.indentRight, 0);
+  if (indents.firstLine !== undefined) attrs["first_line"] = length(indents.firstLine, -MAX_INDENT);
+  return eachBlock(() => attrs);
+}
+
 /** The list the selection is in, with where it starts. */
 function bulletOrNumbers($pos: ResolvedPos): { node: Node; pos: number; depth: number } | null {
   for (let depth = $pos.depth; depth > 0; depth--) {

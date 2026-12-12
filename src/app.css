@@ -7466,6 +7466,215 @@ button.checklist-add {
   scroll-margin-top: calc(var(--docs-header-height, 0px) + 24px);
 }
 
+/* The rulers (ruler.tsx), drawn as the paper is, white with gray margins,
+   in both themes. The top one sits under the toolbar, lined up with the
+   page; the side one beside the sheet with the caret. */
+.docs-ruler {
+  --docs-ruler-ink: #5f6368;
+  --docs-ruler-marker: #1a5fb4;
+  color: var(--docs-ruler-ink);
+  user-select: none;
+}
+
+.docs-ruler.top {
+  position: relative;
+  height: 20px;
+  margin-top: 6px;
+}
+
+.docs-ruler-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.docs-ruler-strip,
+.docs-ruler.side {
+  background: #e3e5e8;
+  box-shadow: inset 0 0 0 1px #c4c7c5;
+}
+
+/* The side ruler's bar runs down the window's left edge the whole length
+   of the document, and the ruler shows in it beside the sheet with the
+   caret. */
+.docs-ruler-bar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 20px;
+  background: var(--surface);
+  box-shadow: inset -1px 0 0 var(--border);
+}
+
+.docs-ruler.side {
+  position: absolute;
+  left: 0;
+  width: 20px;
+}
+
+.docs-ruler-text {
+  position: absolute;
+  background: #fff;
+}
+
+.docs-ruler.top .docs-ruler-text {
+  top: 1px;
+  bottom: 1px;
+}
+
+.docs-ruler.side .docs-ruler-text {
+  left: 1px;
+  right: 1px;
+}
+
+.docs-ruler-ticks {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  fill: currentColor;
+  font-size: 10px;
+}
+
+.docs-ruler-ticks text {
+  stroke: none;
+}
+
+/* A margin's edge: the lower half across the top, where the indent markers
+   leave room, and the whole width down the side. */
+.docs-ruler-margin {
+  position: absolute;
+}
+
+.docs-ruler.top .docs-ruler-margin {
+  top: 10px;
+  bottom: 0;
+  width: 8px;
+  margin-left: -4px;
+  cursor: ew-resize;
+}
+
+.docs-ruler.side .docs-ruler-margin {
+  left: 0;
+  right: 0;
+  height: 8px;
+  margin-top: -4px;
+  cursor: ns-resize;
+}
+
+/* The indent markers, as in Google Docs: the first line's a bar, and the
+   left and right indents triangles pointing down at the page. Each is
+   larger than it looks, to be easier to catch. */
+.docs-ruler-indent {
+  position: absolute;
+  z-index: 1;
+  width: 14px;
+  margin-left: -7px;
+  cursor: ew-resize;
+}
+
+.docs-ruler-indent::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+}
+
+.docs-ruler-indent.first {
+  top: -3px;
+  height: 7px;
+}
+
+.docs-ruler-indent.first::before {
+  top: 2px;
+  width: 12px;
+  height: 4px;
+  background: var(--docs-ruler-marker);
+}
+
+.docs-ruler-indent.left,
+.docs-ruler-indent.right {
+  top: 4px;
+  height: 10px;
+}
+
+.docs-ruler-indent.left::before,
+.docs-ruler-indent.right::before {
+  top: 1px;
+  border-top: 8px solid var(--docs-ruler-marker);
+  border-right: 6px solid transparent;
+  border-left: 6px solid transparent;
+}
+
+/* While a marker or margin is dragged: a line where it would go, a tip
+   saying how far, and the drag's cursor everywhere. */
+.docs-ruler-guide {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+}
+
+.docs-ruler-guide.x {
+  bottom: 0;
+  border-left: 1px dashed #1a5fb4;
+}
+
+.docs-ruler-guide.y {
+  border-top: 1px dashed #1a5fb4;
+}
+
+.docs-ruler-tip {
+  position: fixed;
+  z-index: 1001;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  background: #3c4043;
+  border-radius: var(--radius-small, 4px);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.docs-ruler-guide.y + .docs-ruler-tip {
+  transform: none;
+}
+
+.docs-ruler-dragging-x,
+.docs-ruler-dragging-x * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+
+.docs-ruler-dragging-y,
+.docs-ruler-dragging-y * {
+  cursor: ns-resize !important;
+  user-select: none;
+}
+
+/* The outline and its button move over from the side ruler's bar, except
+   where the outline comes over the page from the window's edge. */
+.docs-canvas.ruled .docs-side:not(.docs-outline) {
+  left: 28px;
+}
+
+@media (min-width: 1101px) {
+  .docs-canvas.ruled .docs-outline {
+    left: 28px;
+  }
+
+  .docs-canvas.ruled.outlined .docs-page {
+    margin-left: max(276px, calc((100% - var(--page-width, 816px)) / 2));
+  }
+
+  .docs-canvas.ruled.outlined.commented .docs-page {
+    margin-left: max(276px, calc((100% - var(--page-width, 816px) - 332px) / 2));
+  }
+}
+
 /* Narrower windows show the outline over the page, from the side, until a
    heading is chosen. */
 @media (max-width: 1100px) {

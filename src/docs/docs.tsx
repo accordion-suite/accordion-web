@@ -160,6 +160,7 @@ import {
   type ParagraphSettings,
   restartNumbering,
   setAlign,
+  setIndents,
   setLineSpacing,
   setListStyle,
   setParagraph,
@@ -167,6 +168,7 @@ import {
   toggleSpace,
 } from "./paragraph.ts";
 import { Outline, readShowOutline, saveShowOutline } from "./outline.tsx";
+import { readShowRuler, saveShowRuler, SideRuler, TopRuler } from "./ruler.tsx";
 import { documentPreview, PagePreview } from "./page-preview.tsx";
 import {
   clearDraft,
@@ -610,6 +612,7 @@ function DocumentPage({
   const [listingKeys, setListingKeys] = useState(false);
   const [choosingPreferences, setChoosingPreferences] = useState(false);
   const [outlined, setOutlined] = useState(readShowOutline);
+  const [ruled, setRuled] = useState(readShowRuler);
   const [coloringCell, setColoringCell] = useState(false);
   const [editMenu, setEditMenu] = useState<{ place: MenuPlace; byKeyboard: boolean; entries: MenuEntry[] } | null>(null);
   const menuKey = useRef(false);
@@ -763,7 +766,12 @@ function DocumentPage({
     if (!mount.current) return;
     view.current = createEditor(mount.current, document, {
       readOnly,
-      onChange: () => view.current && setFormat(formatting(view.current.state)),
+      // Pages lay out and others edit while a header, footer, or note is
+      // open, and the toolbar stays on what's being edited.
+      onChange: () => {
+        const editor = target();
+        if (editor) setFormat(formatting(editor.state));
+      },
       onLink: () => startLink(),
       pictureAddress: (hash) => pictureAddress(fileId.current ?? "", hash),
       onPictures: (files) => void addPictures(files),
@@ -991,6 +999,10 @@ function DocumentPage({
   // Cards go beside the page where there's room for them as well as the
   // page and the outline, and in the panel otherwise.
   const marginFits = useMedia(outlined ? "(min-width: 1432px)" : "(min-width: 1200px)");
+  // The rulers follow the sheets, so phones, which have none, don't show
+  // them.
+  const rulers = ruled && !narrow && format !== null ? page : null;
+  const inches = usesInches();
   useEffect(() => {
     if (narrow) closePart();
     const element = mount.current;
@@ -1473,6 +1485,11 @@ function DocumentPage({
     if (!show) view.current?.focus();
   }
 
+  /** Margins dragged on a ruler, as one change to the page setup. */
+  function setMargins(margins: PageSetup["margins"]) {
+    if (live.current && page) writePage(live.current.doc.getMap<unknown>(PAGE), { ...page, margins });
+  }
+
   function fullScreen() {
     document.documentElement.requestFullscreen().then(
       () => view.current?.focus(),
@@ -1628,6 +1645,14 @@ function DocumentPage({
     all.push({
       label: t("docs.view"),
       entries: () => [
+        {
+          label: t("docs.showRuler"),
+          checked: ruled,
+          onSelect: () => {
+            setRuled(!ruled);
+            saveShowRuler(!ruled);
+          },
+        },
         { label: t("docs.showOutline"), checked: outlined, onSelect: () => showOutline(!outlined) },
         { label: t("docs.showComments"), checked: commentsOpen, onSelect: () => setCommentsOpen(!commentsOpen) },
         ...(document.fullscreenEnabled ? [{ label: t("docs.fullScreen"), onSelect: fullScreen }] : []),
@@ -2031,6 +2056,18 @@ function DocumentPage({
             />
           )}
         </div>
+        {rulers && mount.current && (
+          <TopRuler
+            page={rulers}
+            pageElement={mount.current}
+            inches={inches}
+            editable={!readOnly}
+            onMargins={setMargins}
+            editor={target}
+            layout={format?.list ? null : (format?.layout ?? null)}
+            onIndents={(indents) => run(setIndents(indents))}
+          />
+        )}
       </div>
       <input
         ref={choosePictures}
@@ -2050,7 +2087,7 @@ function DocumentPage({
         </p>
       )}
       <div
-        class={["docs-canvas", outlined && "outlined", showMargin && "commented"].filter(Boolean).join(" ")}
+        class={["docs-canvas", outlined && "outlined", showMargin && "commented", rulers && "ruled"].filter(Boolean).join(" ")}
         ref={canvas}
         onContextMenu={openEditMenu}
         onKeyDownCapture={(event) => {
@@ -2070,6 +2107,16 @@ function DocumentPage({
               <OutlineIcon />
             </button>
           </div>
+        )}
+        {rulers && mount.current && view.current && (
+          <SideRuler
+            page={rulers}
+            pageElement={mount.current}
+            inches={inches}
+            editable={!readOnly}
+            onMargins={setMargins}
+            view={view.current}
+          />
         )}
         <div class="docs-page" ref={mount} />
         {showMargin && view.current && canvas.current && mount.current && (
