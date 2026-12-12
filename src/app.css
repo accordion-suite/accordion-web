@@ -2025,12 +2025,14 @@ main.page {
   padding: round(16px * var(--density), 1px) 24px 32px;
 }
 
+/* A page's heading row is one tool tall, with or without tools in it, so
+   headings line up from page to page and app to app. */
 .page-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
+  min-height: round(40px * var(--density), 1px);
   margin-bottom: 8px;
 }
 
@@ -2047,7 +2049,7 @@ main.page:has(> .page-head > .page-tools) {
   top: 0;
   z-index: 2;
   margin-bottom: 0;
-  padding: 16px 0 8px;
+  padding: round(16px * var(--density), 1px) 0 8px;
   background: var(--panel);
 }
 
@@ -2078,9 +2080,12 @@ main.page:has(> .page-head > .page-tools) {
   color: var(--muted);
 }
 
+/* A crumb's padding is for its hover color and doesn't count toward the
+   heading row's height, so a folder's name sits where other pages'
+   headings do. */
 .crumbs .crumb {
   padding: 2px 8px;
-  margin: 0 -8px;
+  margin: -2px -8px;
   border-radius: var(--radius-control);
 }
 
@@ -9317,6 +9322,12 @@ label.choice.docs-history-named {
   :where(:root[data-style="slate"]) .frame-main {
     border-width: 1px 0 0;
   }
+}
+
+/* Docs' home has no frame, so a clear line stands in for the frame's top
+   edge, and its heading lines up with the other apps'. */
+:where(:root[data-style="slate"]) main.docs-home {
+  border-top: 1px solid transparent;
 }
 
 /* Appearance's choices: a small drawing of each style, and a dot of each

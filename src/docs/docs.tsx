@@ -394,7 +394,9 @@ function DocsHome() {
 
   return (
     <main class="page docs-home">
-      <PageTitle bare>{t("docs.title")}</PageTitle>
+      <div class="page-head">
+        <PageTitle bare>{t("docs.title")}</PageTitle>
+      </div>
       <StartRow />
       {error && (
         <p class="error" role="alert">
