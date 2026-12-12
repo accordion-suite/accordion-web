@@ -69,6 +69,7 @@ import {
   type PictureAt,
   selectedCellElement,
   selectedPicture,
+  selectForMenu,
   selectedText,
   selectPicture,
   setLink,
@@ -610,6 +611,8 @@ function DocumentPage({
   const [choosingPreferences, setChoosingPreferences] = useState(false);
   const [outlined, setOutlined] = useState(readShowOutline);
   const [coloringCell, setColoringCell] = useState(false);
+  const [editMenu, setEditMenu] = useState<{ place: MenuPlace; byKeyboard: boolean; entries: MenuEntry[] } | null>(null);
+  const menuKey = useRef(false);
   const [namingCurrent, setNamingCurrent] = useState(false);
   // A version just restored from the history, with Undo.
   const [restoreNotice, setRestoreNotice] = useState<HomeNotice | null>(() => {
@@ -1358,7 +1361,7 @@ function DocumentPage({
 
   /** Cut or copy from the menu, which browsers allow right after a click. */
   function clipboard(action: "cut" | "copy") {
-    const editor = view.current;
+    const editor = target();
     if (!editor) return;
     editor.focus();
     if (!document.execCommand(action)) tell(t("docs.clipboardKeys"));
@@ -1367,7 +1370,7 @@ function DocumentPage({
   /** Paste from the menu. Browsers ask first, or don't allow it, since
    * only a key press shows the person chose to paste. */
   async function paste(plain: boolean) {
-    const editor = view.current;
+    const editor = target();
     if (!editor) return;
     editor.focus();
     try {
@@ -1391,6 +1394,77 @@ function DocumentPage({
     } catch {
       tell(t("docs.pasteKeys"));
     }
+  }
+
+  /** Opens the right-click menu in the text, header, footer, or note:
+   * what the Edit, Insert, and Format menus offer for what's there, such as
+   * a table's rows and columns, as Google Docs does. Shift and right-click
+   * shows the browser's own menu, for its spelling suggestions. On a touch
+   * screen, pressing and holding keeps the browser's selecting, except in a
+   * table or on a picture, whose tools are at the far end of the toolbar. */
+  function openEditMenu(event: MouseEvent) {
+    const editor = target();
+    const at = event.target as Element;
+    if (!editor || !editor.dom.contains(at) || event.shiftKey) return;
+    const pointer = "pointerType" in event ? (event as PointerEvent).pointerType : "mouse";
+    if (pointer === "touch" && !at.closest("td, th, img")) return;
+    // The menu key and Shift+F10 open it at the caret, leaving the
+    // selection as it is. Browsers send their event as if from the mouse,
+    // so the key itself says.
+    const byKeyboard = menuKey.current || pointer === "";
+    menuKey.current = false;
+    event.preventDefault();
+    if (!byKeyboard) selectForMenu(editor, event.clientX, event.clientY);
+    editor.focus();
+    const caret = editor.coordsAtPos(editor.state.selection.head);
+    setEditMenu({
+      place: byKeyboard ? { x: caret.left, y: caret.bottom + 4 } : { x: event.clientX, y: event.clientY },
+      byKeyboard,
+      entries: editEntries(editor),
+    });
+  }
+
+  /** The right-click menu's actions for what's selected in `editor`. */
+  function editEntries(editor: EditorView): MenuEntry[] {
+    const { state } = editor;
+    const selected = !state.selection.empty;
+    const commenting =
+      canComment && editor === view.current && selected
+        ? [{ label: t("docs.menuComment"), shortcut: t("docs.commentShortcut"), onSelect: startComment }]
+        : [];
+    const copying = selected
+      ? [{ label: t("docs.copy"), shortcut: t("docs.copyShortcut"), onSelect: () => clipboard("copy") }]
+      : [];
+    if (readOnly) {
+      return [
+        ...copying,
+        { label: t("docs.selectAll"), shortcut: t("docs.selectAllShortcut"), onSelect: () => run(selectAll) },
+        ...(commenting.length ? [SEPARATOR, ...commenting] : []),
+      ];
+    }
+    const now = formatting(state);
+    const picture = selectedPicture(state);
+    return [
+      ...(selected ? [{ label: t("docs.cut"), shortcut: t("docs.cutShortcut"), onSelect: () => clipboard("cut") }] : []),
+      ...copying,
+      { label: t("docs.paste"), shortcut: t("docs.pasteShortcut"), onSelect: () => void paste(false) },
+      { label: t("docs.pastePlain"), shortcut: t("docs.pastePlainShortcut"), onSelect: () => void paste(true) },
+      ...(selected ? [{ label: t("docs.delete"), onSelect: () => run(deleteSelection) }] : []),
+      SEPARATOR,
+      ...commenting,
+      { label: now.link ? t("docs.editLink") : t("docs.menuLink"), shortcut: t("docs.linkShortcut"), onSelect: startLink },
+      ...(now.link ? [{ label: t("docs.linkRemove"), onSelect: () => run(removeLink) }] : []),
+      ...(now.table ? [SEPARATOR, ...tableEntries(run, now.cell, () => setColoringCell(true))] : []),
+      ...(picture
+        ? [
+            SEPARATOR,
+            { label: t("docs.altTextMenu"), shortcut: t("docs.altTextShortcut"), onSelect: startAltText },
+            { label: t("docs.resetSize"), onSelect: () => run(resetPictureSize) },
+          ]
+        : []),
+      SEPARATOR,
+      { label: t("docs.clearFormatting"), shortcut: t("docs.clearFormattingShortcut"), onSelect: () => run(clearFormatting) },
+    ];
   }
 
   function showOutline(show: boolean) {
@@ -1975,7 +2049,14 @@ function DocumentPage({
           {statusText}
         </p>
       )}
-      <div class={["docs-canvas", outlined && "outlined", showMargin && "commented"].filter(Boolean).join(" ")} ref={canvas}>
+      <div
+        class={["docs-canvas", outlined && "outlined", showMargin && "commented"].filter(Boolean).join(" ")}
+        ref={canvas}
+        onContextMenu={openEditMenu}
+        onKeyDownCapture={(event) => {
+          menuKey.current = event.key === "ContextMenu" || (event.key === "F10" && event.shiftKey);
+        }}
+      >
         {outlined && view.current && format && <Outline view={view.current} onClose={() => showOutline(false)} />}
         {!outlined && format && (
           <div class="docs-side">
@@ -2041,6 +2122,15 @@ function DocumentPage({
             setCounting(false);
             view.current?.focus();
           }}
+        />
+      )}
+      {editMenu && (
+        <Menu
+          label={t("docs.editActions")}
+          entries={editMenu.entries}
+          place={editMenu.place}
+          byKeyboard={editMenu.byKeyboard}
+          onClose={() => setEditMenu(null)}
         />
       )}
       {coloringCell && view.current && format?.cell && (

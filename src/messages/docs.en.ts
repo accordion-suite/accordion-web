@@ -266,6 +266,8 @@ export const docsEn = {
   "docs.linkAddress": "Web or email address",
   "docs.linkApply": "Apply",
   "docs.linkRemove": "Remove link",
+  "docs.editLink": "Edit link…",
+  "docs.editActions": "Editing actions",
   "docs.linkInvalid": "Enter a web address, such as example.com, or an email address.",
   "docs.cancel": "Cancel",
   "docs.bullets": "Bulleted list",

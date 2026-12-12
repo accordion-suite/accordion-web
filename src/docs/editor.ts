@@ -591,6 +591,27 @@ export function selectedPicture(state: EditorState): PictureAt | null {
   };
 }
 
+/** Moves the selection to the point right-clicked at (`x`, `y`), for the
+ * right-click menu to act on what's there, as Google Docs does: a picture
+ * gets selected, and a point outside the selection puts the caret there.
+ * A point inside the selection, such as in selected words or cells, keeps
+ * it. */
+export function selectForMenu(view: EditorView, x: number, y: number) {
+  const found = view.posAtCoords({ left: x, top: y });
+  if (!found) return;
+  const { state } = view;
+  const inside = found.inside >= 0 ? state.doc.nodeAt(found.inside) : null;
+  if (inside?.type === nodes["image"]) {
+    if (!(state.selection instanceof NodeSelection && state.selection.from === found.inside))
+      view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, found.inside)));
+    return;
+  }
+  const kept =
+    !state.selection.empty && state.selection.ranges.some((range) => found.pos >= range.$from.pos && found.pos <= range.$to.pos);
+  if (kept) return;
+  view.dispatch(state.tr.setSelection(Selection.near(state.doc.resolve(found.pos))));
+}
+
 /** Where `picture` is now: where it was, or the first picture with its
  * hash. */
 function findPicture(doc: Node, picture: PictureAt): number | null {
