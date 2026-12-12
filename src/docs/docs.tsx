@@ -1983,7 +1983,7 @@ function DocumentPage({
       {/* The top bar and the toolbar stay in view as the page scrolls, as in
           Google Docs. On phones only the toolbar does, to leave room for the
           text. */}
-      <div class="docs-header" ref={header}>
+      <div class={rulers ? "docs-header ruled" : "docs-header"} ref={header}>
         {bar(
           <div class="docs-head">
             {/* The menus sit under the name, as in Google Docs. */}

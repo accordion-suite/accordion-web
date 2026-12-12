@@ -7474,10 +7474,18 @@ button.checklist-add {
   user-select: none;
 }
 
+/* The top ruler's bar runs the window's width, meeting the side ruler's
+   at the corner, with the ruler in it over the page. */
 .docs-ruler.top {
   position: relative;
   height: 20px;
   margin-top: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+.docs-header.ruled {
+  padding-bottom: 0;
 }
 
 .docs-ruler-strip {
