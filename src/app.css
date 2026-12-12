@@ -8327,8 +8327,11 @@ strong [data-weight="600"] {
   pointer-events: none;
 }
 
+/* Over the cells, since half of each handle lies in the next cell, whose
+   color would cover it. */
 .docs-text .column-resize-handle {
   position: absolute;
+  z-index: 1;
   top: 0;
   right: -2px;
   bottom: 0;
@@ -8337,8 +8340,38 @@ strong [data-weight="600"] {
   pointer-events: none;
 }
 
+.docs-text .row-resize-handle {
+  position: absolute;
+  z-index: 1;
+  right: -1px;
+  bottom: -2px;
+  left: -1px;
+  height: 4px;
+  background: #1a5fb4;
+  pointer-events: none;
+}
+
 .docs-text.resize-cursor {
   cursor: col-resize;
+}
+
+.docs-text.row-resize-cursor,
+.docs-row-dragging,
+.docs-row-dragging * {
+  cursor: row-resize !important;
+}
+
+.docs-row-dragging {
+  user-select: none;
+}
+
+/* Where a row's bottom line goes while it's dragged. */
+.docs-row-guide {
+  position: fixed;
+  z-index: 1000;
+  height: 2px;
+  background: #1a5fb4;
+  pointer-events: none;
 }
 
 .ProseMirror-gapcursor {

@@ -69,6 +69,7 @@ import { findPlugin } from "./find.ts";
 import { commentsPlugin } from "./comments.ts";
 import { pagesPlugin, type PartKind } from "./pages.ts";
 import { keepPastedStyles, schema } from "./schema.ts";
+import { rowResizing } from "./row-resizing.ts";
 import { BORDER_ATTRS, addColumnLike, addRowLike, fitTables } from "./tables.ts";
 import { clearFormatting, fontCheck, stepFontSize, styleMarkViews, type TextStyle, textStyle } from "./text-style.ts";
 
@@ -140,6 +141,7 @@ export function createEditor(
       dropCursor(),
       gapCursor(),
       columnResizing(),
+      rowResizing(),
       tableEditing(),
       contentsPlugin(),
       fontCheck(() => !readOnly),
@@ -218,6 +220,7 @@ export function createPartEditor(
       dropCursor(),
       gapCursor(),
       columnResizing(),
+      rowResizing(),
       tableEditing(),
       fontCheck(() => true),
     ],
