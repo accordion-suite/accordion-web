@@ -118,9 +118,14 @@ export function readPage(page: Y.Map<unknown>): PageSetup | null {
   return normalized({ size: size as PageSize, landscape: page.get("orientation") === "landscape", margins });
 }
 
+/** The origin of page setup changes someone makes, which undo takes back
+ * (editor.ts' `undoPageChanges`). The paper a new document starts with
+ * isn't one. */
+export const PAGE_CHANGE = "accordion.page-change";
+
 /** Makes `page` hold `setup`, changing only what differs, in one
  * transaction, so undo and everyone else see one change. */
-export function writePage(page: Y.Map<unknown>, setup: PageSetup) {
+export function writePage(page: Y.Map<unknown>, setup: PageSetup, origin: unknown = null) {
   const fixed = normalized(setup);
   const write = () => {
     const set = (key: string, value: string | number) => {
@@ -130,7 +135,7 @@ export function writePage(page: Y.Map<unknown>, setup: PageSetup) {
     set("orientation", fixed.landscape ? "landscape" : "portrait");
     MARGIN_KEYS.forEach((key, index) => set(key, fixed.margins[index]!));
   };
-  if (page.doc) page.doc.transact(write);
+  if (page.doc) page.doc.transact(write, origin);
   else write();
 }
 

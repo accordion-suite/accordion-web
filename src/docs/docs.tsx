@@ -54,6 +54,7 @@ import {
 import { builtInName, SaveTemplateDialog, StartRow, TemplateGallery, templatesChanged } from "./templates.tsx";
 import {
   type CellFormat,
+  changePage,
   createEditor,
   insertField,
   FRAGMENT,
@@ -78,6 +79,7 @@ import {
   toggleList,
   toggleQuote,
   undo,
+  undoPageChanges,
 } from "./editor.ts";
 import { ColorMenu } from "./color-menu.tsx";
 import {
@@ -797,6 +799,7 @@ function DocumentPage({
     // first editor to open it.
     const pageMap = document.doc.getMap<unknown>(PAGE);
     if (!readOnly && !readPage(pageMap)) writePage(pageMap, newDocumentPage());
+    undoPageChanges(editor, pageMap);
     setPage(readPage(pageMap));
     view.current.focus();
   }
@@ -1487,7 +1490,7 @@ function DocumentPage({
 
   /** Margins dragged on a ruler, as one change to the page setup. */
   function setMargins(margins: PageSetup["margins"]) {
-    if (live.current && page) writePage(live.current.doc.getMap<unknown>(PAGE), { ...page, margins });
+    if (live.current && page) changePage(view.current, live.current.doc.getMap<unknown>(PAGE), { ...page, margins });
   }
 
   function fullScreen() {
@@ -2317,13 +2320,13 @@ function DocumentPage({
         <PageSetupDialog
           setup={page ?? newDocumentPage()}
           onApply={(setup) => {
-            if (live.current) writePage(live.current.doc.getMap<unknown>(PAGE), setup);
+            if (live.current) changePage(view.current, live.current.doc.getMap<unknown>(PAGE), setup);
             setSettingUp(false);
             view.current?.focus();
           }}
           onDefault={async (setup) => {
             await changeSettings({ page: setup });
-            if (live.current) writePage(live.current.doc.getMap<unknown>(PAGE), setup);
+            if (live.current) changePage(view.current, live.current.doc.getMap<unknown>(PAGE), setup);
             setSettingUp(false);
             tell(t("docs.defaultPageSet"));
             view.current?.focus();

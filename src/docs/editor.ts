@@ -44,7 +44,7 @@ import {
   toggleHeaderRow,
 } from "prosemirror-tables";
 import { Decoration, EditorView, type NodeView } from "prosemirror-view";
-import { redo, undo, yCursorPlugin, ySyncPlugin, yUndoPlugin } from "y-prosemirror";
+import { redo, undo, yCursorPlugin, ySyncPlugin, yUndoPlugin, yUndoPluginKey } from "y-prosemirror";
 import type * as Y from "yjs";
 
 import { CARET_COLORS, type LiveDocument, caretPaint } from "../shell/coedit.ts";
@@ -68,6 +68,7 @@ import { ContentsView, contentsPlugin } from "./contents.ts";
 import { findPlugin } from "./find.ts";
 import { commentsPlugin } from "./comments.ts";
 import { pagesPlugin, type PartKind } from "./pages.ts";
+import { PAGE_CHANGE, type PageSetup, writePage } from "./page-setup.ts";
 import { keepPastedStyles, schema } from "./schema.ts";
 import { rowResizing } from "./row-resizing.ts";
 import { BORDER_ATTRS, addColumnLike, addRowLike, fitTables } from "./tables.ts";
@@ -996,6 +997,24 @@ export const tableCommands = {
 };
 
 export { redo, undo };
+
+/** Puts page setup changes in the document's undo history, each a step of
+ * its own, so Ctrl+Z takes back margins dragged on a ruler or chosen in
+ * **Page setup** as it takes back typing. */
+export function undoPageChanges(view: EditorView, page: Y.Map<unknown>) {
+  const history = yUndoPluginKey.getState(view.state)?.undoManager;
+  if (!history) return;
+  history.addToScope(page);
+  history.addTrackedOrigin(PAGE_CHANGE);
+}
+
+/** Writes a page setup change someone made, as a step of its own in undo. */
+export function changePage(view: EditorView | null, page: Y.Map<unknown>, setup: PageSetup) {
+  const history = view ? yUndoPluginKey.getState(view.state)?.undoManager : undefined;
+  history?.stopCapturing();
+  writePage(page, setup, PAGE_CHANGE);
+  history?.stopCapturing();
+}
 
 /** The range of the link around the selection, or the selection itself. */
 function linkRange(state: EditorState): { from: number; to: number } {
