@@ -6551,6 +6551,8 @@ button.checklist-add {
   min-width: 0;
   flex: 0 1 28rem;
   padding: 4px 8px;
+  /* A name too long for its room ends in an ellipsis until it's edited. */
+  text-overflow: ellipsis;
   color: var(--text);
   font: inherit;
   font-size: 1.125rem;
@@ -6610,13 +6612,15 @@ button.checklist-add {
 
 /* The toolbar and the find panel under it. */
 .docs-tools {
+  /* The height of one line of tools: the style list's, or the tools'
+     where they're larger, as on a touch screen. */
+  --docs-row: max(32px, round(40px * var(--density), 1px));
   position: relative;
 }
 
 .docs-toolbar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 2px;
   margin: 0 16px;
   padding: 4px 8px;
@@ -6624,17 +6628,71 @@ button.checklist-add {
   border-radius: var(--radius-dialog);
 }
 
-.docs-tool[aria-pressed="true"] {
+.docs-toolbar-row {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Too narrow for every tool: one line, the rest behind More tools. The
+   hidden tools stay laid out below it, unseen, so nothing clips the
+   focus rings of the tools that show. */
+.docs-toolbar-fits-not .docs-toolbar-row {
+  height: var(--docs-row);
+}
+
+.docs-toolbar-row > [inert] {
+  visibility: hidden;
+}
+
+/* Open, the toolbar hangs over the page with every tool, keeping its
+   place in the header so the page doesn't move. */
+.docs-tools:has(.docs-toolbar-open) {
+  height: calc(var(--docs-row) + 8px);
+}
+
+.docs-toolbar-open {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  box-shadow: var(--shadow);
+}
+
+.docs-toolbar-open .docs-toolbar-row {
+  height: auto;
+}
+
+.docs-tool[aria-pressed="true"],
+.docs-toolbar .docs-toolbar-more[aria-expanded="true"] {
   color: var(--on-accent-soft);
   background: var(--accent-soft);
 }
 
-/* On a wide screen, the tools are as narrow as Google Docs' so they fit
-   on one line. Phones keep them large enough to touch, and scroll. */
-@media (min-width: 861px) {
+/* With a mouse, the tools are as narrow as Google Docs' so they fit on
+   one line at 1280 pixels. Touch screens keep them large enough to
+   touch. Either way, what doesn't fit waits behind More tools. */
+@media (pointer: fine) {
+  .docs-tools {
+    --docs-row: 32px;
+  }
+
   .docs-toolbar .docs-tool {
-    width: 32px;
-    height: 32px;
+    width: 30px;
+    height: 30px;
+  }
+
+  /* Level with the first line's tools, which are centered in it. */
+  .docs-toolbar .docs-toolbar-more {
+    margin-top: 1px;
+  }
+
+  .docs-toolbar .docs-size .docs-tool {
+    width: 24px;
   }
 
   .docs-toolbar .docs-toolbar-gap {
@@ -8376,30 +8434,24 @@ strong [data-weight="600"] {
     border-right: none;
   }
 
-  /* The document's name and menus keep room beside Share. */
+  .docs-find {
+    right: 8px;
+  }
+
+  .docs-toolbar {
+    margin: 0 8px;
+    border-radius: var(--radius);
+  }
+}
+
+/* Where the name gets a line of its own, it keeps room beside Share. */
+@media screen and (max-width: 600px) {
   .docs-head {
     gap: 4px;
   }
 
   .docs-head .docs-share {
     padding: 8px 14px;
-  }
-
-  .docs-find {
-    right: 8px;
-  }
-
-  /* One row that scrolls sideways, so the page stays in view. */
-  .docs-toolbar {
-    flex-wrap: nowrap;
-    margin: 0 8px;
-    overflow-x: auto;
-    border-radius: var(--radius);
-    scrollbar-width: none;
-  }
-
-  .docs-toolbar > * {
-    flex: none;
   }
 }
 
@@ -8619,20 +8671,33 @@ dialog.more-fonts-dialog {
   }
 }
 
-/* On a phone, the document gets a row of its own under the app picker, the
-   bell, and the account. */
+/* On a phone, the document's name, comments, and Share share a line with
+   the app picker, the bell, and the account, with the menus under them.
+   Where the name would get too narrow, it takes a line of its own. */
 @media (max-width: 600px) {
   .docs-top-bar {
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: 4px;
     height: auto;
     min-height: var(--top-bar-height);
     padding: 4px 8px 8px;
   }
 
   .docs-top-bar .top-bar-middle {
-    order: 1;
-    flex-basis: 100%;
+    display: contents;
+  }
+
+  .docs-title-row {
+    flex: 1 1 88px;
+  }
+
+  .docs-head .spacer {
+    display: none;
+  }
+
+  .docs-top-bar .avatar {
+    margin-left: 4px;
   }
 
   /* The phone's Back takes its place. */
@@ -8652,16 +8717,20 @@ dialog.more-fonts-dialog {
   }
 
   /* The menus get the whole width under the name and Share. */
-  .docs-head {
-    flex-wrap: wrap;
-  }
-
+  .docs-head,
   .docs-title {
     display: contents;
   }
 
   .docs-menus {
     order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* Too narrow for the name beside them: the name, then the rest. */
+@media (max-width: 365px) {
+  .docs-title-row {
     flex-basis: 100%;
   }
 }

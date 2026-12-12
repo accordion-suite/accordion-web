@@ -7,7 +7,7 @@ import type { ComponentChildren, RefObject } from "preact";
 import { deleteSelection, selectAll } from "prosemirror-commands";
 import { type Command, TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { useLive } from "../shell/live.ts";
 import * as Y from "yjs";
@@ -2787,149 +2787,252 @@ function Toolbar({
       {icon}
     </ToolButton>
   );
+  const { toolbar, row, overflowing, open, setOpen } = useToolbarFit();
   return (
-    <div class="docs-toolbar" role="toolbar" aria-label={t("docs.toolbar")}>
-      <ToolButton label={t("docs.undo")} onClick={() => runHistory(undo)}>
-        <UndoIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.redo")} onClick={() => runHistory(redo)}>
-        <RedoIcon />
-      </ToolButton>
-      <span class="docs-toolbar-gap" />
-      <select
-        class="docs-style"
-        aria-label={t("docs.style")}
-        value={format.style}
-        onChange={(event) => run(setStyle(event.currentTarget.value))}
-      >
-        <option value="paragraph">{t("docs.styleNormal")}</option>
-        <option value="title">{t("docs.styleTitle")}</option>
-        <option value="subtitle">{t("docs.styleSubtitle")}</option>
-        {HEADING_LEVELS.map((level) => (
-          <option key={level} value={`heading-${level}`}>
-            {t("docs.styleHeading", { level })}
-          </option>
-        ))}
-        <option value="code">{t("docs.styleCode")}</option>
-      </select>
-      <span class="docs-toolbar-gap" />
-      <FontPicker font={format.text.font} weight={format.text.weight} run={run} admin={admin} />
-      <span class="docs-toolbar-gap" />
-      <SizeBox size={format.text.size} run={run} />
-      <span class="docs-toolbar-gap" />
-      {markButton(format.bold, t("docs.bold"), toggle.bold(), <BoldIcon />)}
-      {markButton(format.italic, t("docs.italic"), toggle.italic(), <ItalicIcon />)}
-      {markButton(format.underline, t("docs.underline"), toggle.underline(), <UnderlineIcon />)}
-      {markButton(format.strike, t("docs.strike"), toggle.strike(), <StrikeIcon />)}
-      {markButton(format.code, t("docs.inlineCode"), toggle.code(), <CodeIcon />)}
-      <ColorButton kind="text" color={format.text.color} run={run} />
-      <ColorButton kind="highlight" color={format.text.highlight} run={run} />
-      <ToolButton label={t("docs.link")} pressed={format.link !== null} onClick={onLink}>
-        <LinkIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.addComment")} onClick={onComment}>
-        <CommentIcon />
-      </ToolButton>
-      <span class="docs-toolbar-gap" />
-      {format.layout && (
-        <>
-          <MenuButton
-            label={t("docs.align")}
-            icon={<AlignIcon align={format.align ?? "left"} />}
-            entries={() => alignEntries(format, run)}
+    <div
+      ref={toolbar}
+      class={
+        overflowing
+          ? open
+            ? "docs-toolbar docs-toolbar-fits-not docs-toolbar-open"
+            : "docs-toolbar docs-toolbar-fits-not"
+          : "docs-toolbar"
+      }
+      role="toolbar"
+      aria-label={t("docs.toolbar")}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && open && !(event.target as Element).closest(".menu")) {
+          event.preventDefault();
+          setOpen(false);
+          toolbar.current?.querySelector<HTMLElement>(".docs-toolbar-more")?.focus();
+        }
+      }}
+    >
+      <div class="docs-toolbar-row" ref={row}>
+        <ToolButton label={t("docs.undo")} onClick={() => runHistory(undo)}>
+          <UndoIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.redo")} onClick={() => runHistory(redo)}>
+          <RedoIcon />
+        </ToolButton>
+        <span class="docs-toolbar-gap" />
+        <select
+          class="docs-style"
+          aria-label={t("docs.style")}
+          value={format.style}
+          onChange={(event) => run(setStyle(event.currentTarget.value))}
+        >
+          <option value="paragraph">{t("docs.styleNormal")}</option>
+          <option value="title">{t("docs.styleTitle")}</option>
+          <option value="subtitle">{t("docs.styleSubtitle")}</option>
+          {HEADING_LEVELS.map((level) => (
+            <option key={level} value={`heading-${level}`}>
+              {t("docs.styleHeading", { level })}
+            </option>
+          ))}
+          <option value="code">{t("docs.styleCode")}</option>
+        </select>
+        <span class="docs-toolbar-gap" />
+        <FontPicker font={format.text.font} weight={format.text.weight} run={run} admin={admin} />
+        <span class="docs-toolbar-gap" />
+        <SizeBox size={format.text.size} run={run} />
+        <span class="docs-toolbar-gap" />
+        {markButton(format.bold, t("docs.bold"), toggle.bold(), <BoldIcon />)}
+        {markButton(format.italic, t("docs.italic"), toggle.italic(), <ItalicIcon />)}
+        {markButton(format.underline, t("docs.underline"), toggle.underline(), <UnderlineIcon />)}
+        {markButton(format.strike, t("docs.strike"), toggle.strike(), <StrikeIcon />)}
+        {markButton(format.code, t("docs.inlineCode"), toggle.code(), <CodeIcon />)}
+        <ColorButton kind="text" color={format.text.color} run={run} />
+        <ColorButton kind="highlight" color={format.text.highlight} run={run} />
+        <ToolButton label={t("docs.link")} pressed={format.link !== null} onClick={onLink}>
+          <LinkIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.addComment")} onClick={onComment}>
+          <CommentIcon />
+        </ToolButton>
+        <span class="docs-toolbar-gap" />
+        {format.layout && (
+          <>
+            <MenuButton
+              label={t("docs.align")}
+              icon={<AlignIcon align={format.align ?? "left"} />}
+              entries={() => alignEntries(format, run)}
+            />
+            <MenuButton
+              label={t("docs.lineSpacing")}
+              icon={<LineSpacingIcon />}
+              entries={() => spacingEntries(format.layout!, run, onSpacing)}
+            />
+            <span class="docs-toolbar-gap" />
+          </>
+        )}
+        <ToolButton label={t("docs.bullets")} pressed={format.list === "bullets"} onClick={() => run(toggleList("bullets"))}>
+          <BulletsIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.numbers")} pressed={format.list === "numbers"} onClick={() => run(toggleList("numbers"))}>
+          <NumbersIcon />
+        </ToolButton>
+        <MenuButton
+          label={t("docs.listStyles")}
+          icon={<ChevronIcon />}
+          narrow
+          entries={() => [
+            ...BULLET_STYLES.map((style) => ({
+              label: LIST_SAMPLES[style],
+              checked: format.listStyle === style,
+              onSelect: () => run(setListStyle(style)),
+            })),
+            SEPARATOR,
+            ...NUMBER_STYLES.map((style) => ({
+              label: LIST_SAMPLES[style],
+              checked: format.listStyle === style,
+              onSelect: () => run(setListStyle(style)),
+            })),
+            ...(format.numbered ? ([SEPARATOR, { label: t("docs.restartNumbering"), onSelect: onRestart }] as MenuEntry[]) : []),
+          ]}
+        />
+        <ToolButton label={t("docs.checklist")} pressed={format.list === "checks"} onClick={() => run(toggleList("checks"))}>
+          <ChecklistIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.indentLess")} onClick={() => run(changeIndent(-1))}>
+          <IndentLessIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.indentMore")} onClick={() => run(changeIndent(1))}>
+          <IndentMoreIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.quote")} pressed={format.quote} onClick={() => run(toggleQuote())}>
+          <QuoteIcon />
+        </ToolButton>
+        <span class="docs-toolbar-gap" />
+        <ToolButton label={t("docs.picture")} onClick={onChoosePictures}>
+          <PictureIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.rule")} onClick={() => run(insertRule)}>
+          <RuleIcon />
+        </ToolButton>
+        <ToolButton label={t("docs.pageBreak")} onClick={() => run(insertPageBreak)}>
+          <PageBreakIcon />
+        </ToolButton>
+        {format.table ? (
+          <button
+            type="button"
+            class="icon-button docs-tool"
+            title={t("docs.tableMenu")}
+            aria-label={t("docs.tableMenu")}
+            aria-haspopup="menu"
+            aria-expanded={tableMenu !== null}
+            onClick={(event) =>
+              setTableMenu({
+                place: { under: event.currentTarget },
+                byKeyboard: event.detail === 0,
+              })
+            }
+          >
+            <TableIcon />
+          </button>
+        ) : (
+          <ToolButton label={t("docs.table")} onClick={() => run(insertTable)}>
+            <TableIcon />
+          </ToolButton>
+        )}
+        {tableMenu && (
+          <Menu
+            label={t("docs.tableMenu")}
+            entries={tableEntries(run, format.cell, onCellColor)}
+            place={tableMenu.place}
+            byKeyboard={tableMenu.byKeyboard}
+            onClose={() => setTableMenu(null)}
           />
-          <MenuButton
-            label={t("docs.lineSpacing")}
-            icon={<LineSpacingIcon />}
-            entries={() => spacingEntries(format.layout!, run, onSpacing)}
-          />
-          <span class="docs-toolbar-gap" />
-        </>
-      )}
-      <ToolButton label={t("docs.bullets")} pressed={format.list === "bullets"} onClick={() => run(toggleList("bullets"))}>
-        <BulletsIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.numbers")} pressed={format.list === "numbers"} onClick={() => run(toggleList("numbers"))}>
-        <NumbersIcon />
-      </ToolButton>
-      <MenuButton
-        label={t("docs.listStyles")}
-        icon={<ChevronIcon />}
-        narrow
-        entries={() => [
-          ...BULLET_STYLES.map((style) => ({
-            label: LIST_SAMPLES[style],
-            checked: format.listStyle === style,
-            onSelect: () => run(setListStyle(style)),
-          })),
-          SEPARATOR,
-          ...NUMBER_STYLES.map((style) => ({
-            label: LIST_SAMPLES[style],
-            checked: format.listStyle === style,
-            onSelect: () => run(setListStyle(style)),
-          })),
-          ...(format.numbered ? ([SEPARATOR, { label: t("docs.restartNumbering"), onSelect: onRestart }] as MenuEntry[]) : []),
-        ]}
-      />
-      <ToolButton label={t("docs.checklist")} pressed={format.list === "checks"} onClick={() => run(toggleList("checks"))}>
-        <ChecklistIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.indentLess")} onClick={() => run(changeIndent(-1))}>
-        <IndentLessIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.indentMore")} onClick={() => run(changeIndent(1))}>
-        <IndentMoreIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.quote")} pressed={format.quote} onClick={() => run(toggleQuote())}>
-        <QuoteIcon />
-      </ToolButton>
-      <span class="docs-toolbar-gap" />
-      <ToolButton label={t("docs.picture")} onClick={onChoosePictures}>
-        <PictureIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.rule")} onClick={() => run(insertRule)}>
-        <RuleIcon />
-      </ToolButton>
-      <ToolButton label={t("docs.pageBreak")} onClick={() => run(insertPageBreak)}>
-        <PageBreakIcon />
-      </ToolButton>
-      {format.table ? (
+        )}
+        <span class="docs-toolbar-gap" />
+        <ToolButton label={t("docs.clearFormatting")} onClick={() => run(clearFormatting)}>
+          <ClearFormatIcon />
+        </ToolButton>
+      </div>
+      {overflowing && (
         <button
           type="button"
-          class="icon-button docs-tool"
-          title={t("docs.tableMenu")}
-          aria-label={t("docs.tableMenu")}
-          aria-haspopup="menu"
-          aria-expanded={tableMenu !== null}
-          onClick={(event) =>
-            setTableMenu({
-              place: { under: event.currentTarget },
-              byKeyboard: event.detail === 0,
-            })
-          }
+          class="icon-button docs-tool docs-toolbar-more"
+          title={t("docs.moreTools")}
+          aria-label={t("docs.moreTools")}
+          aria-expanded={open}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => setOpen(!open)}
         >
-          <TableIcon />
+          <MoreIcon />
         </button>
-      ) : (
-        <ToolButton label={t("docs.table")} onClick={() => run(insertTable)}>
-          <TableIcon />
-        </ToolButton>
       )}
-      {tableMenu && (
-        <Menu
-          label={t("docs.tableMenu")}
-          entries={tableEntries(run, format.cell, onCellColor)}
-          place={tableMenu.place}
-          byKeyboard={tableMenu.byKeyboard}
-          onClose={() => setTableMenu(null)}
-        />
-      )}
-      <span class="docs-toolbar-gap" />
-      <ToolButton label={t("docs.clearFormatting")} onClick={() => run(clearFormatting)}>
-        <ClearFormatIcon />
-      </ToolButton>
     </div>
   );
+}
+
+/** Fits the toolbar on one line, as Google Docs does: when the window is
+ * too narrow for every tool, the ones that don't fit wait behind **More
+ * tools**, which shows them in rows over the page. Hidden tools are
+ * inert, so Tab skips them. */
+function useToolbarFit() {
+  const toolbar = useRef<HTMLDivElement>(null);
+  const row = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+  const [open, setOpen] = useState(false);
+  const fit = useRef(() => {});
+  fit.current = () => {
+    const bar = toolbar.current;
+    const tools = row.current;
+    if (!bar || !tools) return;
+    // Open menus are in the row too, but out of its flow.
+    const items = [...tools.children].filter((item): item is HTMLElement => {
+      const position = getComputedStyle(item).position;
+      return position !== "fixed" && position !== "absolute";
+    });
+    const style = getComputedStyle(bar);
+    const room = bar.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const gap = parseFloat(getComputedStyle(tools).columnGap) || 0;
+    let needed = gap * Math.max(items.length - 1, 0);
+    for (const item of items) {
+      const itemStyle = getComputedStyle(item);
+      needed += item.getBoundingClientRect().width + parseFloat(itemStyle.marginLeft) + parseFloat(itemStyle.marginRight);
+    }
+    // What the tools need, not where they wrap, decides, so showing the
+    // button can't make them fit again.
+    const over = needed > room + 0.5;
+    setOverflowing(over);
+    if (!over) setOpen(false);
+    const first = items[0]?.getBoundingClientRect();
+    const below = (item: HTMLElement) => {
+      const box = item.getBoundingClientRect();
+      return first !== undefined && box.top + box.height / 2 > first.bottom;
+    };
+    for (const [index, item] of items.entries()) {
+      const next = items[index + 1];
+      // A divider left at the end of the line goes with the tool after it.
+      const hidden =
+        over && !open && (below(item) || (item.classList.contains("docs-toolbar-gap") && next !== undefined && below(next)));
+      if (item.inert !== hidden) item.inert = hidden;
+    }
+  };
+  // Every redraw can add or take away tools, such as the layout ones.
+  useLayoutEffect(() => fit.current());
+  useEffect(() => {
+    const bar = toolbar.current;
+    if (!bar) return;
+    const watcher = new ResizeObserver(() => fit.current());
+    watcher.observe(bar);
+    // Fonts arriving change the style list's width.
+    void document.fonts.ready.then(() => fit.current());
+    return () => watcher.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    // A press outside the toolbar and its menus puts the tools away.
+    const press = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!target.closest(".docs-toolbar, .menu, dialog")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", press);
+    return () => document.removeEventListener("pointerdown", press);
+  }, [open]);
+  return { toolbar, row, overflowing, open, setOpen };
 }
 
 /** The font menu, each font's name shown in that font, as in Google Docs:

@@ -61,6 +61,7 @@ export const docsEn = {
   "docs.commentOnly": "Comment only",
   "docs.others": "Also here: {names}",
   "docs.toolbar": "Formatting",
+  "docs.moreTools": "More tools",
   "docs.undo": "Undo",
   "docs.redo": "Redo",
   "docs.style": "Paragraph style",
