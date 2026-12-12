@@ -8728,10 +8728,16 @@ dialog.more-fonts-dialog {
   }
 }
 
-/* Too narrow for the name beside them: the name, then the rest. */
+/* Too narrow for the name beside them: the icons and Share stay at the top
+   right as on other pages, with the name on a line of its own under them. */
 @media (max-width: 365px) {
   .docs-title-row {
+    order: 1;
     flex-basis: 100%;
+  }
+
+  .docs-menus {
+    order: 2;
   }
 }
 
