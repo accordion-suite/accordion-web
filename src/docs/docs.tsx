@@ -2130,6 +2130,7 @@ function DocumentPage({
           entries={editMenu.entries}
           place={editMenu.place}
           byKeyboard={editMenu.byKeyboard}
+          passKeys
           onClose={() => setEditMenu(null)}
         />
       )}

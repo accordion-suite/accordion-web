@@ -61,6 +61,7 @@ export function Menu({
   onChosen,
   onNext,
   onPrevious,
+  passKeys = false,
 }: {
   label: string;
   entries: readonly MenuEntry[];
@@ -86,6 +87,10 @@ export function Menu({
    * Right and Left arrows. */
   onNext?: () => void;
   onPrevious?: () => void;
+  /** Whether keys the menu doesn't use, such as Ctrl+X or typing, close it
+   * and go to where it opened from, as in a document's right-click menu,
+   * where the text is still selected. */
+  passKeys?: boolean;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{
@@ -98,6 +103,7 @@ export function Menu({
   } | null>(null);
   const resting = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const chosen = onChosen ?? onClose;
+  const openedFrom = useRef<HTMLElement | null>(null);
   const isSubmenu = "beside" in place;
   useEffect(() => () => clearTimeout(resting.current), []);
 
@@ -132,6 +138,7 @@ export function Menu({
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
+    openedFrom.current = opener;
     const outside = (event: Event) => {
       const target = event.target as Node;
       if (menu.current?.contains(target)) return;
@@ -225,9 +232,41 @@ export function Menu({
         chosen();
         break;
       default:
+        if (passKeys && passes(event)) pass(event);
         return;
     }
     event.preventDefault();
+    event.stopPropagation();
+  }
+
+  /** Whether `event` is a key for where the menu opened from: a shortcut,
+   * typing, or deleting. Space and Enter stay the menu's, for its items. */
+  function passes(event: KeyboardEvent): boolean {
+    if (event.ctrlKey || event.metaKey || event.altKey) return !["Control", "Meta", "Alt", "Shift"].includes(event.key);
+    return (event.key.length === 1 && event.key !== " ") || event.key === "Delete" || event.key === "Backspace";
+  }
+
+  /** Closes the menu and hands `event` to where it opened from: focus goes
+   * back there first, so what the browser does with the key, such as
+   * cutting or typing, happens there, and a copy of the key reaches its own
+   * shortcuts, such as Ctrl+B in a document. */
+  function pass(event: KeyboardEvent) {
+    const target = openedFrom.current;
+    if (!target || !document.contains(target)) return;
+    onClose();
+    target.focus();
+    const copy = new KeyboardEvent("keydown", {
+      key: event.key,
+      code: event.code,
+      ctrlKey: event.ctrlKey,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      metaKey: event.metaKey,
+      repeat: event.repeat,
+      bubbles: true,
+      cancelable: true,
+    });
+    if (!target.dispatchEvent(copy)) event.preventDefault();
     event.stopPropagation();
   }
 
