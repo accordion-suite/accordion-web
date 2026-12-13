@@ -14,6 +14,14 @@ export const DocIcon = () => (
   </Icon>
 );
 
+/** A page laid out in parts: Docs' templates. */
+export const TemplatesIcon = () => (
+  <Icon>
+    <path d="M6.5 3.5h11A1.5 1.5 0 0 1 19 5v14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z" {...line} />
+    <path d="M8.5 7.5h7v3.5h-7ZM8.5 14.5h3M8.5 17.5h3M14 14.5h1.5M14 17.5h1.5" {...line} />
+  </Icon>
+);
+
 export const UndoIcon = () => (
   <Icon>
     <path d="M9 7.5 5 11.5l4 4M5.5 11.5H15a4 4 0 0 1 0 8h-3" {...line} />

@@ -5423,9 +5423,9 @@ dialog.note-editor .note-recording {
   height: 16px;
 }
 
-/* The Folders heading in Notes' sidebar, with its New folder button at
-   the end. */
-.notes-folders-heading {
+/* The Folders heading in Notes' and Docs' sidebars, with its New folder
+   button at the end. */
+.folders-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -5434,12 +5434,12 @@ dialog.note-editor .note-recording {
   padding-right: 8px;
 }
 
-.notes-folders-heading .icon-button {
+.folders-heading .icon-button {
   width: 32px;
   height: 32px;
 }
 
-/* Notes' folder picker: one choice a row, indented by depth. */
+/* The folder picker: one choice a row, indented by depth. */
 .folder-picker fieldset.choices {
   max-height: min(50vh, 360px);
   overflow-y: auto;
@@ -6225,17 +6225,6 @@ button.checklist-add {
   background: var(--panel);
 }
 
-.docs-gallery-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
-}
-
-.docs-gallery-head h1 {
-  margin: 0;
-}
-
 .docs-gallery-group {
   margin-bottom: 32px;
 }
@@ -6357,6 +6346,27 @@ button.checklist-add {
 .docs-card-frame {
   position: relative;
   height: 100%;
+}
+
+/* A document in Docs' trash doesn't open, so its card doesn't light up on
+   hover, only while its menu is open. */
+.docs-trashed .docs-card:hover {
+  border-color: var(--border);
+}
+
+.docs-trashed.menu-open .docs-card {
+  border-color: var(--accent);
+}
+
+.docs-trashed .docs-card-meta {
+  padding-right: 12px;
+}
+
+.docs-trash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 4px 12px 0;
 }
 
 /* Small enough to sit on the date's line, clear of the name. */
@@ -9322,12 +9332,6 @@ label.choice.docs-history-named {
   :where(:root[data-style="slate"]) .frame-main {
     border-width: 1px 0 0;
   }
-}
-
-/* Docs' home has no frame, so a clear line stands in for the frame's top
-   edge, and its heading lines up with the other apps'. */
-:where(:root[data-style="slate"]) main.docs-home {
-  border-top: 1px solid transparent;
 }
 
 /* Appearance's choices: a small drawing of each style, and a dot of each

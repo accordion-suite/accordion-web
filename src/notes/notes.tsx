@@ -12,15 +12,14 @@
 
 import "./messages.ts";
 
-import type { ComponentChildren, HTMLAttributes, TargetedMouseEvent } from "preact";
+import type { ComponentChildren, TargetedMouseEvent } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import type { Session } from "../api.ts";
 import { api, ApiError } from "../api.ts";
 import { NameDialog, ShareDialog } from "../drive/dialogs.tsx";
 import type { Item } from "../drive/item.ts";
-import { holdDrag, releaseDrag } from "../drive/move.ts";
-import { CloseIcon, ItemIcon, PlusIcon, SearchIcon, TrashIcon } from "../drive/icons.tsx";
+import { CloseIcon, PlusIcon, TrashIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
 import { ConfirmDialog, Dialog, problemText } from "../shell/dialog.tsx";
 import { useLive } from "../shell/live.ts";
@@ -33,15 +32,21 @@ import { toggleTask } from "./checklist.ts";
 import { notesSettings } from "./preferences.ts";
 import {
   FolderPicker,
-  type Movable,
+  FolderTree,
   inside,
+  makeFolder,
+  type Movable,
   movableFolder,
-  movableNote,
   moveInto,
-  noteName,
+  Place,
   placeName,
-  treeOrder,
-} from "./folders.tsx";
+  renameFolder,
+  restoreFolder,
+  trashFolder,
+  useFolderDrop,
+} from "../shell/place-folders.tsx";
+import { PlaceSearch } from "../shell/place-search.tsx";
+import { movableNote, noteName } from "./folders.tsx";
 import { ArchiveIcon, ChecklistIcon, EditIcon, LabelIcon, NoteIcon, ReminderIcon } from "./icons.tsx";
 import { NoteBody, NoteCard } from "./note-card.tsx";
 import { ColorMenu, Composer, LabelPicker, NoteEditor } from "./note-editor.tsx";
@@ -55,16 +60,12 @@ import {
   emptyTrash,
   listNotes,
   listTrash,
-  makeFolder,
   type Note,
   type NoteFolder,
   openNote,
   removeLabel,
-  renameFolder,
   renameLabel,
-  restoreFolder,
   restoreNote,
-  trashFolder,
   trashNote,
   type TrashedNote,
 } from "./notes-api.ts";
@@ -140,9 +141,6 @@ type Open =
   | { kind: "deleteLabel"; label: string }
   | { kind: "emptyTrash" };
 
-/** What's being dragged onto the sidebar's folders. */
-type Dragged = { kind: "note"; note: Note } | { kind: "folder"; folder: NoteFolder };
-
 export function Notes({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const path = usePath();
   const q = useQuery("q");
@@ -170,8 +168,6 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [start, setStart] = useState<{ kind: "note" | "list"; at: number } | null>(null);
-  const [dropOn, setDropOn] = useState<string | null>(null);
-  const dragged = useRef<Dragged | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const searchWords = view?.kind === "search" ? view.q : "";
 
@@ -271,13 +267,17 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
       setNotice({ text: t("notes.copied", { name: noteName(full) }), undo: () => trashNote(made.id) });
     });
 
+  /** What a folder is called, with the top named Notes. */
+  const placeOf = (id: string) => (top ? placeName(folders, id, top, t("notes.notes")) : t("notes.notes"));
+
   /** Moves notes or folders, asking first if that shares them. */
   const move = (things: Movable[], into: string) =>
     act(async () => {
       if (!top) return;
-      const moved = await moveInto(things, { id: into, name: placeName(folders, into, top) });
+      const moved = await moveInto(things, { id: into, name: placeOf(into) });
       if (moved) setNotice(moved);
     });
+  const drop = useFolderDrop(folders, top, (things, into) => void move(things, into));
 
   /** The folder a new folder or note goes in from here. */
   const hereFolder = view?.kind === "folder" ? view.id : top;
@@ -397,48 +397,6 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
     openMenu(event, target, "page", t("notes.pageActions"), newEntries(view.kind === "folder" ? view.id : null));
   }
 
-  // Dragging notes and folders onto the sidebar's folders.
-
-  /** Whether what's dragged can go into `folder`. */
-  function takes(folder: string): boolean {
-    const thing = dragged.current;
-    if (!thing || !top) return false;
-    if (thing.kind === "note") return (thing.note.folder ?? top) !== folder;
-    return (thing.folder.parent ?? top) !== folder && !inside(folders, thing.folder.id).has(folder);
-  }
-
-  function dropProps(folder: string) {
-    return {
-      class: dropOn === folder ? "place-row drop-target" : menu?.on === folder ? "place-row menu-open" : "place-row",
-      onDragOver: (event: DragEvent) => {
-        if (!takes(folder)) return;
-        event.preventDefault();
-        event.dataTransfer!.dropEffect = "move";
-        if (dropOn !== folder) setDropOn(folder);
-      },
-      onDragLeave: (event: DragEvent) => {
-        const into = event.relatedTarget as Node | null;
-        if (!into || !(event.currentTarget as Element).contains(into)) setDropOn((on) => (on === folder ? null : on));
-      },
-      onDrop: (event: DragEvent) => {
-        event.preventDefault();
-        setDropOn(null);
-        const thing = dragged.current;
-        const taken = takes(folder);
-        dragged.current = null;
-        if (!thing || !top || !taken) return;
-        void move([thing.kind === "note" ? movableNote(thing.note, top) : movableFolder(thing.folder, top)], folder);
-      },
-    };
-  }
-
-  const drag = (thing: Dragged | null) => {
-    dragged.current = thing;
-    if (thing) return;
-    releaseDrag();
-    setDropOn(null);
-  };
-
   const cards = (shown: Note[]) => (
     <div class="note-grid">
       {shown.map((note) => (
@@ -465,7 +423,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
             const place = { under: button };
             setMenu({ label: t("notes.actionsFor", { name: noteName(note) }), entries: noteEntries(note, place), on: note.id, place, byKeyboard: false });
           }}
-          onDrag={note.access === "owner" ? (dragging) => drag(dragging && { kind: "note", note: dragging }) : undefined}
+          onDrag={note.access === "owner" ? (dragging) => drop.drag(dragging && top ? movableNote(dragging, top) : null) : undefined}
         />
       ))}
     </div>
@@ -590,6 +548,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         things={open.things}
         folders={folders}
         top={top}
+        topName={t("notes.notes")}
         onMoved={(moved) => {
           close();
           setNotice(moved);
@@ -641,7 +600,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
     const parent = open.parent;
     dialog = (
       <NameDialog
-        title={t("notes.newFolderTitle", { folder: placeName(folders, parent, top) })}
+        title={t("notes.newFolderTitle", { folder: placeOf(parent) })}
         submit={t("notes.create")}
         onSubmit={async (name) => {
           await makeFolder(parent, name);
@@ -744,7 +703,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         menuOpen={sidebarOpen}
         onMenu={() => setSidebarOpen(!sidebarOpen)}
       >
-        <NotesSearch searched={searchWords} />
+        <PlaceSearch searched={searchWords} label={t("notes.searchLabel")} base="/notes" />
       </TopBar>
       <nav id="sidebar" class="sidebar" aria-label={t("notes.places")}>
         <ul class="places">
@@ -752,7 +711,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
             href="/notes/"
             current={view?.kind === "notes"}
             icon={<NoteIcon />}
-            row={top ? dropProps(top) : { class: rowClass("notes") }}
+            row={top ? drop.rowProps(top, menu?.on === top) : { class: rowClass("notes") }}
             onMenu={(event) => openMenu(event, event.currentTarget, top ?? "notes", t("notes.notes"), newEntries(null))}
           >
             {t("notes.notes")}
@@ -800,65 +759,23 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
             {t("notes.trash")}
           </Place>
           {top && (
-            <li>
-              <div
-                class="places-heading notes-folders-heading"
-                onContextMenu={(event) =>
-                  openMenu(event, event.currentTarget, "folders", t("notes.folders"), [
-                    { label: t("notes.newFolder"), onSelect: () => setOpen({ kind: "newFolder", parent: top }) },
-                  ])
-                }
-              >
-                <span id="notes-folders">{t("notes.folders")}</span>
-                <button
-                  type="button"
-                  class="icon-button"
-                  title={t("notes.newFolder")}
-                  aria-label={t("notes.newFolder")}
-                  onClick={() => setOpen({ kind: "newFolder", parent: hereFolder ?? top })}
-                >
-                  <PlusIcon />
-                </button>
-              </div>
-              {folders.length > 0 && (
-                <ul class="tree" aria-labelledby="notes-folders">
-                  {treeOrder(folders).map(({ folder, depth }) => (
-                    <li key={folder.id}>
-                      <div
-                        {...dropProps(folder.id)}
-                        onContextMenu={(event) =>
-                          openMenu(
-                            event,
-                            event.currentTarget,
-                            folder.id,
-                            t("notes.actionsFor", { name: folder.name }),
-                            folderEntries(folder),
-                          )
-                        }
-                      >
-                        <a
-                          class="place"
-                          style={{ paddingLeft: `${36 + depth * 20}px`, gap: "16px" }}
-                          href={folderPath(folder.id)}
-                          onClick={followLink}
-                          draggable
-                          onDragStart={(event) => {
-                            event.dataTransfer!.effectAllowed = "move";
-                            holdDrag(event, folder.name);
-                            drag({ kind: "folder", folder });
-                          }}
-                          onDragEnd={() => drag(null)}
-                          aria-current={view?.kind === "folder" && view.id === folder.id ? "page" : undefined}
-                        >
-                          <ItemIcon item={{ kind: "folder", name: folder.name }} />
-                          <span class="place-name">{folder.name}</span>
-                        </a>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
+            <FolderTree
+              folders={folders}
+              top={top}
+              current={view?.kind === "folder" ? view.id : null}
+              path={folderPath}
+              drop={drop}
+              menuOn={menu?.on ?? null}
+              onNew={() => setOpen({ kind: "newFolder", parent: hereFolder ?? top })}
+              onHeadingMenu={(event) =>
+                openMenu(event, event.currentTarget, "folders", t("notes.folders"), [
+                  { label: t("notes.newFolder"), onSelect: () => setOpen({ kind: "newFolder", parent: top }) },
+                ])
+              }
+              onMenu={(event, folder) =>
+                openMenu(event, event.currentTarget, folder.id, t("notes.actionsFor", { name: folder.name }), folderEntries(folder))
+              }
+            />
           )}
         </ul>
         <p class="hint notes-where">{t("notes.inFolder")}</p>
@@ -934,79 +851,6 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         {notice && <NoticeView notice={notice} onClose={() => setNotice(null)} onUndone={() => void load()} />}
       </div>
     </div>
-  );
-}
-
-function Place({
-  href,
-  current,
-  icon,
-  row = { class: "place-row" },
-  onMenu,
-  children,
-}: {
-  href: string;
-  current: boolean;
-  icon: ComponentChildren;
-  /** The row's class, and what it does when something's dropped on it. */
-  row?: HTMLAttributes<HTMLDivElement>;
-  onMenu?: (event: TargetedMouseEvent<HTMLElement>) => void;
-  children: ComponentChildren;
-}) {
-  return (
-    <li>
-      <div {...row} onContextMenu={onMenu}>
-        <a class="place" href={href} onClick={followLink} aria-current={current ? "page" : undefined}>
-          {icon}
-          <span class="place-name">{children}</span>
-        </a>
-      </div>
-    </li>
-  );
-}
-
-
-/** The search box in Notes' top bar, which looks through titles, labels,
- * and text. */
-function NotesSearch({ searched }: { searched: string }) {
-  const [words, setWords] = useState(searched);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => setWords(searched), [searched]);
-  return (
-    <form
-      class="search"
-      role="search"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const q = words.trim();
-        navigate(q ? `/notes/search?q=${encodeURIComponent(q)}` : "/notes/");
-      }}
-    >
-      <SearchIcon />
-      <input
-        ref={input}
-        type="search"
-        aria-label={t("notes.searchLabel")}
-        placeholder={t("notes.searchLabel")}
-        autocomplete="off"
-        value={words}
-        onInput={(event) => setWords(event.currentTarget.value)}
-      />
-      {words && (
-        <button
-          type="button"
-          class="icon-button search-clear"
-          title={t("notes.searchClear")}
-          aria-label={t("notes.searchClear")}
-          onClick={() => {
-            setWords("");
-            input.current?.focus();
-          }}
-        >
-          <CloseIcon />
-        </button>
-      )}
-    </form>
   );
 }
 

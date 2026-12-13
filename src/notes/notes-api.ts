@@ -1,6 +1,7 @@
 // Notes' calls to the server, at /api/notes (decision 31).
 
 import { api, send } from "../api.ts";
+import type { PlaceFolder } from "../shell/place-folder.ts";
 import type { Reminder, Repeat } from "./reminders.ts";
 
 /** The colors a note can have, as the server names them. */
@@ -83,12 +84,7 @@ export interface NoteChange {
 
 /** A folder in the Notes place. Notes makes, renames, and moves folders
  * through Drive's API, so a move that would share something asks first. */
-export interface NoteFolder {
-  id: string;
-  name: string;
-  /** The folder it's in, or null at the top. */
-  parent: string | null;
-}
+export type NoteFolder = PlaceFolder;
 
 export interface NoteList {
   notes: Note[];
@@ -153,24 +149,6 @@ export function renameLabel(from: string, name: string): Promise<{ labels: strin
 
 export function removeLabel(name: string): Promise<{ labels: string[] }> {
   return api("DELETE", `/api/notes/labels/${encodeURIComponent(name)}`);
-}
-
-/** Makes a folder in the Notes place, in `parent` or its top folder. */
-export function makeFolder(parent: string, name: string): Promise<{ id: string; name: string }> {
-  return api("POST", `/api/drive/items/${parent}/children`, { name });
-}
-
-export function renameFolder(id: string, name: string): Promise<unknown> {
-  return api("PATCH", `/api/drive/items/${id}`, { name });
-}
-
-/** Moves a folder to Drive's trash, with the notes in it. */
-export function trashFolder(id: string): Promise<unknown> {
-  return api("DELETE", `/api/drive/items/${id}`);
-}
-
-export function restoreFolder(id: string): Promise<unknown> {
-  return api("POST", `/api/drive/items/${id}/restore`);
 }
 
 /** Sets the reader's own reminder on a note, for a clock time in this

@@ -16,6 +16,7 @@ import {
   type BuiltInTemplate,
   type DocumentInfo,
   documentPath,
+  inFolder,
   knownSettings,
   listTemplates,
   loadSettings,
@@ -27,7 +28,7 @@ import {
   type TemplatesView,
   templateDraftPath,
 } from "./docs-api.ts";
-import { BackIcon, DocIcon } from "./icons.tsx";
+import { DocIcon } from "./icons.tsx";
 import { homeRow } from "./home-row.ts";
 import { builtInPreview, documentPreview, PagePreview, type PreviewSource } from "./page-preview.tsx";
 
@@ -103,7 +104,9 @@ function useShown(): boolean {
 /** **Start a new document** on Docs' home: Blank document, the templates
  * the reader used last, then Docs' own, and the way to the gallery. With
  * templates hidden, only Blank document, as in Google Docs. */
-export function StartRow() {
+/** The row of a blank document and templates. On a folder's page, `folder`
+ * is where new documents go. */
+export function StartRow({ folder = null }: { folder?: string | null } = {}) {
   const { templates } = useTemplates();
   const shown = useShown();
   return (
@@ -118,18 +121,18 @@ export function StartRow() {
       </div>
       <ul class="docs-start-row">
         <li>
-          <BlankCard />
+          <BlankCard folder={folder} />
         </li>
         {shown &&
           templates &&
           homeRow(templates).map((template) =>
             "built_in" in template ? (
               <li key={template.built_in.id}>
-                <BuiltInCard template={template.built_in} />
+                <BuiltInCard template={template.built_in} folder={folder} />
               </li>
             ) : (
               <li key={template.document.id}>
-                <DocumentTemplateCard document={template.document} />
+                <DocumentTemplateCard document={template.document} folder={folder} />
               </li>
             ),
           )}
@@ -138,9 +141,9 @@ export function StartRow() {
   );
 }
 
-function BlankCard() {
+function BlankCard({ folder = null }: { folder?: string | null }) {
   return (
-    <a class="docs-template" href={NEW_DOCUMENT_PATH} onClick={followLink}>
+    <a class="docs-template" href={inFolder(NEW_DOCUMENT_PATH, folder)} onClick={followLink}>
       <span class="docs-blank-page" aria-hidden="true">
         <span class="docs-blank-plus" />
       </span>
@@ -149,15 +152,24 @@ function BlankCard() {
   );
 }
 
-function BuiltInCard({ template }: { template: BuiltInTemplate }) {
-  return <TemplateCard source={{ builtIn: template.id }} name={builtInName(template.id)} preview={builtInPreview(template.id)} />;
+function BuiltInCard({ template, folder = null }: { template: BuiltInTemplate; folder?: string | null }) {
+  return (
+    <TemplateCard
+      source={{ builtIn: template.id }}
+      name={builtInName(template.id)}
+      preview={builtInPreview(template.id)}
+      folder={folder}
+    />
+  );
 }
 
 function DocumentTemplateCard({
   document,
+  folder = null,
   onMenu,
 }: {
   document: DocumentInfo;
+  folder?: string | null;
   onMenu?: (place: MenuPlace, byKeyboard: boolean) => void;
 }) {
   return (
@@ -166,6 +178,7 @@ function DocumentTemplateCard({
       name={templateName(document)}
       owner={document.owner}
       preview={documentPreview(document)}
+      folder={folder}
       onMenu={onMenu}
     />
   );
@@ -178,12 +191,15 @@ function TemplateCard({
   name,
   owner,
   preview,
+  folder = null,
   onMenu,
 }: {
   source: TemplateSource;
   name: string;
   owner?: string | null;
   preview: PreviewSource;
+  /** Where the new document goes, from a folder's page. */
+  folder?: string | null;
   onMenu?: (place: MenuPlace, byKeyboard: boolean) => void;
 }) {
   const [failed, setFailed] = useState(false);
@@ -191,7 +207,7 @@ function TemplateCard({
     <div class="docs-template-frame">
       <a
         class="docs-template"
-        href={templateDraftPath(source)}
+        href={inFolder(templateDraftPath(source), folder)}
         onClick={followLink}
         onContextMenu={
           onMenu &&
@@ -230,16 +246,7 @@ export function TemplateGallery() {
   const [menu, setMenu] = useState<{ document: DocumentInfo; place: MenuPlace; byKeyboard: boolean } | null>(null);
   return (
     <main class="page docs-home docs-gallery">
-      <div class="docs-gallery-head">
-        <a
-          class="icon-button docs-history-back"
-          href="/docs/"
-          title={t("docs.backToHome")}
-          aria-label={t("docs.backToHome")}
-          onClick={followLink}
-        >
-          <BackIcon />
-        </a>
+      <div class="page-head">
         <PageTitle tab={t("docs.templateGallery")}>{t("docs.templateGallery")}</PageTitle>
       </div>
       {failed && (

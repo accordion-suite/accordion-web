@@ -2,6 +2,7 @@
 // trash go through Drive's, since a document is a file like any other.
 
 import { api, ApiError, send } from "../api.ts";
+import type { PlaceFolder } from "../shell/place-folder.ts";
 import { t } from "../i18n.ts";
 import { defaultPageSize, newPageSetup, type PageSetup, type PageSize } from "./page-setup.ts";
 
@@ -24,24 +25,54 @@ export interface DocumentInfo {
   thumbnail_version: string | null;
 }
 
-export function listDocuments(): Promise<{ top: string; documents: DocumentInfo[] }> {
-  return api("GET", "/api/docs/documents");
+/** The reader's documents and the ones shared with them, and the folders
+ * in their Docs place. With `q`, only documents whose name or text has
+ * every word, those whose names do first. */
+export function listDocuments(q?: string): Promise<{ top: string; documents: DocumentInfo[]; folders: PlaceFolder[] }> {
+  return api("GET", `/api/docs/documents${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+}
+
+/** A document in the reader's trash. */
+export interface TrashedDocument extends DocumentInfo {
+  trashed_at: string;
+}
+
+/** The reader's documents in Drive's trash that were in their Docs place,
+ * most recently trashed first. */
+export function listTrash(): Promise<{ documents: TrashedDocument[] }> {
+  return api("GET", "/api/docs/trash");
+}
+
+export function restoreDocument(id: string): Promise<DocumentInfo> {
+  return api("POST", `/api/docs/trash/${id}/restore`);
+}
+
+export function deleteForever(id: string): Promise<void> {
+  return api("DELETE", `/api/docs/trash/${id}`);
+}
+
+/** Deletes every document in the trash for good. Other files in Drive's
+ * trash stay. */
+export function emptyTrash(): Promise<void> {
+  return api("DELETE", "/api/docs/trash");
 }
 
 /** Makes a new document on `page`'s paper. `state` is the co-editing
  * state of one started in the browser, which the file keeps as its own;
  * without it, the document is empty. `name` is a template's, without
- * `.html`; without it, the document is untitled. */
-/** Makes a document. One from a template goes to the front of the
- * reader's recent templates. */
+ * `.html`; without it, the document is untitled. One from a template goes
+ * to the front of the reader's recent templates. `folder` is one in the
+ * reader's Docs place; without it, the document goes at the top. */
 export function createDocument(
   page: PageSize,
   state?: Uint8Array,
   name?: string,
   template?: TemplateSource,
+  folder?: string | null,
 ): Promise<DocumentInfo> {
   return api("POST", "/api/docs/documents", {
     page,
+    ...(folder ? { folder } : {}),
     ...(state ? { state: toBase64(state) } : {}),
     ...(name ? { name } : {}),
     ...(template ? { template: "builtIn" in template ? { built_in: template.builtIn } : { document: template.document } } : {}),
@@ -95,6 +126,13 @@ export function pictureAddress(id: string, hash: string): string {
 /** Where a new, blank document opens. It has no file until something in
  * it changes, so one opened and left leaves nothing behind. */
 export const NEW_DOCUMENT_PATH = "/docs/new";
+
+/** A new document's address that saves it in `folder` once it gets its
+ * file, or `path` as it is without one. */
+export function inFolder(path: string, folder: string | null | undefined): string {
+  if (!folder) return path;
+  return `${path}${path.includes("?") ? "&" : "?"}folder=${encodeURIComponent(folder)}`;
+}
 
 /** Where a document opens. */
 export function documentPath(id: string): string {

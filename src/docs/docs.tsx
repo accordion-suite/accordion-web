@@ -51,7 +51,9 @@ import {
   type TemplateSource,
   templateState,
 } from "./docs-api.ts";
-import { builtInName, SaveTemplateDialog, StartRow, TemplateGallery, templatesChanged } from "./templates.tsx";
+import { builtInName, SaveTemplateDialog, templatesChanged } from "./templates.tsx";
+import { copyAndOpen, CopyDialog, type HomeNotice, HomeNoticeView, trashedOnPage } from "./home-parts.tsx";
+import { DocsHome } from "./home.tsx";
 import {
   type CellFormat,
   changePage,
@@ -231,336 +233,18 @@ export function Docs({ session, onSignOut }: { session: Session; onSignOut: () =
   useEffect(() => rememberAppPage("docs", path), [path]);
   if (history) return <HistoryPage key={history} id={history} session={session} onSignOut={onSignOut} />;
   const editing = path === NEW_DOCUMENT_PATH || opened !== null;
-  const inGallery = /^\/docs\/templates\/?$/.test(path);
+  if (!editing) return <DocsHome session={session} onSignOut={onSignOut} />;
   return (
-    <>
-      {!editing && (
-        <TopBar session={session} onSignOut={onSignOut} module={t("apps.docs")} home="/docs/" settings="/settings/docs" />
-      )}
-      {inGallery ? (
-        <TemplateGallery />
-      ) : editing ? (
-        <DocumentPage
-          key={opened === null || opened === started.current ? "new" : opened}
-          id={opened}
-          session={session}
-          onSignOut={onSignOut}
-          onStarted={(id) => {
-            started.current = id;
-            navigate(documentPath(id), { replace: true });
-          }}
-        />
-      ) : (
-        <DocsHome />
-      )}
-    </>
-  );
-}
-
-/** Docs' home: a new document, and the documents the reader has. */
-/** Makes a copy and opens it in a new tab, as Google Docs does. The tab
- * opens at once, while the press still lets a page open one, so `id` can
- * still be on its way, such as a draft's file being made. */
-async function copyAndOpen(id: string | Promise<string>, name: string, comments: boolean) {
-  const tab = window.open("", "_blank");
-  if (tab) tab.opener = null;
-  try {
-    const made = await copyDocument(await id, name, comments);
-    if (tab) tab.location.href = documentPath(made.id);
-    else navigate(documentPath(made.id));
-  } catch (problem) {
-    tab?.close();
-    throw problem;
-  }
-}
-
-/** **Make a copy**: the copy's name, and whether its comments come too.
- * They're left out unless asked for, as in Google Docs. */
-function CopyDialog({
-  name,
-  onCopy,
-  onClose,
-}: {
-  name: string;
-  onCopy: (name: string, comments: boolean) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [comments, setComments] = useState(false);
-  return (
-    <NameDialog
-      title={t("docs.copyTitle")}
-      submit={t("docs.copySubmit")}
-      initial={t("docs.copyName", { name })}
-      file
-      onSubmit={(copyName) => onCopy(copyName, comments)}
-      onClose={onClose}
-    >
-      <label class="choice">
-        <input type="checkbox" checked={comments} onChange={(event) => setComments(event.currentTarget.checked)} />
-        {t("docs.copyComments")}
-      </label>
-    </NameDialog>
-  );
-}
-
-/** A document just moved to the trash from its own page, which Docs' home
- * then tells of, with **Undo**. */
-let trashedFromPage: DocumentInfo | null = null;
-
-function DocsHome() {
-  const [documents, setDocuments] = useState<DocumentInfo[] | null>(null);
-  const [error, setError] = useState("");
-  const [menu, setMenu] = useState<{
-    document: DocumentInfo;
-    place: MenuPlace;
-    byKeyboard: boolean;
-  } | null>(null);
-  const [renaming, setRenaming] = useState<DocumentInfo | null>(null);
-  const [copying, setCopying] = useState<DocumentInfo | null>(null);
-  const [notice, setNotice] = useState<HomeNotice | null>(null);
-
-  function load() {
-    listDocuments().then(
-      (found) => setDocuments(found.documents),
-      () => setError(t("docs.loadFailed")),
-    );
-  }
-
-  useEffect(load, []);
-  // A new document starts with the reader's default page, so it's ready
-  // before they choose one.
-  useEffect(() => void loadSettings().catch(() => undefined), []);
-
-  function changed(document: DocumentInfo) {
-    setDocuments((now) => now && now.map((other) => (other.id === document.id ? document : other)));
-  }
-
-  // A document moved to the trash from its own page says so here.
-  useEffect(() => {
-    const document = trashedFromPage;
-    trashedFromPage = null;
-    if (document) trashed(document);
-  }, []);
-
-  async function trash(document: DocumentInfo) {
-    try {
-      await api("DELETE", `/api/drive/items/${document.id}`);
-    } catch (problem) {
-      setNotice({ text: problemText(problem), problem: true });
-      return;
-    }
-    setDocuments((now) => now && now.filter((other) => other.id !== document.id));
-    trashed(document);
-  }
-
-  function trashed(document: DocumentInfo) {
-    // Someone else's document goes to its owner's trash, and only the
-    // owner can put it back, as in Drive.
-    if (document.access !== "owner") {
-      setNotice({ text: t("drive.trashedSharedOne", { name: document.name }) });
-      return;
-    }
-    setNotice({
-      text: t("drive.trashedOne", { name: document.name }),
-      async undo() {
-        try {
-          await api("POST", `/api/drive/items/${document.id}/restore`);
-          setNotice({ text: t("drive.restoredOne", { name: document.name }) });
-        } catch (problem) {
-          setNotice({ text: problemText(problem), problem: true });
-        }
-        load();
-      },
-    });
-  }
-
-  function entries(document: DocumentInfo): MenuEntry[] {
-    const entries: MenuEntry[] = [
-      {
-        label: t("shortcuts.newTab"),
-        onSelect: () => window.open(documentPath(document.id), "_blank", "noopener"),
-      },
-      // Viewers can copy too: the copy is theirs, in their own Docs.
-      { label: t("docs.copyMenu"), onSelect: () => setCopying(document) },
-    ];
-    if (canChange(document.access)) {
-      entries.push({ label: t("drive.rename"), onSelect: () => setRenaming(document) }, SEPARATOR, {
-        label: t("drive.toTrash"),
-        onSelect: () => void trash(document),
-      });
-    }
-    return entries;
-  }
-
-  return (
-    <main class="page docs-home">
-      <div class="page-head">
-        <PageTitle bare>{t("docs.title")}</PageTitle>
-      </div>
-      <StartRow />
-      {error && (
-        <p class="error" role="alert">
-          {error}
-        </p>
-      )}
-      <section class="docs-recent" aria-labelledby="docs-recent-title">
-        <div class="docs-recent-head">
-          <h2 id="docs-recent-title">{t("docs.recent")}</h2>
-          <a href="/drive/place/docs" onClick={followLink}>
-            {t("docs.showInDrive")}
-          </a>
-        </div>
-        {documents === null ? (
-          !error && <p class="loading">{t("shell.loading")}</p>
-        ) : documents.length === 0 ? (
-          <p class="hint">{t("docs.none")}</p>
-        ) : (
-          <ul class="docs-grid">
-            {documents.map((document) => (
-              <li key={document.id}>
-                <DocumentCard
-                  document={document}
-                  menuOpen={menu?.document.id === document.id}
-                  onMenu={(place, byKeyboard) => setMenu({ document, place, byKeyboard })}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-      {menu && (
-        <Menu
-          label={t("drive.actionsFor", { name: menu.document.name })}
-          entries={entries(menu.document)}
-          place={menu.place}
-          align="end"
-          byKeyboard={menu.byKeyboard}
-          onClose={() => setMenu(null)}
-        />
-      )}
-      {renaming && (
-        <NameDialog
-          title={t("drive.renameNamed", { name: renaming.name })}
-          submit={t("drive.rename")}
-          initial={renaming.name}
-          file
-          onSubmit={async (name) => {
-            const named = await renameDocument(renaming.id, name);
-            changed({ ...renaming, name: named });
-            setRenaming(null);
-            setNotice({ text: t("drive.renamed", { name: named }) });
-          }}
-          onClose={() => setRenaming(null)}
-        />
-      )}
-      {copying && (
-        <CopyDialog
-          name={copying.name}
-          onCopy={async (name, comments) => {
-            await copyAndOpen(copying.id, name, comments);
-            setCopying(null);
-            load();
-          }}
-          onClose={() => setCopying(null)}
-        />
-      )}
-      {notice && (
-        <div class="notice-area" role="status">
-          <HomeNoticeView notice={notice} onClose={() => setNotice(null)} />
-        </div>
-      )}
-    </main>
-  );
-}
-
-/** A document on Docs' home: the top of its page as the editor shows it,
- * its name, who owns it if someone shared it, and when it last changed. */
-function DocumentCard({
-  document,
-  menuOpen,
-  onMenu,
-}: {
-  document: DocumentInfo;
-  menuOpen: boolean;
-  /** Opens the document's menu, from its button or a right-click. */
-  onMenu: (place: MenuPlace, byKeyboard: boolean) => void;
-}) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <div class="docs-card-frame">
-      <a
-        class="docs-card"
-        href={documentPath(document.id)}
-        onClick={followLink}
-        onContextMenu={(event) => {
-          event.preventDefault();
-          onMenu({ x: event.clientX, y: event.clientY }, false);
-        }}
-      >
-        <span class={failed ? "docs-card-page" : "docs-card-page has-page"} aria-hidden="true">
-          {failed ? <DocIcon /> : <PagePreview source={documentPreview(document)} onError={() => setFailed(true)} />}
-        </span>
-        <span class="docs-card-name">
-          <span class="docs-card-icon">
-            <DocIcon />
-          </span>
-          <span class="docs-card-title">{document.name}</span>
-        </span>
-        {document.owner && <span class="docs-card-meta">{document.owner}</span>}
-        <span class="docs-card-meta">{formatDate(document.modified_at)}</span>
-      </a>
-      <button
-        type="button"
-        class="icon-button docs-card-more"
-        title={t("docs.more")}
-        aria-label={t("drive.moreActions", { name: document.name })}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onClick={(event) => onMenu({ under: event.currentTarget }, event.detail === 0)}
-      >
-        <MoreIcon />
-      </button>
-    </div>
-  );
-}
-
-/** Something that just happened on Docs' home, such as a document moved to
- * the trash, with a way to undo it. */
-interface HomeNotice {
-  text: string;
-  problem?: boolean;
-  undo?: () => Promise<void>;
-  /** Stays until closed, or until whoever showed it takes it away. */
-  lasting?: boolean;
-}
-
-function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClose: () => void }) {
-  // Notices go after a while, as Drive's do.
-  useEffect(() => {
-    if (notice.lasting) return;
-    const timer = window.setTimeout(onClose, 8000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
-  return (
-    <div class={notice.problem ? "notice problem" : "notice"}>
-      <span>{notice.text}</span>
-      {notice.undo && (
-        <button
-          type="button"
-          class="link notice-undo"
-          onClick={() => {
-            const undo = notice.undo!;
-            onClose();
-            void undo();
-          }}
-        >
-          {t("drive.undo")}
-        </button>
-      )}
-      <button type="button" class="icon-button" aria-label={t("dialog.close")} onClick={onClose}>
-        <CloseIcon />
-      </button>
-    </div>
+    <DocumentPage
+      key={opened === null || opened === started.current ? "new" : opened}
+      id={opened}
+      session={session}
+      onSignOut={onSignOut}
+      onStarted={(id) => {
+        started.current = id;
+        navigate(documentPath(id), { replace: true });
+      }}
+    />
   );
 }
 
@@ -584,6 +268,8 @@ function DocumentPage({
   const [opening] = useState(id);
   // What a new document starts from, if it's from a template.
   const [source] = useState(draftSource);
+  /** The folder a new document's file goes in, from `?folder=`. */
+  const [draftFolder] = useState(() => new URLSearchParams(location.search).get("folder"));
   // A new document waits for the template's contents and the reader's
   // default page, if they haven't arrived.
   const [info, setInfo] = useState<DocumentInfo | null>(() => (opening || source || !knownSettings() ? null : draftInfo(null)));
@@ -973,7 +659,13 @@ function DocumentPage({
     making.current ??= (async () => {
       const document = live.current;
       if (!document) throw new Error("closed");
-      const made = await createDocument(newDocumentPage().size, Y.encodeStateAsUpdate(document.doc), source?.name, source?.from);
+      const made = await createDocument(
+        newDocumentPage().size,
+        Y.encodeStateAsUpdate(document.doc),
+        source?.name,
+        source?.from,
+        draftFolder,
+      );
       if (source) templatesChanged();
       fileId.current = made.id;
       setInfo(made);
@@ -1324,7 +1016,7 @@ function DocumentPage({
         setError(problemText(problem));
         return;
       }
-      trashedFromPage = { ...info, id };
+      trashedOnPage({ ...info, id });
     }
     navigate("/docs/");
   }
