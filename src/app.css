@@ -6121,12 +6121,8 @@ button.checklist-add {
 }
 
 /* Docs (decision 30): the list of documents, and the editor, a white page
-   on the app's background, as in Google Docs. */
-.docs-home {
-  max-width: 960px;
-  margin: 0 auto;
-}
-
+   on the app's background, as in Google Docs. Docs' home starts at the
+   frame's left edge, as other apps' pages do. */
 .docs-home h2 {
   margin: 0 0 12px;
   font-size: 1rem;
