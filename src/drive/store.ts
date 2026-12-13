@@ -8,10 +8,9 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ApiError, api } from "../api.ts";
 import { onLive } from "../shell/live.ts";
+import type { ViewMode } from "../shell/view-toggle.tsx";
 import { type GroupShareEntry, type Item, LEVEL_RANK, type ShareEntry } from "./item.ts";
 import { readSort, type Sort } from "./sort.ts";
-
-export type ViewMode = "list" | "grid";
 
 const VIEW_KEY = "accordion.drive.view";
 const VIEW_CHANGED = "accordion:drive-view";

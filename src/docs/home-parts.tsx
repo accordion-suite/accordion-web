@@ -1,13 +1,22 @@
 // What Docs' home and a document's page share: making a copy, notices with
 // Undo, and a document trashed from its page, which the home then tells of.
+// Where a right-click menu opens is here too, for the home's parts.
 
 import { useEffect, useState } from "preact/hooks";
 
 import { NameDialog } from "../drive/dialogs.tsx";
 import { CloseIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
+import type { MenuPlace } from "../shell/menu.tsx";
 import { navigate } from "../shell/router.ts";
 import { copyDocument, type DocumentInfo, documentPath } from "./docs-api.ts";
+
+/** Where a right-click menu opens: at the pointer, or under what has focus
+ * for the context menu key, which gives no position. */
+export function menuAt(event: MouseEvent, holder: Element): { place: MenuPlace; byKeyboard: boolean } {
+  const byKeyboard = !event.clientX && !event.clientY;
+  return { place: byKeyboard ? { under: holder } : { x: event.clientX, y: event.clientY }, byKeyboard };
+}
 
 /** Makes a copy and opens it in a new tab, as Google Docs does. The tab
  * opens at once, while the press still lets a page open one, so `id` can

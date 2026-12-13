@@ -21,6 +21,7 @@ import { formatDate, formatSize, t } from "../i18n.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { PageThumbnail } from "../shell/page-thumbnail.tsx";
 import { followLink, navigate, useQuery } from "../shell/router.ts";
+import { ViewToggle } from "../shell/view-toggle.tsx";
 import { clip, clippable, clipText, useClipped } from "./clipboard.ts";
 import { languageOfName } from "./highlight.ts";
 import { Highlighted } from "./highlight-view.tsx";
@@ -37,10 +38,8 @@ import {
 import {
   CloseIcon,
   DownloadIcon,
-  GridIcon,
   InfoIcon,
   ItemIcon,
-  ListIcon,
   MoreIcon,
   MoveIcon,
   PeopleIcon,
@@ -1135,6 +1134,7 @@ export function PageTools() {
     drive.offerDetails(true);
     return () => drive.offerDetails(false);
   }, []);
+  const [mode, setMode] = useViewMode();
   // The head these tools sit in is pinned, and the list's toolbar pins under
   // it, so the panel needs its height. It changes when the path wraps.
   const tools = useRef<HTMLDivElement>(null);
@@ -1163,34 +1163,7 @@ export function PageTools() {
       >
         <InfoIcon />
       </button>
-      <ViewToggle />
-    </div>
-  );
-}
-
-/** Switches every list between rows and a grid. */
-function ViewToggle() {
-  const [mode, setMode] = useViewMode();
-  return (
-    <div class="view-toggle" role="group" aria-label={t("drive.layout")}>
-      <button
-        type="button"
-        aria-pressed={mode === "list"}
-        aria-label={t("drive.listView")}
-        title={t("drive.listView")}
-        onClick={() => setMode("list")}
-      >
-        <ListIcon />
-      </button>
-      <button
-        type="button"
-        aria-pressed={mode === "grid"}
-        aria-label={t("drive.gridView")}
-        title={t("drive.gridView")}
-        onClick={() => setMode("grid")}
-      >
-        <GridIcon />
-      </button>
+      <ViewToggle mode={mode} onMode={setMode} />
     </div>
   );
 }

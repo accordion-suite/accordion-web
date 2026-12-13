@@ -6302,9 +6302,48 @@ button.checklist-add {
 
 .docs-recent-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
+  margin-bottom: 12px;
+}
+
+.docs-recent-head h2 {
+  margin: 0;
+}
+
+/* A list's sort and its list and grid buttons. */
+.docs-list-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+/* On phones, the sort is its arrow, so a heading and its tools fit a line. */
+@media (max-width: 640px) {
+  .docs-sort {
+    padding: round(6px * var(--density), 1px) 10px;
+  }
+
+  .docs-sort-name {
+    display: none;
+  }
+}
+
+/* Documents as rows, as in Drive's list, though a click opens one. */
+table.docs-list tbody tr {
+  cursor: pointer;
+}
+
+table.docs-list tbody tr.menu-open {
+  background: var(--surface);
+}
+
+.docs-list-icon {
+  display: flex;
+  flex: none;
+  color: var(--kind-document);
 }
 
 /* Documents as cards, each with the top of its page, as on Google Docs'

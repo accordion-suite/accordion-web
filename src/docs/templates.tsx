@@ -22,7 +22,6 @@ import {
   loadSettings,
   NEW_DOCUMENT_PATH,
   saveAsTemplate,
-  TEMPLATES_PATH,
   type TemplateGroup,
   type TemplateSource,
   type TemplatesView,
@@ -102,23 +101,15 @@ function useShown(): boolean {
 }
 
 /** **Start a new document** on Docs' home: Blank document, the templates
- * the reader used last, then Docs' own, and the way to the gallery. With
- * templates hidden, only Blank document, as in Google Docs. */
-/** The row of a blank document and templates. On a folder's page, `folder`
- * is where new documents go. */
+ * the reader used last, then Docs' own. The sidebar has the way to the rest.
+ * With templates hidden, only Blank document, as in Google Docs. On a
+ * folder's page, `folder` is where new documents go. */
 export function StartRow({ folder = null }: { folder?: string | null } = {}) {
   const { templates } = useTemplates();
   const shown = useShown();
   return (
     <section class="docs-start" aria-labelledby="docs-start-title">
-      <div class="docs-recent-head">
-        <h2 id="docs-start-title">{t("docs.newTitle")}</h2>
-        {shown && (
-          <a href={TEMPLATES_PATH} onClick={followLink}>
-            {t("docs.templateGallery")}
-          </a>
-        )}
-      </div>
+      <h2 id="docs-start-title">{t("docs.newTitle")}</h2>
       <ul class="docs-start-row">
         <li>
           <BlankCard folder={folder} />

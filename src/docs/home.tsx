@@ -54,7 +54,9 @@ import {
   restoreDocument,
   type TrashedDocument,
 } from "./docs-api.ts";
-import { copyAndOpen, CopyDialog, type HomeNotice, HomeNoticeView, takeTrashedOnPage } from "./home-parts.tsx";
+import { DocumentTable, ListTools, useDocumentSort, useDocumentView } from "./document-list.tsx";
+import { sortDocuments } from "./document-sort.ts";
+import { copyAndOpen, CopyDialog, type HomeNotice, HomeNoticeView, menuAt, takeTrashedOnPage } from "./home-parts.tsx";
 import { DocIcon, TemplatesIcon } from "./icons.tsx";
 import { documentPreview, PagePreview } from "./page-preview.tsx";
 import { StartRow, TemplateGallery } from "./templates.tsx";
@@ -94,13 +96,6 @@ interface OpenMenu {
   align?: "end";
 }
 
-/** Where a right-click menu opens: at the pointer, or under what has focus
- * for the context menu key, which gives no position. */
-function menuAt(event: MouseEvent, holder: Element): { place: MenuPlace; byKeyboard: boolean } {
-  const byKeyboard = !event.clientX && !event.clientY;
-  return { place: byKeyboard ? { under: holder } : { x: event.clientX, y: event.clientY }, byKeyboard };
-}
-
 /** A dialog that a menu opened. */
 type Open =
   | { kind: "move"; things: Movable[] }
@@ -128,6 +123,8 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
   const [open, setOpen] = useState<Open | null>(null);
   const [notice, setNotice] = useState<HomeNotice | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mode, setMode] = useDocumentView();
+  const [sort, setSort] = useDocumentSort();
   const searchWords = view?.kind === "search" ? view.q : "";
 
   function load(): Promise<void> {
@@ -282,6 +279,20 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
     openMenu(event, target, "page", t("docs.pageActions"), newEntries(view.kind === "folder" ? view.id : null));
   }
 
+  function showMenu(document: DocumentInfo, place: MenuPlace, byKeyboard: boolean, fromButton: boolean) {
+    setMenu({
+      label: t("drive.actionsFor", { name: document.name }),
+      entries: documentEntries(document),
+      place,
+      byKeyboard,
+      on: document.id,
+      align: fromButton ? "end" : undefined,
+    });
+  }
+
+  const dragDocument = (document: DocumentInfo, dragging: boolean) =>
+    drop.drag(dragging && top ? movableDocument(document, top) : null);
+
   const cards = (shown: DocumentInfo[]) => (
     <ul class="docs-grid">
       {shown.map((document) => (
@@ -289,17 +300,8 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
           <DocumentCard
             document={document}
             menuOpen={menu?.on === document.id}
-            onMenu={(place, byKeyboard, fromButton) =>
-              setMenu({
-                label: t("drive.actionsFor", { name: document.name }),
-                entries: documentEntries(document),
-                place,
-                byKeyboard,
-                on: document.id,
-                align: fromButton ? "end" : undefined,
-              })
-            }
-            onDrag={document.access === "owner" && top ? (dragging) => drop.drag(dragging ? movableDocument(document, top) : null) : undefined}
+            onMenu={(place, byKeyboard, fromButton) => showMenu(document, place, byKeyboard, fromButton)}
+            onDrag={document.access === "owner" && top ? (dragging) => dragDocument(document, dragging) : undefined}
           />
         </li>
       ))}
@@ -321,7 +323,7 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
   } else {
     const openFolder = view.kind === "folder" ? folders.find((folder) => folder.id === view.id) : undefined;
     const within = view.kind === "folder" ? inside(folders, view.id) : null;
-    const shown = (documents ?? []).filter((document) => {
+    const found = (documents ?? []).filter((document) => {
       switch (view.kind) {
         case "home":
         case "search":
@@ -332,6 +334,13 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
           return document.access === "owner" && document.folder !== null && within!.has(document.folder);
       }
     });
+    // Search results stay best match first.
+    const sorting = view.kind === "search" ? {} : { sort, onSort: setSort };
+    const shown = view.kind === "search" ? found : sortDocuments(found, sort);
+    // With the row of templates above them, the documents get a heading of
+    // their own, which has the tools beside it.
+    const starts = view.kind === "home" || view.kind === "folder";
+    const tools = shown.length > 0 && <ListTools mode={mode} onMode={setMode} {...sorting} />;
     const title =
       view.kind === "home"
         ? t("docs.title")
@@ -353,6 +362,8 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
         !error && <p class="loading">{t("shell.loading")}</p>
       ) : shown.length === 0 ? (
         <p class="hint">{empty}</p>
+      ) : mode === "list" ? (
+        <DocumentTable documents={shown} {...sorting} menuOn={menu?.on ?? null} onMenu={showMenu} onDrag={dragDocument} />
       ) : (
         cards(shown)
       );
@@ -360,20 +371,19 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
       <main class="page docs-home" onContextMenu={pageMenu}>
         <div class="page-head">
           <PageTitle bare={view.kind === "home"}>{title}</PageTitle>
+          {!starts && tools}
         </div>
-        {(view.kind === "home" || view.kind === "folder") && <StartRow folder={view.kind === "folder" ? view.id : null} />}
+        {starts && <StartRow folder={view.kind === "folder" ? view.id : null} />}
         {error && (
           <p class="error" role="alert">
             {error}
           </p>
         )}
-        {view.kind === "home" ? (
+        {starts ? (
           <section class="docs-recent" aria-labelledby="docs-recent-title">
             <div class="docs-recent-head">
-              <h2 id="docs-recent-title">{t("docs.recent")}</h2>
-              <a href="/drive/place/docs" onClick={followLink}>
-                {t("docs.showInDrive")}
-              </a>
+              <h2 id="docs-recent-title">{view.kind === "home" ? t("docs.recent") : t("docs.documents")}</h2>
+              {tools}
             </div>
             {list}
           </section>
