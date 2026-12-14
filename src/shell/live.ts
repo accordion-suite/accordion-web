@@ -139,9 +139,20 @@ export function startLive(): () => void {
     if (document.visibilityState === "visible") stream.check();
   };
   document.addEventListener("visibilitychange", shown);
+  // A browser keeps a page it has left, in case the reader goes back, with
+  // its stream still open. Over plain HTTP it allows six connections in
+  // all, so a few of those would leave none for the page that's showing.
+  const left = () => stream.stop();
+  const back = (event: PageTransitionEvent) => {
+    if (event.persisted) stream.start();
+  };
+  window.addEventListener("pagehide", left);
+  window.addEventListener("pageshow", back);
   return () => {
     clearInterval(timer);
     document.removeEventListener("visibilitychange", shown);
+    window.removeEventListener("pagehide", left);
+    window.removeEventListener("pageshow", back);
     stream.stop();
   };
 }
