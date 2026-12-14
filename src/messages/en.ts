@@ -31,6 +31,8 @@ export const en = {
   "apps.notes": "Notes",
   "apps.notesLoadFailed": "Notes didn't load. Reload the page to try again.",
   "apps.docs": "Docs",
+  "apps.mail": "Mail",
+  "apps.mailLoadFailed": "Mail didn't load. Reload the page to try again.",
   "apps.docsLoadFailed": "Docs didn't load. Reload the page to try again.",
 
   "update.ready": "Accordion was updated.",

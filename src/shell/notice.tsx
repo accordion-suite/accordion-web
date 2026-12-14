@@ -1,0 +1,55 @@
+// Notices with Undo along the bottom of an app's pages, which Docs and Mail
+// use, and where a right-click menu opens.
+
+import { useEffect } from "preact/hooks";
+
+import { CloseIcon } from "../drive/icons.tsx";
+import { t } from "../i18n.ts";
+import type { MenuPlace } from "./menu.tsx";
+
+/** Where a right-click menu opens: at the pointer, or under what has focus
+ * for the context menu key, which gives no position. */
+export function menuAt(event: MouseEvent, holder: Element): { place: MenuPlace; byKeyboard: boolean } {
+  const byKeyboard = !event.clientX && !event.clientY;
+  return { place: byKeyboard ? { under: holder } : { x: event.clientX, y: event.clientY }, byKeyboard };
+}
+
+/** Something that just happened, such as a document moved to the trash,
+ * with a way to undo it. */
+export interface HomeNotice {
+  text: string;
+  problem?: boolean;
+  undo?: () => Promise<unknown>;
+  /** Stays until closed, or until whoever showed it takes it away. */
+  lasting?: boolean;
+}
+
+export function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClose: () => void }) {
+  // Notices go after a while, as Drive's do.
+  useEffect(() => {
+    if (notice.lasting) return;
+    const timer = window.setTimeout(onClose, 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+  return (
+    <div class={notice.problem ? "notice problem" : "notice"}>
+      <span>{notice.text}</span>
+      {notice.undo && (
+        <button
+          type="button"
+          class="link notice-undo"
+          onClick={() => {
+            const undo = notice.undo!;
+            onClose();
+            void undo();
+          }}
+        >
+          {t("drive.undo")}
+        </button>
+      )}
+      <button type="button" class="icon-button" aria-label={t("dialog.close")} onClick={onClose}>
+        <CloseIcon />
+      </button>
+    </div>
+  );
+}

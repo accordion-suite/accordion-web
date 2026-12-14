@@ -57,6 +57,7 @@ const BACK_TO: Record<App, MessageKey> = {
   drive: "settings.backToDrive",
   notes: "settings.backToNotes",
   docs: "settings.backToDocs",
+  mail: "settings.backToMail",
 };
 
 /** Where the back link goes for someone who came straight to Settings: the
@@ -65,6 +66,7 @@ const APP_STARTS: readonly { app: App; href: string }[] = [
   { app: "drive", href: "/drive/start" },
   { app: "docs", href: "/docs/" },
   { app: "notes", href: "/notes/" },
+  { app: "mail", href: "/mail/" },
 ];
 
 const GROUPS: readonly [Group, MessageKey][] = [

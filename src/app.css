@@ -9927,3 +9927,590 @@ dialog.welcome button.quiet:hover {
     font-size: 1.5rem;
   }
 }
+
+/* Mail (decision 44): a list with a row for each conversation, and the
+   conversation that's open in its place. */
+
+.mail-place.unread .place-name,
+.mail-place.unread .place-count {
+  font-weight: 700;
+  color: inherit;
+}
+
+/* What can be done with a list or a conversation stays in view as the page
+   scrolls under it. */
+.mail-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: round(40px * var(--density), 1px);
+  margin: -4px 0 4px;
+  padding: 4px 0;
+  background: var(--panel);
+}
+
+.mail-tools > input[type="checkbox"] {
+  flex: none;
+  margin-right: 12px;
+}
+
+.mail-tools-end {
+  margin-left: auto;
+}
+
+.mail-open > .mail-tools {
+  margin-left: -8px;
+}
+
+.mail-list {
+  margin: 0 -12px;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: round(44px * var(--density), 1px);
+  padding: 0 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mail-row > input {
+  flex: none;
+}
+
+.mail-row:hover,
+.mail-row.menu-open {
+  background: var(--surface);
+}
+
+.mail-row.selected {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+}
+
+button.mail-star {
+  flex: none;
+  width: round(32px * var(--density), 1px);
+  height: round(32px * var(--density), 1px);
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: none;
+}
+
+button.mail-star.on {
+  color: var(--star);
+}
+
+.mail-star .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Someone's initial. The circle keeps its shape in every style. */
+.mail-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-weight: 600;
+  color: #ffffff;
+  border-radius: 50%;
+}
+
+.mail-face > span {
+  text-box: trim-both cap alphabetic;
+}
+
+.mail-face.picked {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+/* The circle selects a row where there's no room for checkboxes. */
+button.mail-pick {
+  display: none;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+}
+
+a.mail-open-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-small);
+}
+
+.mail-from {
+  flex: 0 0 168px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-count {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.mail-draft {
+  color: var(--error);
+}
+
+.mail-what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-label {
+  display: inline-block;
+  max-width: 12em;
+  margin-right: 8px;
+  padding: 1px 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text);
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  background: var(--surface-strong);
+  border-radius: var(--radius-small);
+}
+
+.mail-preview {
+  margin-left: 0.5em;
+  color: var(--muted);
+}
+
+.mail-row.selected :is(.mail-preview, .mail-date, .mail-count, .mail-clip, .mail-star:not(.on)) {
+  color: inherit;
+}
+
+.mail-row.unread :is(.mail-unread-name, .mail-subject, .mail-date) {
+  font-weight: 700;
+}
+
+.mail-row.unread:not(.selected) .mail-date {
+  color: var(--text);
+}
+
+.mail-clip {
+  flex: none;
+  color: var(--muted);
+}
+
+.mail-clip .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+.mail-date {
+  flex: none;
+  min-width: 68px;
+  font-size: 0.875rem;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* What a row can do, over its end while the pointer is on it or the
+   keyboard is in it. */
+.mail-quick {
+  position: absolute;
+  right: 4px;
+  display: flex;
+  padding-left: 8px;
+  background: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mail-row.selected .mail-quick {
+  background: var(--accent-soft);
+}
+
+.mail-quick:focus-within,
+.mail-row.menu-open .mail-quick {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .mail-row:hover .mail-quick {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* An open conversation. Its text lines up past the senders' circles. */
+
+.mail-open {
+  --mail-indent: 52px;
+}
+
+.mail-title {
+  margin: 8px 0 8px var(--mail-indent);
+  font-size: 1.375rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.mail-message {
+  padding: 12px 0;
+}
+
+.mail-message + .mail-message {
+  border-top: 1px solid var(--border);
+}
+
+.mail-message > header {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  column-gap: 8px;
+}
+
+.mail-message > header > .mail-face {
+  grid-row: 1 / 3;
+  margin-right: 4px;
+}
+
+/* Who it's from and to are two lines beside the circle, and the rest is
+   centered between them. */
+.mail-message > header > :is(.mail-date, .mail-star, .icon-button) {
+  grid-row: 1 / 3;
+}
+
+.mail-message > header > .mail-fold {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.mail-message > header > .mail-date {
+  grid-column: 3;
+}
+
+.mail-message > header > .mail-star {
+  grid-column: 4;
+}
+
+.mail-message > header > .icon-button {
+  grid-column: 5;
+}
+
+.mail-message.folded > header > * {
+  grid-row: 1;
+}
+
+button.mail-fold {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  margin-left: 4px;
+  font-weight: 400;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-small);
+}
+
+.mail-who,
+.mail-first {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-who > :not(b) {
+  margin-left: 8px;
+}
+
+.mail-address,
+.mail-first {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+button.mail-to {
+  grid-column: 2;
+  justify-content: flex-start;
+  justify-self: start;
+  gap: 0;
+  max-width: 100%;
+  padding: 0;
+  margin-left: 4px;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-small);
+}
+
+.mail-to > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-to > .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.mail-to[aria-expanded="true"] > .icon {
+  transform: rotate(180deg);
+}
+
+.mail-details {
+  width: fit-content;
+  max-width: calc(100% - var(--mail-indent));
+  margin: 8px 0 0 var(--mail-indent);
+  padding: 12px 16px;
+  font-size: 0.875rem;
+  background: var(--surface);
+  border-radius: var(--radius-control);
+}
+
+.mail-details > div {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 8px;
+}
+
+.mail-details dt {
+  color: var(--muted);
+}
+
+.mail-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mail-body {
+  margin: 12px 0 0 var(--mail-indent);
+}
+
+.mail-page-frame {
+  display: block;
+  width: 100%;
+  height: 24px;
+  border: none;
+  /* Without this, the browser paints a page of the other color scheme on a
+     solid ground. Each message's page says its own. */
+  color-scheme: normal;
+}
+
+.mail-page-frame.loading-page {
+  visibility: hidden;
+}
+
+.mail-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 4px var(--mail-indent);
+}
+
+.mail-file {
+  display: flex;
+  align-items: center;
+  width: 300px;
+  max-width: 100%;
+  padding-right: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+a.mail-file-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mail-file-open:hover b {
+  text-decoration: underline;
+}
+
+a.mail-file-open:focus-visible {
+  outline-offset: -3px;
+  border-radius: var(--radius);
+}
+
+.mail-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  background: var(--surface);
+}
+
+.mail-thumb img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+}
+
+.mail-file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.mail-file-text > b {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mail-file-text > span {
+  color: var(--muted);
+}
+
+@media (max-width: 800px) {
+  .mail-page > .mail-tools:not([role]) {
+    display: none;
+  }
+
+  /* What's selected takes the heading's place, so the list stays put. */
+  .mail-page:has(> .mail-tools > .selection-count) > .page-head {
+    display: none;
+  }
+
+  .mail-list {
+    margin: 0 -8px;
+  }
+
+  .mail-row {
+    align-items: flex-start;
+    gap: 12px;
+    height: auto;
+    padding: 10px 8px;
+  }
+
+  .mail-row > input {
+    display: none;
+  }
+
+  button.mail-pick {
+    display: block;
+  }
+
+  /* Who wrote and when, then the subject, then how the message starts. */
+  a.mail-open-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 8px;
+    align-self: auto;
+  }
+
+  .mail-what {
+    display: grid;
+    grid-row: 2;
+    grid-column: 1 / 3;
+    padding-right: 40px;
+    white-space: normal;
+  }
+
+  .mail-what .mail-label {
+    display: none;
+  }
+
+  .mail-subject,
+  .mail-preview {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .mail-preview {
+    margin-left: 0;
+  }
+
+  .mail-date {
+    grid-row: 1;
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .mail-what:has(+ .mail-clip) {
+    padding-right: 64px;
+  }
+
+  .mail-clip {
+    position: absolute;
+    right: 44px;
+    bottom: 14px;
+  }
+
+  .mail-ago {
+    display: none;
+  }
+
+  .mail-row > .mail-star {
+    position: absolute;
+    right: 4px;
+    bottom: 6px;
+    z-index: 1;
+  }
+
+  .mail-quick {
+    display: none;
+  }
+
+  .mail-open {
+    --mail-indent: 0px;
+  }
+
+  .mail-message > header {
+    column-gap: 4px;
+  }
+
+  .mail-message .mail-address {
+    display: none;
+  }
+
+  .mail-message .mail-date {
+    max-width: 84px;
+    font-size: 0.75rem;
+    white-space: normal;
+  }
+
+  .mail-file {
+    width: 100%;
+  }
+}

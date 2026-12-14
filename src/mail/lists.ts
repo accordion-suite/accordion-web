@@ -1,0 +1,177 @@
+// What Mail's lists are, and what their rows say, apart from how they're
+// drawn.
+
+import { getLocale } from "../i18n.ts";
+import type { Change, Conversation, ListName, Mailbox, Role, Writer } from "./mail-api.ts";
+
+/** A page of Mail: one of its lists, and the conversation open in it. */
+export interface MailView {
+  list: ListName;
+  /** Whether the list is a label, whose name in the API is its ID. */
+  label: boolean;
+  open: string | null;
+}
+
+const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "archive", "spam", "trash"];
+
+/** The page at `path`, such as `/mail/archive/{conversation}` or
+ * `/mail/label/{label}`, or null if it isn't one of Mail's. */
+export function viewOf(path: string): MailView | null {
+  const parts = path.split("/").filter((part) => part !== "");
+  if (parts[0] !== "mail") return null;
+  if (parts.length === 1) return { list: "inbox", label: false, open: null };
+  if (parts[1] === "label" && parts[2]) {
+    return parts.length <= 4 ? { list: parts[2], label: true, open: parts[3] ?? null } : null;
+  }
+  if (!LISTS.includes(parts[1]!) || parts.length > 3) return null;
+  return { list: parts[1]!, label: false, open: parts[2] ?? null };
+}
+
+/** The address of a list, or of a conversation open in it. */
+export function viewPath(view: Pick<MailView, "list" | "label">, open: string | null = null): string {
+  const list = view.label ? `/mail/label/${view.list}` : view.list === "inbox" && !open ? "/mail/" : `/mail/${view.list}`;
+  return open ? `${list}/${open}` : list;
+}
+
+/** The list a mailbox opens. */
+export function listOf(mailbox: Mailbox): Pick<MailView, "list" | "label"> {
+  return mailbox.role ? { list: mailbox.role, label: false } : { list: mailbox.id, label: true };
+}
+
+/** Whether a change takes conversations out of the list they were chosen
+ * in, so their rows can go before the server says so. */
+export function leavesList(view: Pick<MailView, "list" | "label">, change: Change, label?: string): boolean {
+  const { list } = view;
+  switch (change) {
+    case "archive":
+      return list === "inbox";
+    case "inbox":
+      return list === "archive" || list === "spam" || list === "trash";
+    case "trash":
+    case "delete":
+      return true;
+    // The reader's own messages stay in Sent and Drafts.
+    case "spam":
+      return list !== "sent" && list !== "drafts";
+    case "restore":
+      return list === "spam" || list === "trash";
+    case "move":
+      return list !== label && !["sent", "drafts", "starred"].includes(list);
+    case "unlabel":
+      return list === label;
+    default:
+      return false;
+  }
+}
+
+/** A row as it'll be after a change that leaves it where it is. */
+export function afterChange(row: Conversation, change: Change, label?: string): Conversation {
+  switch (change) {
+    case "read":
+    case "unread":
+      return {
+        ...row,
+        unread: change === "unread",
+        people: change === "read" ? row.people.map((person) => ({ ...person, unread: false })) : row.people,
+      };
+    case "star":
+    case "unstar":
+      return { ...row, starred: change === "star" };
+    case "label":
+    case "move":
+      return label && !row.labels.includes(label) ? { ...row, labels: [...row.labels, label] } : row;
+    case "unlabel":
+      return { ...row, labels: row.labels.filter((other) => other !== label) };
+    default:
+      return row;
+  }
+}
+
+/** The last part of a label's name, such as "Bills" of "House/Bills". */
+export function shortName(name: string): string {
+  return name.slice(name.lastIndexOf("/") + 1);
+}
+
+/** How many labels a label is nested in. */
+export function depthOf(name: string): number {
+  return name.split("/").length - 1;
+}
+
+/** What a label inside `parent` is called, or one at the top. */
+export function nestedName(parent: string | null, name: string): string {
+  return parent === null ? name : `${parent}/${name}`;
+}
+
+/** Labels in the order a tree shows them: each before the ones inside it,
+ * and by name as people read them. */
+export function labelTree(mailboxes: readonly Mailbox[]): Mailbox[] {
+  const compare = new Intl.Collator(getLocale(), { numeric: true, sensitivity: "base" }).compare;
+  return mailboxes
+    .filter((mailbox) => mailbox.role === null)
+    .sort((a, b) => {
+      const [left, right] = [a.name.split("/"), b.name.split("/")];
+      for (let at = 0; at < Math.min(left.length, right.length); at += 1) {
+        const order = compare(left[at]!, right[at]!);
+        if (order !== 0) return order;
+      }
+      return left.length - right.length;
+    });
+}
+
+/** The label and the ones nested in it. */
+export function withNested(mailboxes: readonly Mailbox[], label: Mailbox): Mailbox[] {
+  const inside = `${label.name.toLowerCase()}/`;
+  return mailboxes.filter(
+    (other) => other.id === label.id || (other.role === null && other.name.toLowerCase().startsWith(inside)),
+  );
+}
+
+export function mailboxOf(mailboxes: readonly Mailbox[], role: Role): Mailbox | undefined {
+  return mailboxes.find((mailbox) => mailbox.role === role);
+}
+
+/** A name for a list row, where several share the room: just the first
+ * one, unless it's an address. */
+function firstName(name: string): string {
+  if (name.includes("@")) return name.slice(0, name.indexOf("@"));
+  // "Park, Lee" is written last name first.
+  const [last, first] = name.split(", ", 2);
+  return (first ?? last!).split(/\s+/)[0]!;
+}
+
+/** Who wrote in a conversation, for its row: everyone while they're few,
+ * then the first and the last two, with null for the ones between. Someone
+ * on their own has their whole name. */
+export function writerNames(
+  people: readonly Writer[],
+  me: string,
+  unknown: string,
+): ({ name: string; unread: boolean } | null)[] {
+  const alone = people.length === 1;
+  const shown = people.map((person) => ({
+    name: person.me ? me : person.name === "" ? unknown : alone ? person.name : firstName(person.name),
+    unread: person.unread,
+  }));
+  return shown.length > 3 ? [shown[0]!, null, ...shown.slice(-2)] : shown;
+}
+
+/** When a message arrived, as a list shows it: a time today, a day this
+ * year, and a whole date before that. */
+export function listDate(at: string | Date, now: Date): string {
+  const when = new Date(at);
+  const options: Intl.DateTimeFormatOptions =
+    when.toDateString() === now.toDateString()
+      ? { timeStyle: "short" }
+      : when.getFullYear() === now.getFullYear()
+        ? { month: "short", day: "numeric" }
+        : { dateStyle: "medium" };
+  return new Intl.DateTimeFormat(getLocale(), options).format(when);
+}
+
+/** One of the eight caret colors, always the same for an address, for the
+ * circle around someone's initial. */
+export function colorOf(address: string): number {
+  let sum = 0;
+  for (const char of address.toLowerCase()) sum = (sum * 31 + char.codePointAt(0)!) % 1_000_003;
+  return sum % 8;
+}

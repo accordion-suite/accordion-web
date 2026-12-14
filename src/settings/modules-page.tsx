@@ -30,6 +30,7 @@ const ABOUT: Readonly<Record<string, MessageKey>> = {
   drive: "modules.aboutDrive",
   notes: "modules.aboutNotes",
   docs: "modules.aboutDocs",
+  mail: "modules.aboutMail",
 };
 
 type Asking = { module: ModuleView; on: boolean; needs: ModuleView[] };

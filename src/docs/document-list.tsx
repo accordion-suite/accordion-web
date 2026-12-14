@@ -9,11 +9,11 @@ import { MoreIcon, SortIcon } from "../drive/icons.tsx";
 import { holdDrag } from "../drive/move.ts";
 import { formatDate, t } from "../i18n.ts";
 import { Menu, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
+import { menuAt } from "../shell/notice.tsx";
 import { followLink, navigate } from "../shell/router.ts";
 import { type ViewMode, ViewToggle } from "../shell/view-toggle.tsx";
 import { type DocumentInfo, documentPath } from "./docs-api.ts";
 import { type DocumentSort, type DocumentSortKey, firstWay, nextDocumentSort, readDocumentSort } from "./document-sort.ts";
-import { menuAt } from "./home-parts.tsx";
 import { DocIcon } from "./icons.tsx";
 
 const VIEW_KEY = "accordion.docs.view";

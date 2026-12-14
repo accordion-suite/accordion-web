@@ -4,6 +4,7 @@
 
 import { en } from "./messages/en.ts";
 import type { docsEn } from "./messages/docs.en.ts";
+import type { mailEn } from "./messages/mail.en.ts";
 import type { notesEn } from "./messages/notes.en.ts";
 import type { settingsEn } from "./messages/settings.en.ts";
 import type { welcomeEn } from "./messages/welcome.en.ts";
@@ -13,6 +14,7 @@ export type MessageKey =
   | keyof typeof settingsEn
   | keyof typeof notesEn
   | keyof typeof docsEn
+  | keyof typeof mailEn
   | keyof typeof welcomeEn;
 type Plural = { readonly other: string } & { readonly [category: string]: string };
 type Values = Readonly<Record<string, string | number>>;

@@ -175,6 +175,7 @@ function SignedIn({
   const page = modules.includes("drive") ? drivePage(path) : null;
   const notesOn = modules.includes("notes");
   const docsOn = modules.includes("docs");
+  const mailOn = modules.includes("mail");
   return (
     <>
       {page ? (
@@ -182,11 +183,13 @@ function SignedIn({
           {page}
         </DriveLayout>
       ) : path === "/" || path === "/drive" || path === "/drive/start" ? (
-        modules.includes("drive") ? <StartPage /> : notesOn ? <Redirect to="/notes/" /> : <NoModules session={session} onSignOut={signOut} />
+        modules.includes("drive") ? <StartPage /> : notesOn ? <Redirect to="/notes/" /> : mailOn ? <Redirect to="/mail/" /> : <NoModules session={session} onSignOut={signOut} />
       ) : notesOn && (path === "/notes" || path.startsWith("/notes/")) ? (
         <LazyNotes session={session} onSignOut={signOut} />
       ) : docsOn && (path === "/docs" || path.startsWith("/docs/")) ? (
         <LazyDocs session={session} onSignOut={signOut} />
+      ) : mailOn && (path === "/mail" || path.startsWith("/mail/")) ? (
+        <LazyMail session={session} onSignOut={signOut} />
       ) : path === "/oauth/authorize" ? (
         <OAuthPage session={session} onSignOut={signOut} />
       ) : path === "/oauth/done" ? (
@@ -323,6 +326,42 @@ function LazyDocs(props: Parameters<DocsModule["Docs"]>[0]) {
   }
   if (!loaded) return <p class="loading">{t("shell.loading")}</p>;
   return <loaded.Docs {...props} />;
+}
+
+type MailModule = typeof import("../mail/mail.tsx");
+
+/** Mail, whose code loads the first time it opens. */
+let mailModule: MailModule | null = null;
+
+function LazyMail(props: Parameters<MailModule["Mail"]>[0]) {
+  const [loaded, setLoaded] = useState(mailModule);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (loaded) return;
+    import("../mail/mail.tsx").then(
+      (module) => {
+        mailModule = module;
+        setLoaded(module);
+      },
+      () => {
+        setFailed(true);
+        void checkForUpdate();
+      },
+    );
+  }, []);
+
+  if (failed) {
+    return (
+      <main class="narrow">
+        <p class="error" role="alert">
+          {t("apps.mailLoadFailed")}
+        </p>
+      </main>
+    );
+  }
+  if (!loaded) return <p class="loading">{t("shell.loading")}</p>;
+  return <loaded.Mail {...props} />;
 }
 
 /** What someone sees when an admin turned every app off. */

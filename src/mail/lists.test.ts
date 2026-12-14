@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  afterChange,
+  depthOf,
+  labelTree,
+  leavesList,
+  listDate,
+  shortName,
+  viewOf,
+  viewPath,
+  withNested,
+  writerNames,
+} from "./lists.ts";
+import type { Conversation, Mailbox, Writer } from "./mail-api.ts";
+
+const label = (name: string): Mailbox => ({ id: `id-${name}`, role: null, name, count: 0 });
+const writer = (name: string, me = false, unread = false): Writer => ({ name, address: `${name}@example.com`, me, unread });
+
+test("pages and addresses lead to each other", () => {
+  for (const path of ["/mail/", "/mail/starred", "/mail/archive/c1", "/mail/inbox/c1", "/mail/label/l1", "/mail/label/l1/c1"]) {
+    const view = viewOf(path);
+    assert.ok(view, path);
+    assert.equal(viewPath(view, view.open), path);
+  }
+  assert.deepEqual(viewOf("/mail"), { list: "inbox", label: false, open: null });
+  for (const path of ["/mail/nowhere", "/mail/inbox/a/b", "/mail/label", "/mail/label/a/b/c", "/mailbox"]) {
+    assert.equal(viewOf(path), null, path);
+  }
+});
+
+test("rows leave the lists a change takes them out of", () => {
+  const at = (list: string) => ({ list, label: list === "l1" });
+  assert.ok(leavesList(at("inbox"), "archive"));
+  assert.ok(!leavesList(at("l1"), "archive"));
+  assert.ok(leavesList(at("l1"), "unlabel", "l1"));
+  assert.ok(!leavesList(at("l1"), "unlabel", "l2"));
+  assert.ok(leavesList(at("inbox"), "move", "l1"));
+  // Their own messages stay in Sent.
+  assert.ok(!leavesList(at("sent"), "move", "l1"));
+  assert.ok(!leavesList(at("sent"), "spam"));
+  assert.ok(leavesList(at("sent"), "trash"));
+  assert.ok(!leavesList(at("inbox"), "star"));
+});
+
+test("a row follows a change that leaves it where it is", () => {
+  const row: Conversation = {
+    id: "c1",
+    subject: "Trip",
+    people: [writer("Kim", false, true)],
+    to: [],
+    messages: 1,
+    preview: "",
+    at: "",
+    unread: true,
+    starred: false,
+    attachments: false,
+    draft: false,
+    labels: ["l1"],
+  };
+  const read = afterChange(row, "read");
+  assert.equal(read.unread, false);
+  assert.equal(read.people[0]!.unread, false);
+  assert.equal(afterChange(row, "star").starred, true);
+  assert.deepEqual(afterChange(row, "label", "l2").labels, ["l1", "l2"]);
+  assert.deepEqual(afterChange(row, "label", "l1").labels, ["l1"]);
+  assert.deepEqual(afterChange(row, "unlabel", "l1").labels, []);
+});
+
+test("labels are a tree, in the order people read names", () => {
+  const all = ["School", "House 10", "house/Garden", "House 2", "House", "House/Bills", "House/Bills/Old"].map(label);
+  const inbox: Mailbox = { id: "i", role: "inbox", name: "Inbox", count: 1 };
+  assert.deepEqual(
+    labelTree([inbox, ...all]).map((one) => one.name),
+    ["House", "House/Bills", "House/Bills/Old", "house/Garden", "House 2", "House 10", "School"],
+  );
+  assert.equal(withNested([inbox, ...all], label("House")).length, 4);
+  assert.equal(shortName("House/Bills/Old"), "Old");
+  assert.equal(depthOf("House/Bills/Old"), 2);
+});
+
+test("a row names who wrote, in the room it has", () => {
+  const names = (people: Writer[]) => writerNames(people, "me", "(unknown)").map((one) => one && one.name);
+  assert.deepEqual(names([writer("Kim Ito")]), ["Kim Ito"]);
+  assert.deepEqual(names([writer("Kim Ito"), writer("Alex", true), writer("Park, Lee")]), ["Kim", "me", "Lee"]);
+  assert.deepEqual(names([writer("news@example.com"), writer("")]), ["news", "(unknown)"]);
+  assert.deepEqual(names(["A", "B", "C", "D", "E"].map((name) => writer(name))), ["A", null, "D", "E"]);
+});
+
+test("dates are as short as they can be", () => {
+  const now = new Date(2026, 11, 14, 12, 0);
+  // Some browsers put a narrow space before PM.
+  const plain = (at: Date) => listDate(at, now).replace(/\s/g, " ");
+  assert.equal(plain(new Date(2026, 11, 14, 8, 5)), "8:05 AM");
+  assert.equal(plain(new Date(2026, 11, 13, 23, 59)), "Dec 13");
+  assert.equal(plain(new Date(2025, 11, 14, 12, 0)), "Dec 14, 2025");
+});

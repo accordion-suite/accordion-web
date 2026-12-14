@@ -20,6 +20,7 @@ import { formatDate, t } from "../i18n.ts";
 import { ConfirmDialog, problemText } from "../shell/dialog.tsx";
 import { useLive } from "../shell/live.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
+import { type HomeNotice, HomeNoticeView, menuAt } from "../shell/notice.tsx";
 import { PageTitle } from "../shell/page.tsx";
 import {
   FolderPicker,
@@ -56,7 +57,7 @@ import {
 } from "./docs-api.ts";
 import { DocumentTable, ListTools, useDocumentSort, useDocumentView } from "./document-list.tsx";
 import { sortDocuments } from "./document-sort.ts";
-import { copyAndOpen, CopyDialog, type HomeNotice, HomeNoticeView, menuAt, takeTrashedOnPage } from "./home-parts.tsx";
+import { copyAndOpen, CopyDialog, takeTrashedOnPage } from "./home-parts.tsx";
 import { DocIcon, TemplatesIcon } from "./icons.tsx";
 import { documentPreview, PagePreview } from "./page-preview.tsx";
 import { StartRow, TemplateGallery } from "./templates.tsx";

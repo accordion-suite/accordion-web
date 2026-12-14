@@ -8,6 +8,7 @@ import { useState } from "preact/hooks";
 import { DriveIcon, Icon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { DocIcon } from "../docs/icons.tsx";
+import { MailIcon } from "../mail/icons.tsx";
 import { NoteIcon } from "../notes/icons.tsx";
 import { Menu, type MenuPlace } from "./menu.tsx";
 import { navigate } from "./router.ts";
@@ -18,6 +19,7 @@ const APPS: readonly { id: string; name: MessageKey; home: string; icon: Functio
   { id: "drive", name: "drive.title", home: "/drive/start", icon: DriveIcon },
   { id: "notes", name: "apps.notes", home: "/notes/", icon: NoteIcon },
   { id: "docs", name: "apps.docs", home: "/docs/", icon: DocIcon },
+  { id: "mail", name: "apps.mail", home: "/mail/", icon: MailIcon },
 ];
 
 export const AppsIcon = () => (

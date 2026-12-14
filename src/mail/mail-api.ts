@@ -1,0 +1,182 @@
+// Mail's API (decision 44), as the server's `/api/mail` has it.
+
+import { api } from "../api.ts";
+
+/** The mailboxes everyone has. */
+export type Role = "inbox" | "drafts" | "sent" | "archive" | "spam" | "trash";
+
+/** A mailbox everyone has, or a label. */
+export interface Mailbox {
+  id: string;
+  /** Null for a label. */
+  role: Role | null;
+  /** A label nested in another has both names, such as "House/Bills". */
+  name: string;
+  /** Unread conversations, or for Drafts, how many there are. */
+  count: number;
+}
+
+export interface Mailboxes {
+  /** Inbox and the rest, then labels by name. */
+  mailboxes: Mailbox[];
+  /** How many days messages stay in Trash and Spam. */
+  trash_days: number;
+}
+
+/** A list's name in the API: a role, "starred", or a label's ID. */
+export type ListName = string;
+
+/** Someone who wrote in a conversation. */
+export interface Writer {
+  name: string;
+  address: string;
+  me: boolean;
+  unread: boolean;
+}
+
+/** A conversation, as a row in a list. */
+export interface Conversation {
+  id: string;
+  subject: string;
+  /** Who wrote in it, in the order they first did. */
+  people: Writer[];
+  /** In Sent and Drafts, who the newest message there is to. */
+  to: string[];
+  messages: number;
+  preview: string;
+  at: string;
+  unread: boolean;
+  starred: boolean;
+  attachments: boolean;
+  draft: boolean;
+  labels: string[];
+}
+
+export interface Person {
+  name: string | null;
+  address: string;
+}
+
+export interface Attachment {
+  part: number;
+  name: string | null;
+  content_type: string;
+  size: number;
+}
+
+/** A message in an open conversation. */
+export interface Message {
+  id: string;
+  reading: "waiting" | "done" | "failed";
+  from: Person | null;
+  to: Person[];
+  cc: Person[];
+  bcc: Person[];
+  reply_to: Person[];
+  /** When the sender says they sent it, in seconds since 1970. */
+  sent_at: number | null;
+  received_at: string;
+  size: number;
+  preview: string;
+  attachments: Attachment[];
+  me: boolean;
+  unread: boolean;
+  starred: boolean;
+  draft: boolean;
+  version: number;
+}
+
+export interface OpenConversation {
+  id: string;
+  subject: string;
+  labels: string[];
+  /** Oldest first. */
+  messages: Message[];
+}
+
+/** What can be done with conversations or messages. */
+export type Change =
+  | "read"
+  | "unread"
+  | "star"
+  | "unstar"
+  | "archive"
+  | "inbox"
+  | "trash"
+  | "spam"
+  | "restore"
+  | "label"
+  | "unlabel"
+  | "move"
+  | "delete";
+
+/** How messages were before a change, for undoing it. */
+export interface Undoable {
+  was: unknown[];
+}
+
+export function loadMailboxes(): Promise<Mailboxes> {
+  return api("GET", "/api/mail/mailboxes");
+}
+
+/** A page of a list, newest first, after the page before's `next`. */
+export function loadConversations(
+  list: ListName,
+  after: string | null = null,
+): Promise<{ conversations: Conversation[]; next: string | null }> {
+  const more = after ? `&after=${encodeURIComponent(after)}` : "";
+  return api("GET", `/api/mail/conversations?in=${encodeURIComponent(list)}${more}`);
+}
+
+export function loadConversation(id: string, list: ListName): Promise<OpenConversation> {
+  return api("GET", `/api/mail/conversations/${encodeURIComponent(id)}?in=${encodeURIComponent(list)}`);
+}
+
+/** Changes whole conversations, or single messages, chosen in `list`. */
+export function makeChange(
+  list: ListName,
+  chosen: { conversations: readonly string[] } | { messages: readonly string[] },
+  change: Change,
+  label?: string,
+): Promise<Undoable> {
+  return api("POST", "/api/mail/changes", { in: list, ...chosen, change, label });
+}
+
+export function undoChange(undo: Undoable): Promise<void> {
+  return api("POST", "/api/mail/changes/undo", undo);
+}
+
+export function emptyList(list: "trash" | "spam"): Promise<void> {
+  return api("DELETE", `/api/mail/${list}`);
+}
+
+export function makeLabel(name: string): Promise<{ id: string }> {
+  return api("POST", "/api/mail/labels", { name });
+}
+
+export function renameLabel(id: string, name: string): Promise<void> {
+  return api("PATCH", `/api/mail/labels/${id}`, { name });
+}
+
+export function deleteLabel(id: string): Promise<void> {
+  return api("DELETE", `/api/mail/labels/${id}`);
+}
+
+/** Where a message's text is, as a page for a frame. */
+export function pagePath(message: Message): string {
+  return `/api/mail/messages/${message.id}/page?v=${message.version}`;
+}
+
+/** Where the whole message downloads from, as it arrived. */
+export function originalPath(message: string): string {
+  return `/api/mail/messages/${message}/original`;
+}
+
+export function partPath(message: string, part: number, show = false): string {
+  return `/api/mail/messages/${message}/parts/${part}${show ? "?show=1" : ""}`;
+}
+
+/** Keeps an attachment in My Drive. */
+export function saveToDrive(message: string, part: number): Promise<{ id: string; name: string }> {
+  return api("POST", `/api/mail/messages/${message}/parts/${part}/save`);
+}

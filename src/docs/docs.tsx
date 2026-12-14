@@ -23,6 +23,7 @@ import { Face } from "../shell/avatar.tsx";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
+import { type HomeNotice, HomeNoticeView } from "../shell/notice.tsx";
 import { MenuBar, type MenuBarMenu } from "../shell/menu-bar.tsx";
 import { PageTitle, useTabTitle } from "../shell/page.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
@@ -52,7 +53,7 @@ import {
   templateState,
 } from "./docs-api.ts";
 import { builtInName, SaveTemplateDialog, templatesChanged } from "./templates.tsx";
-import { copyAndOpen, CopyDialog, type HomeNotice, HomeNoticeView, trashedOnPage } from "./home-parts.tsx";
+import { copyAndOpen, CopyDialog, trashedOnPage } from "./home-parts.tsx";
 import { DocsHome } from "./home.tsx";
 import {
   type CellFormat,
