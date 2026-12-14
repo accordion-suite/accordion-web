@@ -64,6 +64,7 @@
   --kind-ebook: #8a6d00;
   --kind-design: #4f46e5;
   --kind-file: #6b7685;
+  --kind-mail: #17345f;
 
   /* Note colors, soft enough that text reads on them. */
   --note-red: #f8cdc8;
@@ -190,6 +191,7 @@
     --kind-ebook: #e0c25a;
     --kind-design: #a5a1f7;
     --kind-file: #a4adba;
+    --kind-mail: #6478fa;
 
     --note-red: #5b2b2b;
     --note-orange: #5c3b21;
@@ -260,6 +262,7 @@
   --kind-ebook: #e0c25a;
   --kind-design: #a5a1f7;
   --kind-file: #a4adba;
+  --kind-mail: #6478fa;
 
   --note-red: #5b2b2b;
   --note-orange: #5c3b21;
@@ -759,6 +762,7 @@
   --kind-archive: #722902;
   --kind-spreadsheet: #329060;
   --kind-code: #006287;
+  --kind-mail: #14286f;
   --note-red: #fcb4ba;
   --note-orange: #fed6b7;
   --note-yellow: #fdeca0;
@@ -816,6 +820,7 @@
     --kind-archive: #b7956c;
     --kind-spreadsheet: #529143;
     --kind-code: #9ce4fc;
+    --kind-mail: #6068f8;
     --note-red: #562215;
     --note-orange: #5c3719;
     --note-yellow: #514b13;
@@ -865,6 +870,7 @@
   --kind-archive: #b7956c;
   --kind-spreadsheet: #529143;
   --kind-code: #9ce4fc;
+  --kind-mail: #6068f8;
   --note-red: #562215;
   --note-orange: #5c3719;
   --note-yellow: #514b13;
@@ -957,6 +963,12 @@
 :root[data-vision="friendly"] :is(.storage-ebook) {
   --pattern: radial-gradient(circle, transparent 1.8px, var(--pattern-ink) 2.2px 3.4px, transparent 3.8px);
   --pattern-size: 10px 10px;
+}
+
+/* Triangles. */
+:root[data-vision="friendly"] :is(.storage-mail) {
+  --pattern: linear-gradient(45deg, var(--pattern-ink) 50%, transparent 50%);
+  --pattern-size: 9px 9px;
 }
 
 .storage-legend-pattern {
@@ -2000,6 +2012,22 @@ dialog.search-options .dialog-close {
   font-size: 0.875rem;
 }
 
+/* New mail: who it's from, its subject, and its start on a line each. */
+.notification-subject {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.notification-subject + .notification-quote {
+  -webkit-line-clamp: 1;
+}
+
+.notifications-panel button.notifications-ask {
+  margin: 4px 16px 16px;
+}
+
 @media (max-width: 600px) {
   .notifications-panel {
     position: fixed;
@@ -2262,6 +2290,15 @@ main.page:has(> .page-head > .page-tools) {
   height: 18px;
 }
 
+/* A chip that's on or off has no arrow after its name. */
+.chip.switch {
+  padding-right: 14px;
+}
+
+.chip.switch.chosen {
+  padding-left: 8px;
+}
+
 /* Items as rows. */
 
 /* The row above a list: its filters, or what's selected. It keeps one
@@ -2284,7 +2321,7 @@ main.page:has(> .page-head > .page-tools) {
    line would make the row taller than the selection bar, so selecting would
    move the list and a double click would open the item below. Menus are
    fixed, so the scrolling doesn't cut them off. */
-.list-toolbar .filters {
+:is(.list-toolbar, .mail-tools) > .filters {
   flex: 1;
   flex-wrap: nowrap;
   align-self: stretch;
@@ -2298,13 +2335,13 @@ main.page:has(> .page-head > .page-tools) {
   scrollbar-width: none;
 }
 
-.list-toolbar .filters > * {
+:is(.list-toolbar, .mail-tools) > .filters > * {
   flex-shrink: 0;
 }
 
 /* Slate's row is too short for a ring outside the chip, so it goes just
    inside. */
-:root[data-style="slate"] .list-toolbar .filters > :focus-visible {
+:root[data-style="slate"] :is(.list-toolbar, .mail-tools) > .filters > :focus-visible {
   outline-offset: -3px;
 }
 
@@ -2728,6 +2765,11 @@ button.hover-card-star .icon {
 .kind-design {
   color: var(--kind-design);
 }
+.kind-mail {
+  display: flex;
+  color: var(--kind-mail);
+}
+
 .kind-file {
   color: var(--kind-file);
 }
@@ -5015,7 +5057,8 @@ dialog.shortcuts kbd {
   display: flex;
 }
 
-.storage-legend .item-icon {
+.storage-legend .item-icon,
+.storage-legend .kind-mail .icon {
   width: 20px;
   height: 20px;
 }
@@ -9948,7 +9991,10 @@ dialog.welcome button.quiet:hover {
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: round(40px * var(--density), 1px);
+  box-sizing: border-box;
+  /* As tall with the filters as with the buttons for what's selected, so
+     selecting doesn't move the list. */
+  height: calc(round(40px * var(--density), 1px) + 8px);
   margin: -4px 0 4px;
   padding: 4px 0;
   background: var(--panel);
@@ -10102,6 +10148,22 @@ a.mail-open-row {
 .mail-preview {
   margin-left: 0.5em;
   color: var(--muted);
+}
+
+.mail-preview mark {
+  font-weight: 600;
+  color: var(--text);
+  background: none;
+}
+
+.mail-row.selected .mail-preview mark {
+  color: inherit;
+}
+
+/* Rows and messages that keys go to stop under the bar over them. */
+.mail-open-row,
+.mail-fold {
+  scroll-margin: 60px 0 16px;
 }
 
 .mail-row.selected :is(.mail-preview, .mail-date, .mail-count, .mail-clip, .mail-star:not(.on)) {
@@ -10408,12 +10470,8 @@ a.mail-file-open:focus-visible {
 }
 
 @media (max-width: 800px) {
-  .mail-page > .mail-tools:not([role]) {
-    display: none;
-  }
-
-  /* What's selected takes the heading's place, so the list stays put. */
-  .mail-page:has(> .mail-tools > .selection-count) > .page-head {
+  /* The circles select, so the checkbox waits until one is. */
+  .mail-tools:not([role]) > input[type="checkbox"] {
     display: none;
   }
 

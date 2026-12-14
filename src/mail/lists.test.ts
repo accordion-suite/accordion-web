@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { NOTHING } from "./finding.ts";
 import {
   afterChange,
   depthOf,
@@ -24,7 +25,7 @@ test("pages and addresses lead to each other", () => {
     assert.ok(view, path);
     assert.equal(viewPath(view, view.open), path);
   }
-  assert.deepEqual(viewOf("/mail"), { list: "inbox", label: false, open: null });
+  assert.deepEqual(viewOf("/mail"), { list: "inbox", label: false, open: null, search: false, find: NOTHING });
   for (const path of ["/mail/nowhere", "/mail/inbox/a/b", "/mail/label", "/mail/label/a/b/c", "/mailbox"]) {
     assert.equal(viewOf(path), null, path);
   }
@@ -59,6 +60,7 @@ test("a row follows a change that leaves it where it is", () => {
     draft: false,
     draft_id: null,
     labels: ["l1"],
+    inbox: true,
   };
   const read = afterChange(row, "read");
   assert.equal(read.unread, false);

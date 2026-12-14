@@ -50,10 +50,13 @@ export interface MessageActions {
 
 export function ConversationMessages({
   conversation,
+  found,
   labels,
   actions,
 }: {
   conversation: OpenConversation;
+  /** The message a search found, which starts unfolded. */
+  found?: string;
   labels: readonly Mailbox[];
   actions: MessageActions;
 }) {
@@ -61,7 +64,9 @@ export function ConversationMessages({
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        conversation.messages.filter((message, at, all) => message.unread || at === all.length - 1).map((message) => message.id),
+        conversation.messages
+          .filter((message, at, all) => message.unread || message.id === found || at === all.length - 1)
+          .map((message) => message.id),
       ),
   );
   const known = useRef(new Set(conversation.messages.map((message) => message.id)));
@@ -158,6 +163,7 @@ function MessageArticle({
   return (
     <article
       class={open ? "mail-message" : "mail-message folded"}
+      data-message={message.id}
       aria-label={t("mail.messageFrom", { name: sender })}
       onContextMenu={open ? undefined : menu}
     >
@@ -353,6 +359,11 @@ export function MessageText({
       fold.title = t("mail.quoted");
       fold.setAttribute("aria-label", t("mail.quoted"));
     }
+    // Keys pressed in the message are for the page around it, such as Mail's
+    // shortcuts.
+    page.addEventListener("keydown", (event) => {
+      if (!document.dispatchEvent(new KeyboardEvent("keydown", event))) event.preventDefault();
+    });
     if (onWrite) {
       page.addEventListener("click", (event) => {
         const link = (event.target as Element | null)?.closest?.("a[href]");

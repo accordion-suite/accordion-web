@@ -14,7 +14,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { api, ApiError, modulesOn, type Session } from "../api.ts";
 import { BackIcon } from "../docs/icons.tsx";
-import { NameDialog } from "../drive/dialogs.tsx";
+import { NameDialog, ShortcutsDialog } from "../drive/dialogs.tsx";
 import { DownloadIcon, MoreIcon, PlusIcon, RestoreIcon, StarIcon, TrashIcon } from "../drive/icons.tsx";
 import { holdDrag, releaseDrag } from "../drive/move.ts";
 import { t, type MessageKey } from "../i18n.ts";
@@ -25,20 +25,29 @@ import { useLive } from "../shell/live.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { type HomeNotice, HomeNoticeView, menuAt } from "../shell/notice.tsx";
 import { PageTitle, useTabTitle } from "../shell/page.tsx";
-import { followLink, navigate, usePath } from "../shell/router.ts";
+import { PlaceSearch } from "../shell/place-search.tsx";
+import { followLink, navigate, usePath, useQueryString } from "../shell/router.ts";
 import { TopBar } from "../shell/top-bar.tsx";
+import { typing } from "../shell/typing.ts";
+import { hasOthers } from "./answering.ts";
 import { ComposeWindow, type Ending, type Start } from "./compose.tsx";
 import { ConversationRows, MoreRows, SelectionBar, Tool } from "./conversation-list.tsx";
 import { ConversationMessages } from "./conversation.tsx";
+import { FindBar } from "./finding-bar.tsx";
+import { anyFind, type Find } from "./finding.ts";
 import { DraftsIcon, InboxIcon, SentIcon, SpamIcon, UnreadIcon } from "./icons.tsx";
+import { keyGroups, keyReader, keysOn, type MailKey, setKeysOn } from "./keys.ts";
 import {
   afterChange,
   depthOf,
   labelTree,
   leavesList,
+  listKey,
   listOf,
+  type ListView,
   type MailView,
   nestedName,
+  searchPath,
   shortName,
   viewOf,
   viewPath,
@@ -64,7 +73,7 @@ import {
   saveToDrive,
   undoChange,
 } from "./mail-api.ts";
-import { loadDirectory } from "./people.ts";
+import { loadDirectory, useDirectory } from "./people.ts";
 
 /** The lists everyone has, in the sidebar's order. */
 const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon: ComponentChildren }[] = [
@@ -108,11 +117,42 @@ type Open =
   | { kind: "renameLabel"; label: Mailbox }
   | { kind: "deleteLabel"; label: Mailbox }
   | { kind: "delete"; count: number; run: () => Promise<unknown> }
-  | { kind: "empty"; list: "trash" | "spam" };
+  | { kind: "empty"; list: "trash" | "spam" }
+  | { kind: "keys" };
+
+/** Something to do with conversations, with its key if it has one. */
+interface Action {
+  label: string;
+  icon: ComponentChildren;
+  key?: MailKey;
+  run: () => void;
+}
+
+/** How Gmail's keys are shown beside what a menu's items do. */
+const KEY_NAMES: Partial<Record<MailKey, string>> = {
+  archive: "E",
+  spam: "!",
+  trash: "#",
+  read: "Shift+I",
+  unread: "Shift+U",
+  star: "S",
+  label: "L",
+  move: "V",
+};
+
+/** Keys for places, and what they lead to. */
+const GO: Partial<Record<MailKey, string>> = {
+  "go:inbox": "/mail/",
+  "go:starred": "/mail/starred",
+  "go:sent": "/mail/sent",
+  "go:drafts": "/mail/drafts",
+  "go:all": searchPath({}),
+};
 
 export function Mail({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const path = usePath();
-  const view = viewOf(path);
+  const query = useQueryString();
+  const view = viewOf(path, query);
   useEffect(() => rememberAppPage("mail", path), [path]);
   const [mailboxes, setMailboxes] = useState<Mailboxes | null>(null);
   const [failed, setFailed] = useState(false);
@@ -129,6 +169,13 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   /** The conversations being dragged, and the list they're in. */
   const dragged = useRef<{ view: MailView; ids: string[] } | null>(null);
   const list = useList(view);
+  const [keys, setKeys] = useState(keysOn);
+  /** What the keys do on the list, and in the conversation that's open. */
+  const pageKeys = useRef<((key: MailKey) => boolean) | null>(null);
+  const openKeys = useRef<((key: MailKey) => boolean) | null>(null);
+  /** The row to go to once the list shows it, after a key took the one
+   * before it away, or went back from its conversation. */
+  const focusNext = useRef<string | null>(null);
 
   const loadSidebar = () =>
     loadMailboxes().then(
@@ -143,7 +190,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     void loadDirectory();
   }, []);
   useLive("mail", () => void loadSidebar());
-  useEffect(() => setSidebarOpen(false), [path]);
+  useEffect(() => setSidebarOpen(false), [path, query]);
 
   const labels = labelTree(mailboxes?.mailboxes ?? []);
   const driveOn = modulesOn(session).includes("drive");
@@ -156,7 +203,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   };
 
   /** What a list is called. */
-  function nameOf(where: Pick<MailView, "list" | "label">): string {
+  function nameOf(where: ListView): string {
+    if (where.search) {
+      if (where.find?.q) return t("search.titleFor", { words: where.find.q });
+      return where.find && (anyFind(where.find) || where.find.in) ? t("search.results") : t("mail.allMail");
+    }
     if (where.label) return labelName(where.list);
     const known = LISTS.find((one) => one.list === where.list);
     return known ? t(known.name) : "";
@@ -236,6 +287,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     setMenu({ label, entries, on, place: { under: event.currentTarget }, byKeyboard: event.detail === 0, align: "end" });
   }
 
+  /** Opens a menu a key asked for. */
+  function openMenuAt(under: Element, on: string, label: string, entries: MenuEntry[]) {
+    setMenu({ label, entries, on, place: { under }, byKeyboard: true });
+  }
+
   // Labels.
 
   function newLabel(parent: string | null, then?: (id: string) => void) {
@@ -297,9 +353,9 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
    * the list. */
   function actionsFor(
     from: MailView,
-    rows: readonly Pick<Conversation, "id" | "labels" | "unread" | "starred">[],
+    rows: readonly RowState[],
     gone?: () => void,
-  ) {
+  ): { main: Action[]; more: MenuEntry[]; removed: boolean } {
     const ids = rows.map((row) => row.id);
     const act = (what: Change) => () => {
       void change(from, ids, what);
@@ -308,17 +364,21 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     const removed = from.list === "trash" || from.list === "spam";
     const unread = rows.some((row) => row.unread);
     const starred = rows.every((row) => row.starred);
-    const main: { label: string; icon: ComponentChildren; run: () => void }[] = [];
+    const key = (name: MailKey) => (keys ? KEY_NAMES[name] : undefined);
+    const main: Action[] = [];
     if (from.list === "trash") main.push({ label: t("mail.doRestore"), icon: <RestoreIcon />, run: act("restore") });
     else if (from.list === "spam") main.push({ label: t("mail.doNotSpam"), icon: <InboxIcon />, run: act("restore") });
-    else if (from.list === "archive") main.push({ label: t("mail.doInbox"), icon: <InboxIcon />, run: act("inbox") });
-    else main.push({ label: t("mail.doArchive"), icon: <ArchiveIcon />, run: act("archive") });
-    if (!removed && from.list !== "drafts") main.push({ label: t("mail.doSpam"), icon: <SpamIcon />, run: act("spam") });
+    else if (rows.some((row) => row.inbox))
+      main.push({ label: t("mail.doArchive"), icon: <ArchiveIcon />, key: "archive", run: act("archive") });
+    else if (from.list !== "drafts") main.push({ label: t("mail.doInbox"), icon: <InboxIcon />, run: act("inbox") });
+    if (!removed && from.list !== "drafts")
+      main.push({ label: t("mail.doSpam"), icon: <SpamIcon />, key: "spam", run: act("spam") });
     main.push(
       removed
         ? {
             label: t("mail.doDelete"),
             icon: <TrashIcon />,
+            key: "trash",
             run: () =>
               setOpen({
                 kind: "delete",
@@ -331,11 +391,19 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                 },
               }),
           }
-        : { label: t("mail.doTrash"), icon: <TrashIcon />, run: act("trash") },
+        : { label: t("mail.doTrash"), icon: <TrashIcon />, key: "trash", run: act("trash") },
     );
     const more: MenuEntry[] = [
-      { label: unread ? t("mail.doRead") : t("mail.doUnread"), onSelect: act(unread ? "read" : "unread") },
-      { label: starred ? t("mail.doUnstar") : t("mail.doStar"), onSelect: act(starred ? "unstar" : "star") },
+      {
+        label: unread ? t("mail.doRead") : t("mail.doUnread"),
+        shortcut: key(unread ? "read" : "unread"),
+        onSelect: act(unread ? "read" : "unread"),
+      },
+      {
+        label: starred ? t("mail.doUnstar") : t("mail.doStar"),
+        shortcut: key("star"),
+        onSelect: act(starred ? "unstar" : "star"),
+      },
     ];
     if (!removed) {
       more.push(
@@ -391,6 +459,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
 
   let page: ComponentChildren;
   if (!view || (view.label && mailboxes && !labels.some((label) => label.id === view.list))) {
+    pageKeys.current = null;
     page = (
       <main class="page narrow">
         <PageTitle>{view ? t("mail.labels") : t("notFound.title")}</PageTitle>
@@ -400,16 +469,68 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   } else {
     const here = view;
     const name = nameOf(view);
-    const empty = LISTS.find((one) => one.list === view.list)?.empty ?? "mail.emptyLabel";
+    const narrowed = anyFind(view.find);
+    const empty: MessageKey = narrowed
+      ? "search.empty"
+      : (LISTS.find((one) => one.list === view.list)?.empty ?? (view.search ? "mail.emptyInbox" : "mail.emptyLabel"));
+    const removedList = !view.search && !narrowed && (view.list === "trash" || view.list === "spam");
     const { rows, selected } = list;
     const chosen = (rows ?? []).filter((row) => selected.has(row.id));
     const bar = actionsFor(view, chosen);
+    const places: [string, string][] = [
+      ...LISTS.map(({ list: one, name: key }): [string, string] => [one, t(key)]),
+      ...labels.map((label): [string, string] => [label.id, label.name]),
+    ];
+    pageKeys.current = (key) => {
+      const all = rows ?? [];
+      const focused = document.activeElement?.closest<HTMLElement>(".mail-row")?.dataset["row"];
+      const at = all.findIndex((row) => row.id === focused);
+      if (key === "older" || key === "newer") {
+        const to = at < 0 ? all[0] : all[at + (key === "older" ? 1 : -1)];
+        const link = to && rowLink(to.id);
+        link?.focus();
+        link?.scrollIntoView({ block: "nearest" });
+        return true;
+      }
+      if (key === "all" || key === "none") {
+        list.select(key === "all" ? all.map((row) => row.id) : []);
+        return true;
+      }
+      const row = all[at];
+      if (key === "open") {
+        rowLink(row?.id ?? "")?.click();
+        return row !== undefined;
+      }
+      if (key === "select") {
+        if (row) list.toggle(row.id, false);
+        return row !== undefined;
+      }
+      // What's selected, or else the row the keys are on.
+      const on = chosen.length > 0 ? chosen : row ? [row] : [];
+      if (on.length === 0) return false;
+      const { main, more } = actionsFor(here, on);
+      const left = new Set(on.map((one) => one.id));
+      const next =
+        row && (all.slice(at).find((one) => !left.has(one.id)) ?? all.slice(0, at).findLast((one) => !left.has(one.id)));
+      const under =
+        chosen.length > 0
+          ? document.querySelector(".mail-page:not([hidden]) > .mail-tools [aria-haspopup]")
+          : row && document.querySelector(`.mail-row[data-row="${CSS.escape(row.id)}"]`);
+      const done = actWith(key, main, more, (label, entries) => {
+        if (under) openMenuAt(under, chosen.length > 0 ? "bar" : row!.id, label, entries);
+      });
+      // If its row goes, the keys go on from the next one.
+      if (done && (key === "archive" || key === "spam" || key === "trash") && leavesList(here, key)) {
+        focusNext.current = next?.id ?? null;
+      }
+      return done;
+    };
     page = (
       <>
         <main class="page mail-page" hidden={view.open !== null}>
           <div class="page-head">
             <PageTitle tab={view.open ? undefined : tabTitle(name, view, inbox)}>{name}</PageTitle>
-            {(view.list === "trash" || view.list === "spam") && rows && rows.length > 0 && (
+            {removedList && rows && rows.length > 0 && (
               <button
                 type="button"
                 class="secondary"
@@ -419,8 +540,32 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
               </button>
             )}
           </div>
-          {(view.list === "trash" || view.list === "spam") && mailboxes && rows && rows.length > 0 && (
+          {removedList && mailboxes && rows && rows.length > 0 && (
             <p class="hint">{t("mail.removedAfter", { count: mailboxes.trash_days })}</p>
+          )}
+          {(narrowed || view.search || (rows && rows.length > 0)) && (
+            <SelectionBar
+              count={chosen.length}
+              all={chosen.length === rows?.length}
+              some={chosen.length > 0}
+              empty={!rows || rows.length === 0}
+              filters={<FindBar view={view} places={places} />}
+              onAll={() => list.select((rows ?? []).map((row) => row.id))}
+              onClear={() => list.select([])}
+            >
+              {bar.main.map((action) => (
+                <Tool key={action.label} label={action.label} onClick={action.run}>
+                  {action.icon}
+                </Tool>
+              ))}
+              <Tool
+                label={t("mail.more")}
+                menu={menu?.on === "bar"}
+                onClick={(event) => buttonMenu(event, "bar", t("mail.actions"), bar.more)}
+              >
+                <MoreIcon />
+              </Tool>
+            </SelectionBar>
           )}
           {list.error || failed ? (
             <p class="error" role="alert">
@@ -432,26 +577,6 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             <p class="hint">{t(empty)}</p>
           ) : (
             <>
-              <SelectionBar
-                count={chosen.length}
-                all={chosen.length === rows.length}
-                some={chosen.length > 0}
-                onAll={() => list.select(rows.map((row) => row.id))}
-                onClear={() => list.select([])}
-              >
-                {bar.main.map((action) => (
-                  <Tool key={action.label} label={action.label} onClick={action.run}>
-                    {action.icon}
-                  </Tool>
-                ))}
-                <Tool
-                  label={t("mail.more")}
-                  menu={menu?.on === "bar"}
-                  onClick={(event) => buttonMenu(event, "bar", t("mail.actions"), bar.more)}
-                >
-                  <MoreIcon />
-                </Tool>
-              </SelectionBar>
               <ConversationRows
                 view={view}
                 rows={rows}
@@ -467,7 +592,12 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                     const on = selected.has(row.id) ? chosen : [row];
                     const { main, more } = actionsFor(here, on);
                     const entries: MenuEntry[] = [
-                      ...main.map((action) => ({ label: action.label, icon: action.icon, onSelect: action.run })),
+                      ...main.map((action) => ({
+                        label: action.label,
+                        icon: action.icon,
+                        shortcut: keys && action.key ? KEY_NAMES[action.key] : undefined,
+                        onSelect: action.run,
+                      })),
                       SEPARATOR,
                       ...more,
                     ];
@@ -498,8 +628,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         </main>
         {view.open && (
           <ConversationPage
-            key={`${view.list}/${view.open}`}
+            key={`${listKey(view)} ${view.open}`}
             view={view}
+            found={rows?.find((row) => row.id === view.open)?.found?.message}
+            keys={openKeys}
+            onMenuAt={openMenuAt}
             id={view.open}
             place={name}
             labels={labels}
@@ -522,6 +655,93 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
       </>
     );
   }
+
+  // Gmail's keys.
+
+  const readKey = useRef(keyReader());
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  onKey.current = (event) => {
+    const target = event.target;
+    if (event.defaultPrevented || typing(target) || document.querySelector("dialog[open]")) return;
+    if (target instanceof Element && target.closest("[role=menu], .mail-compose, select")) return;
+    const key = readKey.current(event, keys);
+    if (key && doKey(key)) event.preventDefault();
+  };
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => onKey.current(event);
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, []);
+
+  function doKey(key: MailKey): boolean {
+    const place = GO[key];
+    if (place) {
+      navigate(place);
+      return true;
+    }
+    switch (key) {
+      case "help":
+        setOpen({ kind: "keys" });
+        return true;
+      case "compose":
+        write({ kind: "new" });
+        return true;
+      case "search":
+        document.querySelector<HTMLInputElement>(".top-bar .search input")?.select();
+        return true;
+      case "undo": {
+        const undo = notice?.undo;
+        if (!undo) return false;
+        setNotice(null);
+        void undo();
+        return true;
+      }
+    }
+    if (view?.open) {
+      if (key === "older" || key === "newer") return step(key === "older" ? 1 : -1);
+      return openKeys.current?.(key) ?? false;
+    }
+    return pageKeys.current?.(key) ?? false;
+  }
+
+  /** Opens the conversation after the one that's open, or before it. */
+  function step(by: number): boolean {
+    const all = list.rows ?? [];
+    const at = all.findIndex((row) => row.id === view?.open);
+    // Reading it may have taken it out of the list, such as of what's
+    // unread. Then the next one has its place.
+    const was = lastOpen.current?.id === view?.open ? lastOpen.current : null;
+    const next = at >= 0 ? all[at + by] : was ? all[by > 0 ? was.at : was.at - 1] : undefined;
+    if (!view || !next || next.draft_id) return false;
+    // In its place, so going back still goes to the list.
+    navigate(viewPath(view, next.id), { replace: true });
+    return true;
+  }
+
+  function rowLink(id: string): HTMLElement | null {
+    return document.querySelector<HTMLElement>(`.mail-row[data-row="${CSS.escape(id)}"] .mail-open-row`);
+  }
+
+  // Back from a conversation, its row has the focus again, or the one that
+  // took its place.
+  const lastOpen = useRef<{ id: string; at: number } | null>(null);
+  useEffect(() => {
+    if (view?.open) {
+      const at = list.rows?.findIndex((row) => row.id === view.open) ?? -1;
+      if (at >= 0) lastOpen.current = { id: view.open, at };
+      return;
+    }
+    const last = lastOpen.current;
+    lastOpen.current = null;
+    if (!last || !list.rows || (document.activeElement !== document.body && document.activeElement !== null)) return;
+    (rowLink(last.id) ?? rowLink(list.rows[Math.min(last.at, list.rows.length - 1)]?.id ?? ""))?.focus({ preventScroll: true });
+  }, [view?.open, list.rows]);
+  useEffect(() => {
+    const id = focusNext.current;
+    if (!id) return;
+    focusNext.current = null;
+    rowLink(id)?.focus();
+  }, [list.rows]);
 
   let dialog: ComponentChildren = null;
   if (open?.kind === "newLabel") {
@@ -587,6 +807,25 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         onClose={close}
       />
     );
+  } else if (open?.kind === "keys") {
+    dialog = (
+      <ShortcutsDialog groups={keyGroups()} onClose={close}>
+        <label class="choice">
+          <input
+            type="checkbox"
+            checked={keys}
+            onChange={(event) => {
+              setKeysOn(event.currentTarget.checked);
+              setKeys(event.currentTarget.checked);
+            }}
+          />
+          <span class="choice-text">
+            <strong>{t("mail.keysUse")}</strong>
+            <span class="hint">{t("mail.keysUseHint")}</span>
+          </span>
+        </label>
+      </ShortcutsDialog>
+    );
   } else if (open?.kind === "empty") {
     const which = open.list;
     const trash = which === "trash";
@@ -624,7 +863,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             class={count > 0 && where.list !== "drafts" ? "place mail-place unread" : "place mail-place"}
             href={viewPath(where)}
             onClick={followLink}
-            aria-current={view?.list === where.list ? "page" : undefined}
+            aria-current={view && !view.search && view.list === where.list ? "page" : undefined}
             style={depth > 0 ? { paddingLeft: `${36 + depth * 20}px` } : undefined}
           >
             {icon}
@@ -655,7 +894,9 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         settings="/settings/account"
         menuOpen={sidebarOpen}
         onMenu={() => setSidebarOpen(!sidebarOpen)}
-      />
+      >
+        <PlaceSearch searched={view?.search ? view.find.q : ""} label={t("mail.searchLabel")} base="/mail" />
+      </TopBar>
       <nav id="sidebar" class="sidebar" aria-label={t("mail.places")}>
         <button type="button" class="new-button" onClick={() => write({ kind: "new" })}>
           <EditIcon />
@@ -696,7 +937,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         </ul>
       </nav>
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
-      <Scroller at={view ? `${view.list}/${view.open ?? ""}` : ""} list={view?.open === null ? (view?.list ?? "") : null}>
+      <Scroller at={view ? `${listKey(view)} ${view.open ?? ""}` : ""} list={view?.open === null ? listKey(view) : null}>
         {page}
       </Scroller>
       {menu && (
@@ -731,9 +972,38 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   );
 }
 
+/** Does what one of Mail's keys asks with conversations, if it's among
+ * what can be done. `open` shows the choices of one that has some. */
+function actWith(
+  key: MailKey,
+  main: readonly Action[],
+  more: readonly MenuEntry[],
+  open: (label: string, entries: MenuEntry[]) => void,
+): boolean {
+  const action = main.find((one) => one.key === key);
+  if (action) {
+    action.run();
+    return true;
+  }
+  const labels: Partial<Record<MailKey, string[]>> = {
+    star: [t("mail.doStar"), t("mail.doUnstar")],
+    read: [t("mail.doRead")],
+    unread: [t("mail.doUnread")],
+    label: [t("mail.doLabel")],
+    move: [t("mail.doMove")],
+  };
+  for (const entry of more) {
+    if (entry === SEPARATOR || !labels[key]?.includes(entry.label)) continue;
+    if (entry.submenu) open(entry.label, [...entry.submenu]);
+    else entry.onSelect?.();
+    return true;
+  }
+  return false;
+}
+
 /** Inbox's tab says how much is unread, as Gmail's does. */
 function tabTitle(name: string, view: MailView, inbox: Mailbox | undefined): string {
-  return view.list === "inbox" && inbox && inbox.count > 0 ? `(${inbox.count}) ${name}` : name;
+  return !view.search && view.list === "inbox" && inbox && inbox.count > 0 ? `(${inbox.count}) ${name}` : name;
 }
 
 /** The panel the page scrolls in. A conversation starts at its top, and
@@ -761,7 +1031,7 @@ function Scroller({ at, list, children }: { at: string; list: string | null; chi
 /** The rows of the list at `view`, as far as they've loaded, and which are
  * selected. They stay while a conversation in the list is open. */
 function useList(view: MailView | null) {
-  const name = view?.list ?? null;
+  const name = view && listKey(view);
   const [rows, setRows] = useState<Conversation[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -774,14 +1044,14 @@ function useList(view: MailView | null) {
   state.current = { rows, next };
 
   /** Loads the list again, as far down as it went. */
-  async function load(list: string) {
+  async function load(from: MailView) {
     const mine = (turn.current += 1);
     const wanted = state.current.rows?.length ?? 0;
     try {
       let found: Conversation[] = [];
       let after: string | null = null;
       do {
-        const page = await loadConversations(list, after);
+        const page = await loadConversations(from.list, from.find, after);
         if (turn.current !== mine) return;
         found = [...found, ...page.conversations];
         after = page.next;
@@ -803,15 +1073,17 @@ function useList(view: MailView | null) {
     setError("");
     setSelected(new Set());
     lastPicked.current = null;
-    if (name) void load(name);
+    if (view) void load(view);
     return () => {
       turn.current += 1;
     };
   }, [name]);
   const reload = () => {
-    if (name) void load(name);
+    if (view) void load(view);
   };
   useLive("mail", reload);
+  // A message's words can be found a moment after it arrives.
+  useLive("mail.search", () => view?.search && reload());
 
   return {
     rows,
@@ -821,10 +1093,10 @@ function useList(view: MailView | null) {
     reload,
     async loadMore() {
       const { rows: now, next: after } = state.current;
-      if (!name || !after || !now) return;
+      if (!view || !after || !now) return;
       const mine = (turn.current += 1);
       try {
-        const page = await loadConversations(name, after);
+        const page = await loadConversations(view.list, view.find, after);
         if (turn.current !== mine) return;
         const known = new Set(now.map((row) => row.id));
         setRows([...now, ...page.conversations.filter((row) => !known.has(row.id))]);
@@ -853,7 +1125,7 @@ function useList(view: MailView | null) {
     },
     /** Shows a change before the server says it's made. */
     follow(from: MailView, ids: readonly string[], what: Change, label?: string) {
-      if (from.list !== name) return;
+      if (listKey(from) !== name) return;
       // A load from before the change would bring the rows back.
       turn.current += 1;
       const changed = new Set(ids);
@@ -870,10 +1142,13 @@ function useList(view: MailView | null) {
   };
 }
 
-type RowState = Pick<Conversation, "id" | "labels" | "unread" | "starred">;
+type RowState = Pick<Conversation, "id" | "labels" | "unread" | "starred" | "inbox">;
 
 function ConversationPage({
   view,
+  found,
+  keys,
+  onMenuAt,
   id,
   place,
   labels,
@@ -889,15 +1164,17 @@ function ConversationPage({
   driveOn,
 }: {
   view: MailView;
+  /** The message a search found in it. */
+  found: string | undefined;
+  /** Where it says what Mail's keys do here. */
+  keys: { current: ((key: MailKey) => boolean) | null };
+  onMenuAt: (under: Element, on: string, label: string, entries: MenuEntry[]) => void;
   id: string;
   /** The list's name, which the back button says. */
   place: string;
   labels: readonly Mailbox[];
   menuOn: string | null;
-  actionsFor: (
-    row: RowState,
-    gone: () => void,
-  ) => { main: { label: string; icon: ComponentChildren; run: () => void }[]; more: MenuEntry[]; removed: boolean };
+  actionsFor: (row: RowState, gone: () => void) => { main: Action[]; more: MenuEntry[]; removed: boolean };
   onMenu: (event: TargetedMouseEvent<HTMLButtonElement>, on: string, label: string, entries: MenuEntry[]) => void;
   onMessageMenu: (event: MouseEvent, message: Message, entries: MenuEntry[]) => void;
   onRead: (id: string) => void;
@@ -908,6 +1185,7 @@ function ConversationPage({
   driveOn: boolean;
 }) {
   const [conversation, setConversation] = useState<OpenConversation | null>(null);
+  const directory = useDirectory();
   const [error, setError] = useState("");
   const read = useRef(false);
   const back = () => navigate(viewPath(view));
@@ -951,8 +1229,49 @@ function ConversationPage({
     // It's been read by now, so the menu offers to mark it as unread.
     unread: false,
     starred: conversation?.messages.some((message) => message.starred) ?? false,
+    inbox: conversation?.inbox ?? false,
   };
   const { main, more, removed } = actionsFor(row, leave);
+
+  keys.current = (key) => {
+    if (key === "back") {
+      back();
+      return true;
+    }
+    if (!conversation) return false;
+    const articles = [...document.querySelectorAll<HTMLElement>(".mail-open .mail-message")];
+    const at = articles.findIndex((article) => article.contains(document.activeElement));
+    if (key === "next" || key === "previous") {
+      // From nowhere, the newest is where reading starts.
+      const to = at < 0 ? articles.length - 1 : at + (key === "next" ? 1 : -1);
+      const fold = articles[to]?.querySelector<HTMLElement>(".mail-fold");
+      fold?.focus();
+      fold?.scrollIntoView({ block: "nearest" });
+      return true;
+    }
+    if (key === "open") {
+      articles[at]?.querySelector<HTMLElement>(".mail-fold")?.click();
+      return at >= 0;
+    }
+    if (key === "reply" || key === "replyAll" || key === "forward") {
+      const written = conversation.messages.filter((message) => !message.draft);
+      const message = written.find((one) => one.id === articles[at]?.dataset["message"]) ?? written.at(-1);
+      if (removed || !message || message.reading !== "done") return false;
+      const how = key === "replyAll" && !hasOthers(message, directory) ? "reply" : key;
+      onWrite({ kind: "answer", how, message, subject: conversation.subject });
+      return true;
+    }
+    return actWith(key, main, more, (label, entries) => {
+      const button = document.querySelector(".mail-open > .mail-tools [aria-haspopup]");
+      if (button) onMenuAt(button, "open", label, entries);
+    });
+  };
+  useEffect(
+    () => () => {
+      keys.current = null;
+    },
+    [],
+  );
 
   async function changeMessage(message: Message, what: Change, says?: string) {
     try {
@@ -1015,6 +1334,7 @@ function ConversationPage({
       ) : (
         <ConversationMessages
           conversation={conversation}
+          found={found}
           labels={labels}
           actions={{
             menuOn,

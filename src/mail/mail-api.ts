@@ -1,6 +1,7 @@
 // Mail's API (decision 44), as the server's `/api/mail` has it.
 
 import { api, send } from "../api.ts";
+import { type Find, findParams } from "./finding.ts";
 
 /** The mailboxes everyone has. */
 export type Role = "inbox" | "drafts" | "sent" | "archive" | "spam" | "trash";
@@ -23,7 +24,8 @@ export interface Mailboxes {
   trash_days: number;
 }
 
-/** A list's name in the API: a role, "starred", or a label's ID. */
+/** A list's name in the API: a role, "starred", "all" for everything but
+ * Trash and Spam, or a label's ID. */
 export type ListName = string;
 
 /** Someone who wrote in a conversation. */
@@ -52,6 +54,15 @@ export interface Conversation {
   /** The draft, when that's all there is to it. */
   draft_id: string | null;
   labels: string[];
+  /** Whether any of it is in Inbox. */
+  inbox: boolean;
+  /** What a search found in it. */
+  found?: {
+    /** The newest message that has everything asked for. */
+    message: string;
+    /** Its text around the words, unless the row shows them anyway. */
+    line?: { text: string; matched: boolean }[];
+  };
 }
 
 export interface Person {
@@ -102,6 +113,7 @@ export interface OpenConversation {
   id: string;
   subject: string;
   labels: string[];
+  inbox: boolean;
   /** Oldest first. */
   messages: Message[];
 }
@@ -131,13 +143,15 @@ export function loadMailboxes(): Promise<Mailboxes> {
   return api("GET", "/api/mail/mailboxes");
 }
 
-/** A page of a list, newest first, after the page before's `next`. */
+/** A page of a list, newest first, after the page before's `next`, with
+ * what's in `find`. */
 export function loadConversations(
   list: ListName,
+  find: Find,
   after: string | null = null,
 ): Promise<{ conversations: Conversation[]; next: string | null }> {
-  const more = after ? `&after=${encodeURIComponent(after)}` : "";
-  return api("GET", `/api/mail/conversations?in=${encodeURIComponent(list)}${more}`);
+  const query = new URLSearchParams([["in", list], ...findParams(find), ...(after ? [["after", after]] : [])]);
+  return api("GET", `/api/mail/conversations?${query}`);
 }
 
 export function loadConversation(id: string, list: ListName): Promise<OpenConversation> {

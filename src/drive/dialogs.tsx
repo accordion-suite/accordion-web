@@ -1319,12 +1319,22 @@ function KeysShown({ keys }: { keys: Keys }) {
 }
 
 /** Lists keyboard shortcuts: Drive's, or another app's `groups`. */
-export function ShortcutsDialog({ groups, onClose }: { groups?: readonly ShortcutGroup[]; onClose: () => void }) {
+export function ShortcutsDialog({
+  groups,
+  onClose,
+  children,
+}: {
+  groups?: readonly ShortcutGroup[];
+  onClose: () => void;
+  /** What stands over the list, such as a switch for the shortcuts. */
+  children?: ComponentChildren;
+}) {
   const shown =
     groups ??
     SHORTCUTS.map(([title, keys]) => ({ title: t(title), shortcuts: keys.map(([key, does]) => [key, t(does)] as const) }));
   return (
     <Dialog title={t("shortcuts.title")} class="shortcuts" onClose={onClose}>
+      {children}
       <p class="hint">{t("shortcuts.mac")}</p>
       {shown.map(({ title, shortcuts }) => (
         <section key={title}>

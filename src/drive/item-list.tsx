@@ -21,6 +21,7 @@ import { formatDate, formatSize, t } from "../i18n.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { PageThumbnail } from "../shell/page-thumbnail.tsx";
 import { followLink, navigate, useQuery } from "../shell/router.ts";
+import { typing } from "../shell/typing.ts";
 import { ViewToggle } from "../shell/view-toggle.tsx";
 import { clip, clippable, clipText, useClipped } from "./clipboard.ts";
 import { languageOfName } from "./highlight.ts";
@@ -61,7 +62,7 @@ import {
   thumbnailAddress,
 } from "./item.ts";
 import { placeName } from "./places.ts";
-import { typing, useDrive } from "./layout.tsx";
+import { useDrive } from "./layout.tsx";
 import { changeable, isLost, isShortcut } from "./shortcuts.ts";
 import { useDriveSettings } from "./preferences.ts";
 import { dropProps, endDrag, naming, startDrag } from "./move.ts";

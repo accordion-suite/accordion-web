@@ -5,12 +5,13 @@
 
 import { formatPercent, formatSize, t } from "../i18n.ts";
 import { named, TYPES, typeIcon } from "./filter-bar.tsx";
+import { MailIcon } from "../mail/icons.tsx";
 import { ItemIcon } from "./icons.tsx";
 import type { Usage } from "./layout.tsx";
 import { TYPE_KINDS } from "./types.ts";
 
 /** How much space one type of file takes, from `/api/drive/usage/types`.
- * The type is null for files of no type. */
+ * The type is null for files of no type, and "mail" for what Mail keeps. */
 export interface TypeUsage {
   type: string | null;
   bytes: number;
@@ -24,6 +25,11 @@ export function usedText(used: number, limit: number | null): string {
     : t("drive.storageUsed", { used: size, quota: formatSize(limit) });
 }
 
+/** What each type is called. */
+function typeNames(): Map<string, string> {
+  return new Map([...named(TYPES), ["mail", t("apps.mail")]]);
+}
+
 /** What the bar is out of: the limit, or with none, what's used, so the
  * types share the bar. Someone over their limit fills it. */
 function wholeOf(usage: Usage): number {
@@ -35,7 +41,7 @@ function wholeOf(usage: Usage): number {
  * isn't the only way to match it to the list (decision 38). */
 export function StorageBar({ usage, types }: { usage: Usage; types?: readonly TypeUsage[] }) {
   const whole = wholeOf(usage);
-  const names = new Map(named(TYPES));
+  const names = typeNames();
   // Without a limit, the plain bar has nothing to measure against.
   const used = usage.quota === null ? 0 : usage.used / whole;
   return (
@@ -55,7 +61,7 @@ export function StorageBar({ usage, types }: { usage: Usage; types?: readonly Ty
 }
 
 function kindOf(type: string | null): string {
-  return (type && TYPE_KINDS[type]) || "file";
+  return type === "mail" ? "mail" : (type && TYPE_KINDS[type]) || "file";
 }
 
 /** Each type's icon, in the color its part of the bar has, with its name,
@@ -64,14 +70,22 @@ function kindOf(type: string | null): string {
  * of what's used. */
 export function TypeLegend({ usage, types }: { usage: Usage; types: readonly TypeUsage[] }) {
   const whole = wholeOf(usage);
-  const names = new Map(named(TYPES));
+  const names = typeNames();
   const free = usage.quota === null ? 0 : Math.max(usage.quota - usage.used, 0);
   return (
     <ul class="storage-legend">
       {types.map((each) => (
         <li key={each.type ?? ""}>
           <span class="storage-legend-icon" aria-hidden="true">
-            {each.type ? typeIcon(each.type) : <ItemIcon item={{ kind: "file", name: "", type: null }} />}
+            {each.type === "mail" ? (
+              <span class="kind-mail">
+                <MailIcon />
+              </span>
+            ) : each.type ? (
+              typeIcon(each.type)
+            ) : (
+              <ItemIcon item={{ kind: "file", name: "", type: null }} />
+            )}
           </span>
           <span
             class={`storage-legend-pattern storage-${kindOf(each.type)}`}

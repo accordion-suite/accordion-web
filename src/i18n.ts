@@ -130,6 +130,12 @@ export function formatCalendarDay(date: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(year!, month! - 1, day));
 }
 
+/** Two calendar dates and what's between, such as "Dec 10 – 12, 2026". */
+export function formatCalendarDays(start: string, end: string): string {
+  const date = (text: string) => new Date(`${text}T00:00`);
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).formatRange(date(start), date(end));
+}
+
 /** An hour of the day, such as "3 AM". */
 export function formatHour(hour: number): string {
   return new Intl.DateTimeFormat(locale, { hour: "numeric" }).format(new Date(2000, 0, 1, hour));

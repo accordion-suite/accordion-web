@@ -2,35 +2,66 @@
 // drawn.
 
 import { getLocale } from "../i18n.ts";
+import { type Find, findQuery, NOTHING, readFind } from "./finding.ts";
 import type { Change, Conversation, ListName, Mailbox, Role, Writer } from "./mail-api.ts";
 
 /** A page of Mail: one of its lists, and the conversation open in it. */
 export interface MailView {
+  /** For the search page, the list it looks in. */
   list: ListName;
   /** Whether the list is a label, whose name in the API is its ID. */
   label: boolean;
   open: string | null;
+  /** Whether it's the search page, and what the list is narrowed to. */
+  search: boolean;
+  find: Find;
 }
+
+/** A list, without what's open in it. */
+export type ListView = Pick<MailView, "list" | "label"> & Partial<Pick<MailView, "search" | "find">>;
 
 const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "archive", "spam", "trash"];
 
-/** The page at `path`, such as `/mail/archive/{conversation}` or
- * `/mail/label/{label}`, or null if it isn't one of Mail's. */
-export function viewOf(path: string): MailView | null {
+/** The page at `path`, such as `/mail/archive/{conversation}`,
+ * `/mail/label/{label}`, or `/mail/search`, with what the address's query
+ * narrows it to, or null if it isn't one of Mail's. */
+export function viewOf(path: string, query = ""): MailView | null {
   const parts = path.split("/").filter((part) => part !== "");
   if (parts[0] !== "mail") return null;
-  if (parts.length === 1) return { list: "inbox", label: false, open: null };
+  const find = readFind(query, false);
+  if (parts.length === 1) return { list: "inbox", label: false, open: null, search: false, find };
   if (parts[1] === "label" && parts[2]) {
-    return parts.length <= 4 ? { list: parts[2], label: true, open: parts[3] ?? null } : null;
+    return parts.length <= 4 ? { list: parts[2], label: true, open: parts[3] ?? null, search: false, find } : null;
   }
-  if (!LISTS.includes(parts[1]!) || parts.length > 3) return null;
-  return { list: parts[1]!, label: false, open: parts[2] ?? null };
+  if (parts.length > 3) return null;
+  if (parts[1] === "search") {
+    const asked = readFind(query, true);
+    return { list: asked.in || "all", label: false, open: parts[2] ?? null, search: true, find: asked };
+  }
+  if (!LISTS.includes(parts[1]!)) return null;
+  return { list: parts[1]!, label: false, open: parts[2] ?? null, search: false, find };
 }
 
 /** The address of a list, or of a conversation open in it. */
-export function viewPath(view: Pick<MailView, "list" | "label">, open: string | null = null): string {
-  const list = view.label ? `/mail/label/${view.list}` : view.list === "inbox" && !open ? "/mail/" : `/mail/${view.list}`;
-  return open ? `${list}/${open}` : list;
+export function viewPath(view: ListView, open: string | null = null): string {
+  const list = view.search
+    ? "/mail/search"
+    : view.label
+      ? `/mail/label/${view.list}`
+      : view.list === "inbox" && !open
+        ? "/mail/"
+        : `/mail/${view.list}`;
+  return `${open ? `${list}/${open}` : list}${findQuery(view.find ?? NOTHING)}`;
+}
+
+/** What tells a list from every other, narrowed as it is. */
+export function listKey(view: ListView): string {
+  return viewPath({ ...view, label: view.label && !view.search });
+}
+
+/** The search page for `find`. */
+export function searchPath(find: Partial<Find>): string {
+  return viewPath({ list: "all", label: false, search: true, find: { ...NOTHING, ...find } });
 }
 
 /** The list a mailbox opens. */
@@ -77,6 +108,9 @@ export function afterChange(row: Conversation, change: Change, label?: string): 
     case "star":
     case "unstar":
       return { ...row, starred: change === "star" };
+    case "archive":
+    case "inbox":
+      return { ...row, inbox: change === "inbox" };
     case "label":
     case "move":
       return label && !row.labels.includes(label) ? { ...row, labels: [...row.labels, label] } : row;

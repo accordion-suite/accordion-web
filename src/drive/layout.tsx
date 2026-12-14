@@ -33,6 +33,7 @@ import { followLink, navigate, usePath, useQueryString } from "../shell/router.t
 import { rememberAppPage } from "../shell/last-app.ts";
 import { appIcon } from "../shell/apps.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
+import { typing } from "../shell/typing.ts";
 import { hasClipped, pasteInto, pastingClipped } from "./clipboard.ts";
 import { type DetailsTab, DetailsPanel } from "./details.tsx";
 import { ClashDialog, NameDialog, ShortcutsDialog } from "./dialogs.tsx";
@@ -148,11 +149,6 @@ const foldersWithQueue: Folders = {
 /** Whether a drag holds files from the device, rather than, say, text. */
 function holdsFiles(event: DragEvent): boolean {
   return event.dataTransfer?.types.includes("Files") ?? false;
-}
-
-/** Whether a key press is meant for a text field rather than the page. */
-export function typing(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("input:not([type=checkbox]), textarea, [contenteditable]") !== null;
 }
 
 type Open =

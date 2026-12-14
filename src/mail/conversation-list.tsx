@@ -141,8 +141,9 @@ function Row({
   if (row.unread) classes.push("unread");
   if (selected) classes.push("selected");
   if (menuOpen) classes.push("menu-open");
+  const line = row.found?.line;
   return (
-    <li class={classes.join(" ")} onContextMenu={(event) => actions.onMenu(event, row, false)}>
+    <li class={classes.join(" ")} data-row={row.id} onContextMenu={(event) => actions.onMenu(event, row, false)}>
       <input
         type="checkbox"
         aria-label={t("mail.selectOne", { subject })}
@@ -195,9 +196,12 @@ function Row({
           <Who row={row} />
         </span>
         <span class="mail-what">
-          <LabelChips ids={row.labels} labels={labels} except={view.label ? view.list : undefined} />
+          {view.search && row.inbox && view.list !== "inbox" && <span class="mail-label">{t("mail.inbox")}</span>}
+          <LabelChips ids={row.labels} labels={labels} except={view.label || view.search ? view.list : undefined} />
           <span class="mail-subject">{subject}</span>
-          <span class="mail-preview">{row.preview}</span>
+          <span class="mail-preview">
+            {line ? line.map((piece, at) => (piece.matched ? <mark key={at}>{piece.text}</mark> : piece.text)) : row.preview}
+          </span>
         </span>
         {row.attachments && (
           <span class="mail-clip" title={t("mail.hasAttachment")}>
@@ -210,7 +214,7 @@ function Row({
         </time>
       </a>
       <span class="mail-quick">
-        {view.list !== "archive" && view.list !== "spam" && view.list !== "trash" && (
+        {row.inbox && view.list !== "spam" && view.list !== "trash" && (
           <Tool label={t("mail.doArchive")} onClick={() => actions.onChange(row.id, "archive")}>
             <ArchiveIcon />
           </Tool>
@@ -291,12 +295,14 @@ export function MoreRows({ onMore }: { onMore: () => void }) {
   );
 }
 
-/** The bar over a list: Select all, or what's selected and what to do with
- * it. */
+/** The bar over a list: Select all and what narrows the list, or what's
+ * selected and what to do with it. */
 export function SelectionBar({
   count,
   all,
   some,
+  empty,
+  filters,
   onAll,
   onClear,
   children,
@@ -305,6 +311,9 @@ export function SelectionBar({
   /** Whether every row that's shown is selected, and whether any is. */
   all: boolean;
   some: boolean;
+  /** Whether there's nothing to select. */
+  empty: boolean;
+  filters: ComponentChildren;
   onAll: () => void;
   onClear: () => void;
   children: ComponentChildren;
@@ -315,10 +324,12 @@ export function SelectionBar({
         type="checkbox"
         aria-label={t("mail.selectAll")}
         title={t("mail.selectAll")}
-        checked={all}
+        checked={all && !empty}
         indeterminate={some && !all}
+        disabled={empty}
         onChange={() => (some ? onClear() : onAll())}
       />
+      {count === 0 && filters}
       {count > 0 && (
         <>
           <span class="selection-count" role="status">
