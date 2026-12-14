@@ -29,6 +29,14 @@ const BACKUP_CHANGES: Record<string, MessageKey> = {
   resumed: "log.backupResumed",
 };
 
+const MAIL_CHANGES: Record<string, MessageKey> = {
+  added: "log.mailAdded",
+  records: "log.mailRecords",
+  addresses: "log.mailAddresses",
+  main: "log.mailMain",
+  removed: "log.mailRemoved",
+};
+
 /** What an event says happened, as the reader `me` sees it. */
 export function logText(event: LoggedEvent, me: string): string {
   const values = {
@@ -114,6 +122,8 @@ export function logText(event: LoggedEvent, me: string): string {
       const parts = Array.isArray(event.details?.parts) ? (event.details.parts as string[]) : [];
       return parts.length === 0 ? t("log.fontsOff") : t("log.fontsOn", { parts: formatList(parts.map(partName)) });
     }
+    case "mail_changed":
+      return t(MAIL_CHANGES[detail(event, "change")] ?? "log.mailChanged", { domain: detail(event, "domain") });
     case "group_created":
       return t("log.groupCreated", values);
     case "group_renamed":

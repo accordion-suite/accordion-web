@@ -1,5 +1,5 @@
-// Who a message goes to: each person in a box, and people on this server
-// suggested as a name is typed.
+// Who a message goes to: each person in a box, with people on this server
+// and ones the reader has written to before suggested as a name is typed.
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useId, useRef, useState } from "preact/hooks";
@@ -39,7 +39,7 @@ export function PeopleField({
   const [typed, setTyped] = useState("");
   const [chosen, setChosen] = useState(0);
   const [closed, setClosed] = useState(false);
-  const found = closed ? [] : suggestions(typed, directory.people, people);
+  const found = closed ? [] : suggestions(typed, directory, people);
   const at = Math.min(chosen, found.length - 1);
 
   useEffect(() => {
@@ -166,7 +166,7 @@ export function PeopleField({
           <ul id={`${id}-found`} class="mail-suggested" role="listbox" aria-label={t("mail.suggested")}>
             {found.map((person, index) => (
               <li
-                key={person.id}
+                key={person.address}
                 id={`${id}-${index}`}
                 role="option"
                 aria-selected={index === at}
@@ -179,8 +179,8 @@ export function PeopleField({
               >
                 <MailFace person={person} />
                 <span>
-                  <b>{person.name}</b>
-                  <span>{person.address}</span>
+                  <b>{person.name || person.address}</b>
+                  {person.name && <span>{person.address}</span>}
                 </span>
               </li>
             ))}

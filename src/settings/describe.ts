@@ -115,6 +115,14 @@ export interface NetworkStatus {
     record_last: Last | null;
     certificate_last: Last | null;
   } | null;
+  /** Sending mail to other servers, while there's a domain to send from. */
+  mail?: {
+    name: string;
+    record_host: string;
+    lookup_host: string;
+    record_last: Last | null;
+    sending_last: Last | null;
+  } | null;
   /** The speech model's download, while transcripts are on. */
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
   /** Languages for reading scans and pictures, while any must download. */
@@ -251,6 +259,26 @@ export function connections(status: NetworkStatus): Connection[] {
       often: t("network.certificateOften"),
       last: lastLine(links.certificate_last, t("network.notSinceStart")),
       fixed: t("network.linksFixed"),
+    });
+  }
+
+  const mail = status.mail;
+  if (mail) {
+    all.push({
+      title: t("network.mailTitle"),
+      purpose: t("network.mailPurpose"),
+      where: t("network.mailWhere"),
+      often: t("network.mailOften"),
+      last: lastLine(mail.sending_last, t("network.notSinceStart")),
+      fixed: t("network.mailFixed"),
+    });
+    all.push({
+      title: t("network.mailRecordTitle"),
+      purpose: t("network.mailRecordPurpose", { name: mail.name }),
+      where: t("network.endpointWhereLookup", { host: mail.record_host, lookup: mail.lookup_host }),
+      often: t("network.mailRecordOften"),
+      last: lastLine(mail.record_last, t("network.notSinceStart")),
+      fixed: t("network.mailFixed"),
     });
   }
 

@@ -190,6 +190,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     void loadDirectory();
   }, []);
   useLive("mail", () => void loadSidebar());
+  useLive("mail.addresses", () => void loadDirectory());
   useEffect(() => setSidebarOpen(false), [path, query]);
 
   const labels = labelTree(mailboxes?.mailboxes ?? []);

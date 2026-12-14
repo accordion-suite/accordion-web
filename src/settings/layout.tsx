@@ -11,6 +11,7 @@ import { modulesOn, type Session } from "../api.ts";
 import { DriveIcon, TrashIcon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { DocIcon } from "../docs/icons.tsx";
+import { MailIcon } from "../mail/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
 import { PageTitle } from "../shell/page.tsx";
@@ -99,6 +100,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "ocr", label: "settings.ocr", icon: OcrIcon, group: "server", module: "drive" },
   { id: "transcripts", label: "settings.notesTranscripts", icon: MicIcon, group: "server", module: "notes" },
   { id: "fonts", label: "settings.fonts", icon: FontsIcon, group: "server", module: "docs" },
+  { id: "mail", label: "settings.mail", icon: MailIcon, group: "server", module: "mail" },
   { id: "log", label: "settings.adminLog", icon: LogIcon, group: "server" },
 ];
 

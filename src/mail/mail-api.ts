@@ -103,8 +103,11 @@ export interface Message {
 
 /** Someone a sent message hasn't reached. */
 export interface Undelivered extends Person {
-  /** Whether their storage is full, rather than something else. */
-  full: boolean;
+  /** Why: their storage here is full, this server has a problem, their
+   * mail server can't be reached, or it answered something. */
+  why: "full" | "problem" | "unreachable" | "said";
+  /** What their mail server answered. */
+  said?: string;
   /** When Accordion stops trying. */
   until: string;
 }

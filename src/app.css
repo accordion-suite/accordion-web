@@ -11175,3 +11175,155 @@ button.file-picker-item:hover {
 .file-picker-item > small {
   color: var(--muted);
 }
+
+/* Settings' Mail page: the steps of setting up a domain, what works and
+   what doesn't, its records, and everyone's address. */
+.mail-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 0.875rem;
+  color: var(--muted);
+  list-style: none;
+}
+
+.mail-steps li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mail-steps span[aria-hidden],
+.mail-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--surface-strong);
+  border-radius: 50%;
+}
+
+.mail-steps [aria-current] {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mail-steps [aria-current] span[aria-hidden],
+.mail-steps .past span[aria-hidden] {
+  color: var(--accent-text);
+  background: var(--accent);
+}
+
+.mail-steps .icon,
+.mail-mark .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.settings-card h2[tabindex]:focus {
+  outline: none;
+}
+
+.settings-card .rows {
+  margin: 12px 0;
+}
+
+.mail-check {
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.mail-mark[data-state="ok"] {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+
+.mail-mark[data-state="attention"] {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+.mail-mark[data-state="waiting"] {
+  background: none;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  animation: mail-waiting 1s linear infinite;
+}
+
+@keyframes mail-waiting {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mail-mark[data-state="waiting"] {
+    animation: none;
+  }
+}
+
+.mail-records .row {
+  align-items: flex-start;
+}
+
+.mail-records code {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+}
+
+.mail-records .state {
+  flex: none;
+}
+
+.mail-addresses strong {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mail-own-address {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  color: var(--muted);
+}
+
+.mail-own-address > span {
+  overflow-wrap: anywhere;
+}
+
+.settings-card .mail-own-address input {
+  width: 9em;
+  margin: 0;
+  color: var(--text);
+}
+
+@media (max-width: 600px) {
+  .mail-records .row {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mail-records .row-text {
+    flex: 1 0 100%;
+  }
+
+  .mail-addresses .row {
+    flex-wrap: wrap;
+  }
+
+  .mail-own-address {
+    width: 100%;
+  }
+
+  .settings-card .mail-own-address input {
+    flex: 1;
+    width: 6em;
+  }
+}

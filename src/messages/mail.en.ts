@@ -168,7 +168,7 @@ export const mailEn = {
   "mail.removePerson": "Remove {name}",
   "mail.notAnAddress": "{address} isn't an email address.",
   "mail.nobodyHere": "Nobody here has the address {address}.",
-  "mail.notOnServer": "{address} isn't on this server. For now, mail goes only to people here.",
+  "mail.notOnServer": "{address} isn't on this server. To write to anyone, an admin adds a domain in Settings, under Mail.",
   "mail.formatting": "Formatting",
   "mail.bold": "Bold",
   "mail.italic": "Italic",
@@ -218,4 +218,7 @@ export const mailEn = {
   "mail.keepAsNew": "Keep as a new draft",
   "mail.undeliveredFull": "Not delivered to {names} yet, because their storage is full. Accordion keeps trying until {date}.",
   "mail.undelivered": "Not delivered to {names} yet. Accordion keeps trying until {date}.",
+  "mail.undeliveredUnreachable":
+    "Not delivered to {names} yet, because their mail server can't be reached. Accordion keeps trying until {date}.",
+  "mail.undeliveredSaid": "Not delivered to {names} yet. Accordion keeps trying until {date}. Their mail server said: {said}",
 } as const;

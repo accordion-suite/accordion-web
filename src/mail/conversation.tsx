@@ -18,6 +18,7 @@ import { LabelChips, MailFace, Tool } from "./conversation-list.tsx";
 import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "./icons.tsx";
 import { listDate } from "./lists.ts";
 import {
+  type Undelivered,
   type Attachment,
   type Mailbox,
   type Message,
@@ -250,18 +251,29 @@ function DraftArticle({ message, onMenu, onOpen }: { message: Message; onMenu: M
   );
 }
 
+const UNDELIVERED = {
+  full: "mail.undeliveredFull",
+  problem: "mail.undelivered",
+  unreachable: "mail.undeliveredUnreachable",
+  said: "mail.undeliveredSaid",
+} as const;
+
 /** Who a sent message hasn't reached yet, and how long it's tried. */
 function NotDelivered({ message }: { message: Message }) {
+  // One line for each reason.
+  const reasons = new Map<string, Undelivered[]>();
+  for (const one of message.undelivered) {
+    const reason = one.said ?? one.why;
+    reasons.set(reason, [...(reasons.get(reason) ?? []), one]);
+  }
   return (
     <>
-      {[true, false].map((full) => {
-        const people = message.undelivered.filter((one) => one.full === full);
-        if (people.length === 0) return null;
-        const names = formatList(people.map(nameOf));
-        const date = formatDate(people[0]!.until);
+      {[...reasons].map(([reason, people]) => {
+        const { why, said = "", until } = people[0]!;
+        const values = { names: formatList(people.map(nameOf)), date: formatDate(until), said };
         return (
-          <p key={String(full)} class="mail-undelivered">
-            {full ? t("mail.undeliveredFull", { names, date }) : t("mail.undelivered", { names, date })}
+          <p key={reason} class="mail-undelivered">
+            {t(UNDELIVERED[why], values)}
           </p>
         );
       })}

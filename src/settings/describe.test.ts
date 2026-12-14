@@ -63,6 +63,13 @@ test("lists every connection, with a switch where there is one", () => {
       record_last: null,
     },
     links: null,
+    mail: {
+      name: "mail.home.example.com",
+      record_host: "api.cloudflare.com",
+      lookup_host: "1.1.1.1",
+      record_last: null,
+      sending_last: { at: 1_797_125_400_000, ok: true, problem: null },
+    },
   };
   const all = connections(status);
   assert.deepEqual(
@@ -73,6 +80,8 @@ test("lists every connection, with a switch where there is one", () => {
       "Certificate renewal",
       "Asking your router to forward remote access's port",
       "Keeping remote access's address current",
+      "Sending mail",
+      "Keeping the mail address current",
       "Backups to Blue USB disk",
     ],
   );
@@ -83,5 +92,7 @@ test("lists every connection, with a switch where there is one", () => {
     all[2]!.where,
     "Connects to acme-v02.api.letsencrypt.org, api.cloudflare.com, and your domain's nameservers, to prove the name is yours and see that the proof is live.",
   );
-  assert.equal(all[5]!.toggle?.on, false);
+  assert.match(all[5]!.last, /It worked\.$/);
+  assert.match(all[6]!.purpose, /^Points mail\.home\.example\.com,/);
+  assert.equal(all[7]!.toggle?.on, false);
 });

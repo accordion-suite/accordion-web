@@ -7,7 +7,7 @@ import { answerPeople, answerSubject, hasOthers, introOf } from "./answering.ts"
 import { DraftKeeper, type DraftServer, PAUSE } from "./draft-keeper.ts";
 import { isBlank, letterHtml, letterSchema, letterText, marks, nodes, pictureAddress } from "./letter.ts";
 import type { Draft, DraftText, Message, Person } from "./mail-api.ts";
-import { addressProblem, type Directory, peopleIn, suggestions } from "./people.ts";
+import { addressProblem, type Directory, localPerson, peopleIn, suggestions } from "./people.ts";
 
 const PICTURE = `f2.${"0123456789abcdef".repeat(2)}@accordion`;
 const line = (...content: Parameters<typeof nodes.paragraph.create>[1][]) =>
@@ -74,13 +74,19 @@ test("shows only a draft's own pictures", () => {
   }
 });
 
+const both = (name: string) => [`${name}@home.example.com`, `${name}@old.example.com`];
 const directory: Directory = {
   people: [
-    { id: "1", name: "Sam Lee", address: "sam@home.example.com", me: true },
-    { id: "2", name: "Kim Park", address: "kim@home.example.com", me: false },
-    { id: "3", name: "Lee Kimura", address: "lee@home.example.com", me: false },
+    { id: "1", name: "Sam Lee", address: "sam@home.example.com", all: both("sam"), me: true },
+    { id: "2", name: "Kim Park", address: "kim@home.example.com", all: [...both("kim"), "k@example.com"], me: false },
+    { id: "3", name: "Lee Kimura", address: "lee@home.example.com", all: both("lee"), me: false },
   ],
   hosts: ["home.example.com", "old.example.com"],
+  outside: false,
+  known: [
+    { name: null, address: "kit@example.org" },
+    { name: "Max Kirk", address: "max@example.org" },
+  ],
 };
 const person = (address: string, name: string | null = null): Person => ({ name, address });
 
@@ -97,13 +103,21 @@ test("reads the people someone types", () => {
   assert.equal(addressProblem("max@old.example.com", directory), "nobody");
   assert.equal(addressProblem("kim@example.org", directory), "elsewhere");
   assert.equal(addressProblem("kim", directory), "invalid");
+  // With a domain to send from, mail goes anywhere. Someone's address
+  // there is theirs, and one nobody here has may be someone elsewhere.
+  const outside = { ...directory, outside: true };
+  assert.equal(addressProblem("kim@example.org", outside), null);
+  assert.equal(addressProblem("max@old.example.com", outside), "nobody");
+  assert.equal(localPerson("K@Example.com", outside)?.name, "Kim Park");
+  assert.equal(addressProblem("max@example.com", outside), null);
   // Until everyone's loaded, the server decides.
-  assert.equal(addressProblem("max@old.example.com", { people: [], hosts: [] }), null);
+  assert.equal(addressProblem("max@old.example.com", { people: [], hosts: [], outside: false, known: [] }), null);
 });
 
 test("suggests people by any word of their name", () => {
-  const names = (typed: string, taken: Person[] = []) => suggestions(typed, directory.people, taken).map((one) => one.name);
-  assert.deepEqual(names("ki"), ["Kim Park", "Lee Kimura"]);
+  const names = (typed: string, taken: Person[] = []) =>
+    suggestions(typed, directory, taken).map((one) => one.name || one.address);
+  assert.deepEqual(names("ki"), ["Kim Park", "kit@example.org", "Lee Kimura", "Max Kirk"]);
   assert.deepEqual(names("lee"), ["Lee Kimura", "Sam Lee"]);
   assert.deepEqual(names("lee", [person("LEE@home.example.com")]), ["Sam Lee"]);
   assert.deepEqual(names(" "), []);

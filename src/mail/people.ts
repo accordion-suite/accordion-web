@@ -9,18 +9,26 @@ import type { Person } from "./mail-api.ts";
 export interface LocalPerson {
   id: string;
   name: string;
+  /** What their messages come from. */
   address: string;
+  /** Every address that reaches them, in lowercase. */
+  all: string[];
   me: boolean;
 }
 
 export interface Directory {
   people: LocalPerson[];
-  /** Every name after the @ that's this server's, such as one it had
-   * before. The same people are at each. */
+  /** Every name after the @ that's only this server's, such as one it had
+   * before. An address there that nobody has goes nowhere. */
   hosts: string[];
+  /** Whether mail can go to people on other servers. */
+  outside: boolean;
+  /** People on other servers that the reader has written to, the latest
+   * first. */
+  known: Person[];
 }
 
-const NOBODY: Directory = { people: [], hosts: [] };
+const NOBODY: Directory = { people: [], hosts: [], outside: false, known: [] };
 let directory = NOBODY;
 const listeners = new Set<(directory: Directory) => void>();
 
@@ -48,24 +56,21 @@ export function loadDirectory(): Promise<void> {
   );
 }
 
-function split(address: string): [string, string] | null {
-  const at = address.lastIndexOf("@");
-  return at > 0 ? [address.slice(0, at).toLowerCase(), address.slice(at + 1).toLowerCase()] : null;
-}
-
-/** Who on this server has an address, at any name the server has had. */
-export function localPerson(address: string, { people, hosts }: Directory): LocalPerson | undefined {
-  const parts = split(address.trim());
-  if (!parts || !hosts.includes(parts[1])) return undefined;
-  return people.find((person) => split(person.address)?.[0] === parts[0]);
+/** Who on this server has an address, or had it before. */
+export function localPerson(address: string, { people }: Directory): LocalPerson | undefined {
+  const wanted = address.trim().toLowerCase();
+  return people.find((person) => person.all.includes(wanted));
 }
 
 /** Why mail can't go to an address: it isn't one, nobody here has it, or
- * it's on another server. Null if it can, or until everyone's loaded. */
+ * it's on another server and mail doesn't go there. Null if it can, or
+ * until everyone's loaded. */
 export function addressProblem(address: string, directory: Directory): "invalid" | "nobody" | "elsewhere" | null {
   if (!isAddress(address)) return "invalid";
   if (directory.hosts.length === 0 || localPerson(address, directory)) return null;
-  return directory.hosts.includes(split(address)![1]) ? "nobody" : "elsewhere";
+  const host = address.trim().toLowerCase().split("@").pop()!;
+  if (directory.hosts.includes(host)) return "nobody";
+  return directory.outside ? null : "elsewhere";
 }
 
 export function isAddress(text: string): boolean {
@@ -95,14 +100,14 @@ export const MAX_SUGGESTED = 8;
 
 /** The people whose name, a word of it, or address starts with what's
  * typed, those whose name starts with it first. `taken` are left out. */
-export function suggestions(typed: string, people: readonly LocalPerson[], taken: readonly Person[]): LocalPerson[] {
+export function suggestions(typed: string, { people, known }: Directory, taken: readonly Person[]): Person[] {
   const wanted = typed.trim().toLocaleLowerCase();
   if (wanted === "") return [];
   const addresses = new Set(taken.map((person) => person.address.toLowerCase()));
-  const scored: [number, LocalPerson][] = [];
-  for (const person of people) {
+  const scored: [number, Person][] = [];
+  for (const person of [...people, ...known]) {
     if (addresses.has(person.address.toLowerCase())) continue;
-    const name = person.name.toLocaleLowerCase();
+    const name = (person.name || person.address).toLocaleLowerCase();
     if (name.startsWith(wanted)) scored.push([0, person]);
     else if (name.split(/\s+/).some((word) => word.startsWith(wanted)) || person.address.toLowerCase().startsWith(wanted)) {
       scored.push([1, person]);
