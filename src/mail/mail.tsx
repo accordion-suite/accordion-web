@@ -18,7 +18,7 @@ import { NameDialog } from "../drive/dialogs.tsx";
 import { DownloadIcon, MoreIcon, PlusIcon, RestoreIcon, StarIcon, TrashIcon } from "../drive/icons.tsx";
 import { holdDrag, releaseDrag } from "../drive/move.ts";
 import { t, type MessageKey } from "../i18n.ts";
-import { ArchiveIcon, LabelIcon } from "../notes/icons.tsx";
+import { ArchiveIcon, EditIcon, LabelIcon } from "../notes/icons.tsx";
 import { ConfirmDialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { useLive } from "../shell/live.ts";
@@ -27,6 +27,7 @@ import { type HomeNotice, HomeNoticeView, menuAt } from "../shell/notice.tsx";
 import { PageTitle, useTabTitle } from "../shell/page.tsx";
 import { followLink, navigate, usePath } from "../shell/router.ts";
 import { TopBar } from "../shell/top-bar.tsx";
+import { ComposeWindow, type Ending, type Start } from "./compose.tsx";
 import { ConversationRows, MoreRows, SelectionBar, Tool } from "./conversation-list.tsx";
 import { ConversationMessages } from "./conversation.tsx";
 import { DraftsIcon, InboxIcon, SentIcon, SpamIcon, UnreadIcon } from "./icons.tsx";
@@ -50,6 +51,7 @@ import {
   emptyList,
   loadConversation,
   loadConversations,
+  loadDraft,
   loadMailboxes,
   type Mailbox,
   type Mailboxes,
@@ -62,6 +64,7 @@ import {
   saveToDrive,
   undoChange,
 } from "./mail-api.ts";
+import { loadDirectory } from "./people.ts";
 
 /** The lists everyone has, in the sidebar's order. */
 const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon: ComponentChildren }[] = [
@@ -118,6 +121,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   const [notice, setNotice] = useState<HomeNotice | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dropOn, setDropOn] = useState<string | null>(null);
+  /** The message being written, if one is. The key is the window's. */
+  const [writing, setWriting] = useState<{ key: number; start: Start } | null>(null);
+  const windows = useRef(0);
+  /** The draft that's open in the window. */
+  const writingDraft = useRef<string | null>(null);
   /** The conversations being dragged, and the list they're in. */
   const dragged = useRef<{ view: MailView; ids: string[] } | null>(null);
   const list = useList(view);
@@ -130,7 +138,10 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
       },
       () => setFailed(true),
     );
-  useEffect(() => void loadSidebar(), []);
+  useEffect(() => {
+    void loadSidebar();
+    void loadDirectory();
+  }, []);
   useLive("mail", () => void loadSidebar());
   useEffect(() => setSidebarOpen(false), [path]);
 
@@ -153,6 +164,46 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
 
   function problem(error: unknown) {
     setNotice({ text: problemText(error), problem: true });
+  }
+
+  // Writing.
+
+  /** Opens a window to write in. The one that's open closes, and its draft
+   * is kept. */
+  function write(start: Start) {
+    windows.current += 1;
+    writingDraft.current = start.kind === "draft" ? start.draft.id : null;
+    setWriting({ key: windows.current, start });
+    setSidebarOpen(false);
+  }
+
+  function openDraft(id: string) {
+    // It's open already.
+    if (writing && writingDraft.current === id) {
+      document.querySelector<HTMLElement>(".mail-compose .mail-write")?.focus();
+      return;
+    }
+    loadDraft(id).then((draft) => write({ kind: "draft", draft }), problem);
+  }
+
+  function written(ending: Ending) {
+    setWriting(null);
+    writingDraft.current = null;
+    if (ending.kind === "sent") {
+      setNotice({
+        text: t("mail.messageSent"),
+        link: { label: t("mail.viewMessage"), href: viewPath({ list: "sent", label: false }, ending.conversation) },
+      });
+    } else if (ending.kind === "deleted" && ending.draft) {
+      makeChange("drafts", { messages: [ending.draft] }, "trash").then(
+        (undo) =>
+          setNotice({
+            text: t("mail.draftDeleted"),
+            undo: () => undoChange(undo).then(() => setNotice({ text: t("mail.undone") }), problem),
+          }),
+        problem,
+      );
+    }
   }
 
   /** Makes a change to conversations, shows it at once, and says what it
@@ -408,6 +459,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                 selected={selected}
                 menuOn={menu?.on ?? null}
                 actions={{
+                  onDraft: openDraft,
                   onSelect: list.toggle,
                   onChange: (id, what) => void change(here, [id], what),
                   onMenu: (event, row, fromButton) => {
@@ -462,6 +514,8 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             onRead={(id) => list.follow(here, [id], "read")}
             onNotice={setNotice}
             onAskDelete={(run) => setOpen({ kind: "delete", count: 1, run })}
+            onWrite={write}
+            onDraft={openDraft}
             driveOn={driveOn}
           />
         )}
@@ -603,6 +657,10 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         onMenu={() => setSidebarOpen(!sidebarOpen)}
       />
       <nav id="sidebar" class="sidebar" aria-label={t("mail.places")}>
+        <button type="button" class="new-button" onClick={() => write({ kind: "new" })}>
+          <EditIcon />
+          {t("mail.newMessage")}
+        </button>
         <ul class="places">
           {LISTS.map(({ list: which, name, icon }) =>
             place(
@@ -652,6 +710,20 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         />
       )}
       {dialog}
+      {!writing && view?.open === null && (
+        <button type="button" class="mail-fab" aria-label={t("mail.newMessage")} onClick={() => write({ kind: "new" })}>
+          <EditIcon />
+        </button>
+      )}
+      {writing && (
+        <ComposeWindow
+          key={writing.key}
+          start={writing.start}
+          driveOn={driveOn}
+          onDraft={(id) => (writingDraft.current = id)}
+          onEnd={written}
+        />
+      )}
       <div class="notice-area" role="status">
         {notice && <HomeNoticeView notice={notice} onClose={() => setNotice(null)} />}
       </div>
@@ -812,6 +884,8 @@ function ConversationPage({
   onRead,
   onNotice,
   onAskDelete,
+  onWrite,
+  onDraft,
   driveOn,
 }: {
   view: MailView;
@@ -829,6 +903,8 @@ function ConversationPage({
   onRead: (id: string) => void;
   onNotice: (notice: HomeNotice) => void;
   onAskDelete: (run: () => Promise<unknown>) => void;
+  onWrite: (start: Start) => void;
+  onDraft: (id: string) => void;
   driveOn: boolean;
 }) {
   const [conversation, setConversation] = useState<OpenConversation | null>(null);
@@ -942,6 +1018,11 @@ function ConversationPage({
           labels={labels}
           actions={{
             menuOn,
+            onAnswer: removed
+              ? undefined
+              : (message, how) => onWrite({ kind: "answer", how, message, subject: conversation.subject }),
+            onDraft: (message) => onDraft(message.id),
+            onWrite: (to) => onWrite({ kind: "new", to: [to] }),
             onStar: (message) => void changeMessage(message, message.starred ? "unstar" : "star"),
             onMenu: (event, message, entries) =>
               onMessageMenu(event, message, [

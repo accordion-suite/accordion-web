@@ -7,6 +7,7 @@
 import { type Attrs, type DOMOutputSpec, type MarkSpec, type Node, type NodeSpec, Schema, type TagParseRule } from "prosemirror-model";
 import { tableNodes } from "prosemirror-tables";
 
+import { safeLink } from "../shell/links.ts";
 import { DEFAULT_FONT, fitSize, reportReplaced, resolveFont } from "./fonts.ts";
 import { breaksPage, LAYOUT_ATTRS, layoutFromDom, listStyleFromDom, showLayout } from "./layout.ts";
 import { cellBoxFromDom, columnWidthsFromDom, googleLines, rowHeightFromDom, ruleFromDom, showCellBox } from "./tables.ts";
@@ -625,22 +626,4 @@ export function sizeFromCss(text: string): number | null {
 /** Whether `text` is a picture's hash: SHA-256 in lowercase hex. */
 export function isPictureHash(text: string): boolean {
   return /^[0-9a-f]{64}$/.test(text);
-}
-
-/** A link's address if it's a web page or an email address, as the server
- * allows. Anything else, such as `javascript:`, isn't a link. */
-export function safeLink(href: string): string | null {
-  const trimmed = href.trim();
-  if (!/^(https?:\/\/|mailto:)/i.test(trimmed) || trimmed.length > 2048 || /\p{Cc}/u.test(trimmed)) return null;
-  return trimmed;
-}
-
-/** What someone typed as a link's address, as one: a web address without
- * its `https://` gets it. */
-export function linkFromTyped(typed: string): string | null {
-  const trimmed = typed.trim();
-  if (!trimmed) return null;
-  if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) return safeLink(trimmed);
-  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) return safeLink(`mailto:${trimmed}`);
-  return safeLink(`https://${trimmed}`);
 }

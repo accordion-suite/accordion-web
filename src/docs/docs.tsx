@@ -22,6 +22,7 @@ import { LiveDocument, type LiveStatus, type Visitor, caretPaint } from "../shel
 import { Face } from "../shell/avatar.tsx";
 import { Dialog, problemText } from "../shell/dialog.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
+import { linkFromTyped } from "../shell/links.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { type HomeNotice, HomeNoticeView } from "../shell/notice.tsx";
 import { MenuBar, type MenuBarMenu } from "../shell/menu-bar.tsx";
@@ -212,7 +213,7 @@ import { addPageNumbers, readParts, watchParts } from "./parts.ts";
 import { printDocument } from "./print.ts";
 import { HistoryPage, takeRestored } from "./history.tsx";
 import { useMedia, useNarrow } from "./media.ts";
-import { type ContentsStyle, HEADING_LEVELS, linkFromTyped } from "./schema.ts";
+import { type ContentsStyle, HEADING_LEVELS } from "./schema.ts";
 import { clearFormatting, setColor, setFont, setHighlight, setSize, stepFontSize } from "./text-style.ts";
 import {
   DocsShortcutsDialog,

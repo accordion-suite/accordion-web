@@ -12,11 +12,12 @@ import { useEffect, useRef } from "preact/hooks";
 import { CheckIcon, CloseIcon, MoreIcon, StarIcon, TrashIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
 import { ArchiveIcon } from "../notes/icons.tsx";
-import { initialOf } from "../shell/pictures.ts";
+import { Face } from "../shell/avatar.tsx";
 import { followLink } from "../shell/router.ts";
 import { AttachmentIcon, ReadIcon, UnreadIcon } from "./icons.tsx";
 import { colorOf, listDate, type MailView, shortName, viewPath, writerNames } from "./lists.ts";
 import type { Change, Conversation, Mailbox, Person } from "./mail-api.ts";
+import { localPerson, useDirectory } from "./people.ts";
 
 /** A button with an icon, named by its tooltip. */
 export function Tool({
@@ -46,12 +47,14 @@ export function Tool({
   );
 }
 
-/** A circle with someone's initial, in a color that's always theirs. */
+/** A circle with the picture of someone on this server, or anyone else's
+ * initial, in a color that's always theirs. */
 export function MailFace({ person }: { person: Person | null }) {
   const name = person?.name || person?.address || "";
+  const local = localPerson(person?.address ?? "", useDirectory());
   return (
     <span class="mail-face" style={{ background: `var(--caret-${colorOf(person?.address ?? "")})` }} aria-hidden="true">
-      <span>{name === "" ? "?" : initialOf(name)}</span>
+      <Face user={local?.id} name={name} letters={name === "" ? "?" : undefined} />
     </span>
   );
 }
@@ -76,6 +79,8 @@ export interface RowActions {
   onChange: (id: string, change: Change) => void;
   onMenu: (event: TargetedMouseEvent<HTMLElement>, row: Conversation, fromButton: boolean) => void;
   onDrag: (event: TargetedDragEvent<HTMLElement> | null, row: Conversation) => void;
+  /** Goes on writing a draft that's all its row has. */
+  onDraft: (id: string) => void;
 }
 
 export function ConversationRows({
@@ -175,7 +180,12 @@ function Row({
       <a
         class="mail-open-row"
         href={viewPath(view, row.id)}
-        onClick={followLink}
+        onClick={(event) => {
+          const usual = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+          if (!row.draft_id || !usual) return followLink(event);
+          event.preventDefault();
+          actions.onDraft(row.draft_id);
+        }}
         draggable
         onDragStart={(event) => actions.onDrag(event, row)}
         onDragEnd={() => actions.onDrag(null, row)}

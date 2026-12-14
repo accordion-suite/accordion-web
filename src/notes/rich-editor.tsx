@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 
 import { BoldIcon, ClearFormatIcon, ItalicIcon, UnderlineIcon } from "../docs/icons.tsx";
 import { t } from "../i18n.ts";
+import { semanticHtml } from "../shell/paste.ts";
 import { Heading1Icon, Heading2Icon, NormalTextIcon } from "./icons.tsx";
 import { caretPaint } from "./live.ts";
 import { noteSchema, offsetAt, parseNote, positionAt, sameLine, writeNote } from "./rich-text.ts";
@@ -418,35 +419,4 @@ function plainLines(text: string): Slice {
     1,
     1,
   );
-}
-
-/** Pasted HTML with bold, italic, underline, and strikethrough written as
- * tags. The page's security policy keeps the browser from reading style
- * attributes, so styles such as Google Keep's and Google Docs' spans are
- * read here first. */
-export function semanticHtml(html: string): string {
-  const page = new DOMParser().parseFromString(html, "text/html");
-  for (const element of Array.from(page.body.querySelectorAll("[style]"))) {
-    const style = (element.getAttribute("style") ?? "").toLowerCase();
-    const weight = /font-weight\s*:\s*([a-z0-9]+)/.exec(style)?.[1];
-    const tags: string[] = [];
-    if (weight && (weight === "bold" || weight === "bolder" || Number(weight) >= 600)) tags.push("strong");
-    if (/font-style\s*:\s*italic/.test(style)) tags.push("em");
-    if (/text-decoration[^;]*underline/.test(style)) tags.push("u");
-    if (/text-decoration[^;]*line-through/.test(style)) tags.push("s");
-    let inner: Element = element;
-    // Google Docs wraps everything it copies in <b style="font-weight:normal">.
-    if (element.tagName === "B" && weight !== undefined && tags[0] !== "strong") {
-      inner = page.createElement("span");
-      inner.append(...Array.from(element.childNodes));
-      element.replaceWith(inner);
-    }
-    for (const tag of tags) {
-      const wrapper = page.createElement(tag);
-      wrapper.append(...Array.from(inner.childNodes));
-      inner.append(wrapper);
-      inner = wrapper;
-    }
-  }
-  return page.body.innerHTML;
 }

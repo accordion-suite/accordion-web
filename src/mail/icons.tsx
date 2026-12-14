@@ -63,3 +63,39 @@ export const ReadIcon = () => (
     <path d="M4 9.5 12 4l8 5.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Zm0 0 8 5 8-5" {...line} />
   </Icon>
 );
+
+export const ReplyIcon = () => (
+  <Icon>
+    <path d="M9.5 6 4 11.5l5.5 5.5M4.5 11.5H14a6 6 0 0 1 6 6V19" {...line} />
+  </Icon>
+);
+
+export const ReplyAllIcon = () => (
+  <Icon>
+    <path d="M12 6.5 7 11.5l5 5M7 6.5l-5 5 5 5M7.5 11.5H15a6 6 0 0 1 6 6V19" {...line} />
+  </Icon>
+);
+
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="m14.5 6 5.5 5.5-5.5 5.5M19.5 11.5H10a6 6 0 0 0-6 6V19" {...line} />
+  </Icon>
+);
+
+export const MinimizeIcon = () => (
+  <Icon>
+    <path d="M6 18h12" {...line} />
+  </Icon>
+);
+
+export const ExpandIcon = () => (
+  <Icon>
+    <path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6" {...line} />
+  </Icon>
+);
+
+export const ShrinkIcon = () => (
+  <Icon>
+    <path d="M18.5 10.5h-5v-5M13.5 10.5l6-6M5.5 13.5h5v5M10.5 13.5l-6 6" {...line} />
+  </Icon>
+);

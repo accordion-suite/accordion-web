@@ -238,6 +238,7 @@ export const en = {
   "move.backMany": "{people} can open them again.",
   "drive.otherPlaces": "Other places",
   "drive.noSubfolders": "No folders here.",
+  "drive.pickerEmpty": "Nothing here.",
   "drive.foldersIn": "Folders in {name}",
   "drive.toTrash": "Move to trash",
   "drive.trashMany": { one: "Move {count} item to the trash", other: "Move {count} items to the trash" },

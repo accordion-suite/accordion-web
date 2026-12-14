@@ -6,6 +6,7 @@ import { useEffect } from "preact/hooks";
 import { CloseIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
 import type { MenuPlace } from "./menu.tsx";
+import { followLink } from "./router.ts";
 
 /** Where a right-click menu opens: at the pointer, or under what has focus
  * for the context menu key, which gives no position. */
@@ -20,6 +21,8 @@ export interface HomeNotice {
   text: string;
   problem?: boolean;
   undo?: () => Promise<unknown>;
+  /** Where the notice leads, such as to a message that was sent. */
+  link?: { label: string; href: string };
   /** Stays until closed, or until whoever showed it takes it away. */
   lasting?: boolean;
 }
@@ -46,6 +49,18 @@ export function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClos
         >
           {t("drive.undo")}
         </button>
+      )}
+      {notice.link && (
+        <a
+          class="link notice-undo"
+          href={notice.link.href}
+          onClick={(event) => {
+            followLink(event);
+            onClose();
+          }}
+        >
+          {notice.link.label}
+        </a>
       )}
       <button type="button" class="icon-button" aria-label={t("dialog.close")} onClick={onClose}>
         <CloseIcon />

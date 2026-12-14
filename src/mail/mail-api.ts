@@ -1,6 +1,6 @@
 // Mail's API (decision 44), as the server's `/api/mail` has it.
 
-import { api } from "../api.ts";
+import { api, send } from "../api.ts";
 
 /** The mailboxes everyone has. */
 export type Role = "inbox" | "drafts" | "sent" | "archive" | "spam" | "trash";
@@ -49,6 +49,8 @@ export interface Conversation {
   starred: boolean;
   attachments: boolean;
   draft: boolean;
+  /** The draft, when that's all there is to it. */
+  draft_id: string | null;
   labels: string[];
 }
 
@@ -83,7 +85,17 @@ export interface Message {
   unread: boolean;
   starred: boolean;
   draft: boolean;
+  /** Who it hasn't reached yet, of the people it was sent to. */
+  undelivered: Undelivered[];
   version: number;
+}
+
+/** Someone a sent message hasn't reached. */
+export interface Undelivered extends Person {
+  /** Whether their storage is full, rather than something else. */
+  full: boolean;
+  /** When Accordion stops trying. */
+  until: string;
 }
 
 export interface OpenConversation {
@@ -163,7 +175,7 @@ export function deleteLabel(id: string): Promise<void> {
 }
 
 /** Where a message's text is, as a page for a frame. */
-export function pagePath(message: Message): string {
+export function pagePath(message: Pick<Message, "id" | "version">): string {
   return `/api/mail/messages/${message.id}/page?v=${message.version}`;
 }
 
@@ -179,4 +191,83 @@ export function partPath(message: string, part: number, show = false): string {
 /** Keeps an attachment in My Drive. */
 export function saveToDrive(message: string, part: number): Promise<{ id: string; name: string }> {
   return api("POST", `/api/mail/messages/${message}/parts/${part}/save`);
+}
+
+// Writing.
+
+/** What someone wrote so far. */
+export interface DraftText {
+  to: Person[];
+  cc: Person[];
+  bcc: Person[];
+  subject: string;
+  /** The text as a page, and on its own. */
+  html: string;
+  text: string;
+  answers: Answers | null;
+}
+
+/** The message a draft answers. */
+export interface Answers {
+  message: string;
+  how: "reply" | "forward";
+  /** What stands over the quoted message. */
+  intro: string;
+  /** Whether it's quoted under the text. */
+  quote: boolean;
+}
+
+export interface DraftFile {
+  number: number;
+  name: string;
+  content_type: string;
+  size: number;
+  /** Whether it's a picture in the text, which shows it by its ID. */
+  inline: boolean;
+  content_id: string;
+}
+
+export interface Draft extends DraftText {
+  id: string;
+  conversation: string;
+  version: number;
+  files: DraftFile[];
+}
+
+export function makeDraft(text: DraftText): Promise<Draft> {
+  return api("POST", "/api/mail/drafts", text);
+}
+
+export function loadDraft(id: string): Promise<Draft> {
+  return api("GET", `/api/mail/drafts/${id}`);
+}
+
+export function saveDraft(id: string, version: number, text: DraftText): Promise<{ version: number }> {
+  return api("PUT", `/api/mail/drafts/${id}`, { version, ...text });
+}
+
+/** Deletes a draft for good, for one that's empty again. */
+export function dropDraft(id: string): Promise<void> {
+  return api("DELETE", `/api/mail/drafts/${id}`);
+}
+
+export function sendDraft(id: string, version: number): Promise<{ id: string; conversation: string }> {
+  return api("POST", `/api/mail/drafts/${id}/send`, { version });
+}
+
+/** Adds a file to a draft: an attachment, or a picture for the text. */
+export function addFile(draft: string, file: File, inline: boolean): Promise<DraftFile> {
+  const name = encodeURIComponent(file.name || "Picture");
+  return send("POST", `/api/mail/drafts/${draft}/files?name=${name}${inline ? "&inline=1" : ""}`, {
+    headers: { "Content-Type": file.type || "application/octet-stream" },
+    body: file,
+  });
+}
+
+export function addFromDrive(draft: string, items: readonly string[]): Promise<DraftFile[]> {
+  return api("POST", `/api/mail/drafts/${draft}/files/drive`, { items });
+}
+
+export function removeFile(draft: string, number: number): Promise<void> {
+  return api("DELETE", `/api/mail/drafts/${draft}/files/${number}`);
 }

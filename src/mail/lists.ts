@@ -171,7 +171,8 @@ export function listDate(at: string | Date, now: Date): string {
 /** One of the eight caret colors, always the same for an address, for the
  * circle around someone's initial. */
 export function colorOf(address: string): number {
-  let sum = 0;
-  for (const char of address.toLowerCase()) sum = (sum * 31 + char.codePointAt(0)!) % 1_000_003;
-  return sum % 8;
+  // FNV-1a, whose top bits differ even for names at one server.
+  let hash = 0x811c9dc5;
+  for (const char of address.toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0)!, 0x01000193);
+  return hash >>> 29;
 }

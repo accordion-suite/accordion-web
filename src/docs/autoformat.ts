@@ -7,7 +7,8 @@ import { InputRule } from "prosemirror-inputrules";
 import type { MarkType } from "prosemirror-model";
 import type { Command, EditorState, Transaction } from "prosemirror-state";
 
-import { linkFromTyped, schema } from "./schema.ts";
+import { linkInWord } from "../shell/links.ts";
+import { schema } from "./schema.ts";
 
 export interface TypingPreferences {
   smartQuotes: boolean;
@@ -61,38 +62,6 @@ function quoteRule(straight: string, open: string, close: string): InputRule {
 }
 
 export const smartQuotes = [quoteRule('"', "“", "”"), quoteRule("'", "‘", "’")];
-
-/** Common endings of web addresses written without `https://` or `www.`,
- * so "example.org" becomes a link but "plans.html" and "e.g." don't. */
-const DOMAINS =
-  "com|org|net|edu|gov|mil|int|info|biz|io|dev|app|ai|co|me|tv|us|uk|ca|au|nz|ie|de|fr|es|it|nl|be|ch|at|se|no|dk|fi|pl|pt|br|mx|in|jp|cn|kr|ru|eu|xyz|online|site|blog|shop|news";
-const BARE = new RegExp(`^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+(?:${DOMAINS})(?::\\d+)?(?:[/?#]\\S*)?$`, "i");
-
-/** Where a link is in `word`, a run of text between spaces, and where it
- * goes, or null if it isn't an address. Punctuation around it, such as a
- * sentence's full stop or brackets, stays out of the link. */
-export function linkInWord(word: string): { start: number; end: number; href: string } | null {
-  let start = 0;
-  let end = word.length;
-  while (start < end && /[("'‘“<[]/.test(word[start]!)) start++;
-  for (;;) {
-    const last = word[end - 1];
-    if (last === undefined || end <= start) break;
-    if (/[.,;:!?"'’”>\]]/.test(last)) end--;
-    else if (last === ")" && !word.slice(start, end - 1).includes("(")) end--;
-    else break;
-  }
-  const text = word.slice(start, end);
-  const address =
-    /^(https?:\/\/|mailto:)\S+$/i.test(text) ||
-    /^www\.[^\s.]+\.\S+$/i.test(text) ||
-    /^[^\s@/:]+@([a-z0-9-]+\.)+[a-z]{2,}$/i.test(text) ||
-    BARE.test(text);
-  const href = address ? linkFromTyped(text) : null;
-  // "https://" alone isn't anywhere yet.
-  if (!href || /^(https?:\/\/|mailto:)$/i.test(text)) return null;
-  return { start, end, href };
-}
 
 /** Links the address that ends at `pos`, if there's one and it isn't
  * linked yet. */

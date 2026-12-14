@@ -7,12 +7,15 @@
 // conversation scrolls as one, and a page that's wider than the window is
 // made smaller to fit, as phones do.
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
-import { DownloadIcon, DriveIcon, DropdownIcon, ItemIcon, MoreIcon, StarIcon } from "../drive/icons.tsx";
-import { formatMoment, formatSize, getLocale, t } from "../i18n.ts";
+import { DownloadIcon, DriveIcon, DropdownIcon, ItemIcon, MoreIcon, RenameIcon, StarIcon } from "../drive/icons.tsx";
+import { formatDate, formatList, formatMoment, formatSize, getLocale, t } from "../i18n.ts";
 import type { MenuEntry } from "../shell/menu.tsx";
+import { type Answer, hasOthers } from "./answering.ts";
 import { LabelChips, MailFace, Tool } from "./conversation-list.tsx";
+import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "./icons.tsx";
 import { listDate } from "./lists.ts";
 import {
   type Attachment,
@@ -24,6 +27,7 @@ import {
   partPath,
   type Person,
 } from "./mail-api.ts";
+import { type Directory, useDirectory } from "./people.ts";
 
 /** The pictures a browser shows, up to the size worth fetching for a small
  * preview. */
@@ -37,6 +41,11 @@ export interface MessageActions {
   onSave?: (message: Message, file: Attachment, name: string) => void;
   /** The message whose menu is open. */
   menuOn: string | null;
+  /** Answers a message. Nothing can be answered in Trash and Spam. */
+  onAnswer?: (message: Message, how: Answer) => void;
+  onDraft: (message: Message) => void;
+  /** Writes to the address of a link in a message. */
+  onWrite: (to: Person) => void;
 }
 
 export function ConversationMessages({
@@ -64,6 +73,8 @@ export function ConversationMessages({
     setUnfolded((now) => new Set([...now, ...fresh.map((message) => message.id)]));
   }, [conversation]);
 
+  const directory = useDirectory();
+  const newest = conversation.messages.filter((message) => !message.draft).at(-1);
   return (
     <>
       <h1 class="mail-title">
@@ -84,8 +95,31 @@ export function ConversationMessages({
           actions={actions}
         />
       ))}
+      {newest && actions.onAnswer && (
+        <div class="mail-answers">
+          {answers(newest, directory).map(({ how, label, icon }) => (
+            <button key={how} type="button" class="secondary" onClick={() => actions.onAnswer!(newest, how)}>
+              {icon}
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
+}
+
+/** The ways to answer a message, in Gmail's order. */
+function answers(
+  message: Message,
+  directory: Directory,
+): { how: Answer; label: "mail.reply" | "mail.replyAll" | "mail.forward"; icon: ComponentChildren }[] {
+  if (message.reading !== "done") return [];
+  return [
+    { how: "reply", label: "mail.reply", icon: <ReplyIcon /> },
+    ...(hasOthers(message, directory) ? [{ how: "replyAll", label: "mail.replyAll", icon: <ReplyAllIcon /> } as const] : []),
+    { how: "forward", label: "mail.forward", icon: <ForwardIcon /> },
+  ];
 }
 
 function nameOf(person: Person): string {
@@ -104,12 +138,23 @@ function MessageArticle({
   actions: MessageActions;
 }) {
   const [details, setDetails] = useState(false);
+  const directory = useDirectory();
+  if (message.draft) return <DraftArticle message={message} onMenu={actions.onMenu} onOpen={() => actions.onDraft(message)} />;
   const sender = message.from ? nameOf(message.from) : t("mail.unknown");
   // When it arrived. The sender can write any date, which the details show.
   const when = new Date(message.received_at);
   const to = [...message.to, ...message.cc, ...message.bcc];
   const menu = (event: MouseEvent) =>
-    actions.onMenu(event, message, [{ label: t("mail.showDetails"), checked: details, onSelect: () => setDetails(!details) }]);
+    actions.onMenu(event, message, [
+      ...(actions.onAnswer
+        ? answers(message, directory).map(({ how, label, icon }) => ({
+            label: t(label),
+            icon,
+            onSelect: () => actions.onAnswer!(message, how),
+          }))
+        : []),
+      { label: t("mail.showDetails"), checked: details, onSelect: () => setDetails(!details) },
+    ]);
   return (
     <article
       class={open ? "mail-message" : "mail-message folded"}
@@ -124,7 +169,6 @@ function MessageArticle({
           <span class="mail-who">
             <b>{sender}</b>
             {open && message.from?.name && <span class="mail-address">{message.from.address}</span>}
-            {message.draft && <span class="mail-draft">{t("mail.draft")}</span>}
           </span>
           {!open && <span class="mail-first">{message.preview}</span>}
         </button>
@@ -141,6 +185,11 @@ function MessageArticle({
         >
           <StarIcon filled={message.starred} />
         </button>
+        {open && actions.onAnswer && message.reading === "done" && (
+          <Tool label={t("mail.reply")} onClick={() => actions.onAnswer!(message, "reply")}>
+            <ReplyIcon />
+          </Tool>
+        )}
         {open && (
           <Tool label={t("mail.messageActions")} menu={actions.menuOn === message.id} onClick={menu}>
             <MoreIcon />
@@ -160,9 +209,57 @@ function MessageArticle({
         )}
       </header>
       {open && details && <Details message={message} when={when} />}
-      {open && <MessageText message={message} />}
+      {message.undelivered.length > 0 && <NotDelivered message={message} />}
+      {open && <MessageText message={message} onWrite={actions.onWrite} />}
       {open && message.attachments.length > 0 && <Attachments message={message} onSave={actions.onSave} />}
     </article>
+  );
+}
+
+/** A draft in a conversation, which opens to go on writing it. */
+function DraftArticle({ message, onMenu, onOpen }: { message: Message; onMenu: MessageActions["onMenu"]; onOpen: () => void }) {
+  const when = new Date(message.received_at);
+  return (
+    <article
+      class="mail-message folded"
+      aria-label={t("mail.draft")}
+      onContextMenu={(event) => onMenu(event, message, [{ label: t("mail.openDraft"), onSelect: onOpen }])}
+    >
+      <header>
+        <MailFace person={message.from} />
+        <button type="button" class="mail-fold" title={t("mail.openDraft")} onClick={onOpen}>
+          <span class="mail-who">
+            <span class="mail-draft">{t("mail.draft")}</span>
+          </span>
+          <span class="mail-first">{message.preview}</span>
+        </button>
+        <time class="mail-date" dateTime={when.toISOString()} title={formatMoment(when.getTime())}>
+          {listDate(when, new Date())}
+        </time>
+        <Tool label={t("mail.openDraft")} onClick={onOpen}>
+          <RenameIcon />
+        </Tool>
+      </header>
+    </article>
+  );
+}
+
+/** Who a sent message hasn't reached yet, and how long it's tried. */
+function NotDelivered({ message }: { message: Message }) {
+  return (
+    <>
+      {[true, false].map((full) => {
+        const people = message.undelivered.filter((one) => one.full === full);
+        if (people.length === 0) return null;
+        const names = formatList(people.map(nameOf));
+        const date = formatDate(people[0]!.until);
+        return (
+          <p key={String(full)} class="mail-undelivered">
+            {full ? t("mail.undeliveredFull", { names, date }) : t("mail.undelivered", { names, date })}
+          </p>
+        );
+      })}
+    </>
   );
 }
 
@@ -214,7 +311,14 @@ function Details({ message, when }: { message: Message; when: Date }) {
   );
 }
 
-function MessageText({ message }: { message: Message }) {
+/** A message's text. `onWrite` opens links to email addresses. */
+export function MessageText({
+  message,
+  onWrite,
+}: {
+  message: Pick<Message, "id" | "version" | "reading" | "from">;
+  onWrite?: (to: Person) => void;
+}) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
   const [blocked, setBlocked] = useState(0);
@@ -248,6 +352,21 @@ function MessageText({ message }: { message: Message }) {
     for (const fold of page.querySelectorAll("summary")) {
       fold.title = t("mail.quoted");
       fold.setAttribute("aria-label", t("mail.quoted"));
+    }
+    if (onWrite) {
+      page.addEventListener("click", (event) => {
+        const link = (event.target as Element | null)?.closest?.("a[href]");
+        const to = /^mailto:([^?]+)/i.exec(link?.getAttribute("href") ?? "")?.[1];
+        if (!to) return;
+        event.preventDefault();
+        let address = to;
+        try {
+          address = decodeURIComponent(to);
+        } catch {
+          // It's as it is.
+        }
+        onWrite({ name: null, address });
+      });
     }
     setBlocked(Number(root.dataset["blocked"]));
     setState("shown");

@@ -6,7 +6,8 @@ import type { Node, NodeType } from "prosemirror-model";
 import { EditorState, TextSelection } from "prosemirror-state";
 import type { EditorView } from "prosemirror-view";
 
-import { autoLink, autoLinkOnEnter, linkInWord, saveTyping, smartQuotes } from "./autoformat.ts";
+import { linkInWord } from "../shell/links.ts";
+import { autoLink, autoLinkOnEnter, saveTyping, smartQuotes } from "./autoformat.ts";
 import { schema } from "./schema.ts";
 
 const nodes = schema.nodes as Record<string, NodeType>;

@@ -57,6 +57,7 @@ test("a row follows a change that leaves it where it is", () => {
     starred: false,
     attachments: false,
     draft: false,
+    draft_id: null,
     labels: ["l1"],
   };
   const read = afterChange(row, "read");
