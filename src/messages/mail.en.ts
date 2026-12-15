@@ -224,4 +224,8 @@ export const mailEn = {
   "mail.undeliveredUnreachable":
     "Not delivered to {names} yet, because their mail server can't be reached. Accordion keeps trying until {date}.",
   "mail.undeliveredSaid": "Not delivered to {names} yet. Accordion keeps trying until {date}. Their mail server said: {said}",
+  "mail.undeliveredInsecure":
+    "Not delivered to {names} yet. Their domain asks for encryption Accordion can check, and their mail server's didn't pass. Accordion keeps trying until {date}.",
+  "mail.undeliveredRelay":
+    "Not delivered to {names} yet, because the relay this server sends through didn't take it. Your admin can check it in Settings. Accordion keeps trying until {date}.",
 } as const;

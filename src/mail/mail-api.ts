@@ -113,7 +113,7 @@ export interface Message {
 export interface Undelivered extends Person {
   /** Why: their storage here is full, this server has a problem, their
    * mail server can't be reached, or it answered something. */
-  why: "full" | "problem" | "unreachable" | "said";
+  why: "full" | "problem" | "unreachable" | "said" | "insecure" | "relay";
   /** What their mail server answered. */
   said?: string;
   /** When Accordion stops trying. */

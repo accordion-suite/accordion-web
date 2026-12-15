@@ -5,7 +5,6 @@
 // A domain is set up a step at a time. Where it has got to is on the
 // server, so leaving partway keeps it.
 
-import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api, ApiError } from "../api.ts";
@@ -14,6 +13,9 @@ import { formatMoment, formatNumber, t, type MessageKey } from "../i18n.ts";
 import { Face } from "../shell/avatar.tsx";
 import { problemText } from "../shell/dialog.tsx";
 import { SettingsPage } from "./layout.tsx";
+import { at, Check, StepTitle } from "./mail-parts.tsx";
+import { ReportsCheck, ReportsStep } from "./mail-reports.tsx";
+import { SendingStep } from "./mail-sending.tsx";
 import { copyText, FormDialog, type Loaded, LoadState, type Outcome, OutcomeLine, useLoad } from "./parts.tsx";
 
 interface Domain {
@@ -24,6 +26,8 @@ interface Domain {
   main: boolean;
   last_sent_at: string | null;
   waiting: number;
+  /** The relay it falls back on, if any. */
+  relay: { name: string; everything: boolean; problem: string | null } | null;
 }
 
 interface Domains {
@@ -48,14 +52,6 @@ interface OpenDomain extends Domain {
   managed: boolean;
   records: DomainRecord[];
   mail_at: { service: string | null; server: string } | null;
-}
-
-interface Sending {
-  reaches: boolean;
-  address: string | null;
-  name: string | null;
-  points_back: boolean;
-  own: boolean;
 }
 
 interface Assigned {
@@ -91,9 +87,11 @@ interface TestArrival {
 interface Tested {
   taken: boolean;
   service: string | null;
-  why?: "no_server" | "unreachable" | "too_large" | "said";
+  why?: "no_server" | "unreachable" | "too_large" | "said" | "insecure" | "relay";
   said?: string;
   later: boolean;
+  /** Whether it went through the domain's relay. */
+  relayed: boolean;
 }
 
 /** What the page shows: the domains, or a step of setting one up. */
@@ -101,7 +99,8 @@ type Place =
   | { at: "domains" }
   | { at: "domain" }
   | { at: "sending" | "records" | "addresses"; domain: string; setup: boolean }
-  | { at: "receiving"; domain: string };
+  | { at: "receiving"; domain: string }
+  | { at: "reports"; domain: string };
 
 const STEPS = ["domain", "sending", "records", "addresses"] as const;
 const STEP_NAMES: Record<(typeof STEPS)[number], MessageKey> = {
@@ -111,17 +110,11 @@ const STEP_NAMES: Record<(typeof STEPS)[number], MessageKey> = {
   addresses: "mailSettings.stepAddresses",
 };
 
-/** Where anyone can see whether an address is on Spamhaus's lists. Accordion
- * can't look by itself: they refuse lookups from home addresses. */
-const SPAMHAUS_URL = "https://check.spamhaus.org/";
-
 /** How often to look whether other servers see a change. */
 const LOOK_AGAIN = 10_000;
 
 /** How often to look whether a test message came. */
 const LOOK_FOR_TEST = 3_000;
-
-const at = (domain: string) => `/api/mail/domains/${encodeURIComponent(domain)}`;
 
 export function MailPage({ me }: { me: string }) {
   const domains = useLoad<Domains>("/api/mail/domains");
@@ -151,7 +144,8 @@ export function MailPage({ me }: { me: string }) {
   return (
     <SettingsPage title={t("settings.mail")}>
       <div ref={main}>
-        {(place.at === "domain" || (place.at !== "domains" && place.at !== "receiving" && place.setup)) && (
+        {(place.at === "domain" ||
+          (place.at !== "domains" && place.at !== "receiving" && place.at !== "reports" && place.setup)) && (
           <Steps on={place.at} />
         )}
         {data === null ? (
@@ -171,12 +165,16 @@ export function MailPage({ me }: { me: string }) {
           <NameStep onAdded={(domain) => go({ at: "sending", domain, setup: true })} onBack={back} />
         ) : place.at === "sending" ? (
           <SendingStep
+            key={place.domain}
             server={data.server ?? ""}
-            onNext={() => go({ at: "records", domain: place.domain, setup: true })}
+            domain={place.domain}
+            onNext={() => go({ at: "records", domain: place.domain, setup: place.setup })}
             onBack={back}
           />
         ) : place.at === "receiving" ? (
           <ReceivingStep key={place.domain} domain={place.domain} onBack={back} />
+        ) : place.at === "reports" ? (
+          <ReportsStep key={place.domain} domain={place.domain} onBack={back} />
         ) : place.at === "records" ? (
           <RecordsStep
             key={place.domain}
@@ -213,35 +211,6 @@ function Steps({ on }: { on: (typeof STEPS)[number] }) {
         </li>
       ))}
     </ol>
-  );
-}
-
-/** A heading that takes focus when its step opens. */
-function StepTitle({ children }: { children: ComponentChildren }) {
-  return <h2 tabIndex={-1}>{children}</h2>;
-}
-
-const MARKS = {
-  ok: "mailSettings.ok",
-  attention: "mailSettings.attention",
-  waiting: "mailSettings.waiting",
-} as const;
-
-/** One thing that works, needs attention, or is being waited for. */
-function Check({ state, title, children }: { state: keyof typeof MARKS; title: string; children?: ComponentChildren }) {
-  return (
-    <li class="row mail-check">
-      <span class="mail-mark" data-state={state} aria-hidden="true">
-        {state === "ok" ? <CheckIcon /> : state === "attention" ? "!" : null}
-      </span>
-      <div class="row-text">
-        <strong>
-          <span class="visually-hidden">{t(MARKS[state])} </span>
-          {title}
-        </strong>
-        {children && <span class="hint">{children}</span>}
-      </div>
-    </li>
   );
 }
 
@@ -326,7 +295,18 @@ function DomainCard({
         <>
           {domain.main && !only && <p class="hint">{t("mailSettings.newFrom")}</p>}
           <ul class="rows">
-            <Check state="ok" title={t("mailSettings.sendingDirectly")}>
+            <Check
+              state={domain.relay?.problem ? "attention" : "ok"}
+              title={
+                domain.relay === null
+                  ? t("mailSettings.sendingDirectly")
+                  : domain.relay.everything
+                    ? t("mailSettings.sendingThrough", { name: domain.relay.name })
+                    : t("mailSettings.sendingFallback", { name: domain.relay.name })
+              }
+            >
+              {domain.relay?.problem &&
+                t("mailSettings.relayProblem", { name: domain.relay.name, problem: domain.relay.problem })}{" "}
               {domain.last_sent_at
                 ? t("mailSettings.lastSent", { when: formatMoment(domain.last_sent_at) })
                 : t("mailSettings.neverSent")}{" "}
@@ -338,16 +318,23 @@ function DomainCard({
             </Check>
             <RecordsCheck domain={name} />
             <ReceivingCheck domain={name} />
+            <ReportsCheck domain={name} />
           </ul>
           <div class="form-buttons">
             <button type="button" class="secondary" onClick={() => go({ at: "addresses", domain: name, setup: false })}>
               {t("mailSettings.addresses")}
+            </button>
+            <button type="button" class="secondary" onClick={() => go({ at: "sending", domain: name, setup: false })}>
+              {t("mailSettings.sendingButton")}
             </button>
             <button type="button" class="secondary" onClick={() => go({ at: "records", domain: name, setup: false })}>
               {t("mailSettings.seeRecords")}
             </button>
             <button type="button" class="secondary" onClick={() => go({ at: "receiving", domain: name })}>
               {t("mailSettings.receiveButton")}
+            </button>
+            <button type="button" class="secondary" onClick={() => go({ at: "reports", domain: name })}>
+              {t("mailReports.title")}
             </button>
             {!domain.main && (
               <button
@@ -529,80 +516,6 @@ function NameStep({ onAdded, onBack }: { onAdded: (domain: string) => void; onBa
           </button>
         </div>
       </form>
-    </section>
-  );
-}
-
-function SendingStep({ server, onNext, onBack }: { server: string; onNext: () => void; onBack: () => void }) {
-  const sending = useLoad<Sending>("/api/mail/sending");
-  const [looking, setLooking] = useState(false);
-  const data = sending.data;
-  const wanted = `mail.${server}`;
-  return (
-    <section class="settings-card">
-      <StepTitle>{t("mailSettings.sendingTitle")}</StepTitle>
-      <p>{t("mailSettings.sendingIntro")}</p>
-      {data === null || looking ? (
-        sending.error && !looking ? (
-          <LoadState error={sending.error} />
-        ) : (
-          <ul class="rows" role="status">
-            <Check state="waiting" title={t("mailSettings.looking")} />
-          </ul>
-        )
-      ) : (
-        <ul class="rows">
-          {data.reaches ? (
-            <Check state="ok" title={t("mailSettings.reaches")} />
-          ) : (
-            <Check state="attention" title={t("mailSettings.cantReach")}>
-              {t("mailSettings.cantReachHint")}
-            </Check>
-          )}
-          {data.address === null ? (
-            <Check state="attention" title={t("mailSettings.noAddress")}>
-              {t("mailSettings.noAddressHint")}
-            </Check>
-          ) : data.points_back ? (
-            <Check state="ok" title={t("mailSettings.pointsBack")} />
-          ) : (
-            <Check state="attention" title={t("mailSettings.noName")}>
-              {t("mailSettings.noNameHint", { address: data.address, name: wanted })}
-            </Check>
-          )}
-          {data.points_back && !data.own && (
-            <Check state="attention" title={t("mailSettings.providerName")}>
-              {t("mailSettings.providerNameHint", { name: data.name ?? "", wanted })}
-            </Check>
-          )}
-        </ul>
-      )}
-      <p class="hint">
-        {t("mailSettings.spamhaus")}{" "}
-        <a href={SPAMHAUS_URL} target="_blank" rel="noopener noreferrer">
-          {t("mailSettings.spamhausLink")}
-        </a>
-      </p>
-      <div class="form-buttons">
-        <button type="button" onClick={onNext}>
-          {t("mailSettings.next")}
-        </button>
-        <button
-          type="button"
-          class="secondary"
-          disabled={looking || (data === null && sending.error === "")}
-          onClick={async () => {
-            setLooking(true);
-            await sending.reload();
-            setLooking(false);
-          }}
-        >
-          {t("mailSettings.checkAgain")}
-        </button>
-        <button type="button" class="secondary" onClick={onBack}>
-          {t("dialog.cancel")}
-        </button>
-      </div>
     </section>
   );
 }
@@ -1139,6 +1052,7 @@ function TestCard({ domain, onSent }: { domain: string; onSent: () => Promise<vo
         {tested?.taken && (
           <>
             <p id="mail-landed">
+              {tested.relayed && `${t("mailSettings.testRelayed")} `}
               {tested.service ? t("mailSettings.testTaken", { service: tested.service }) : t("mailSettings.testTakenBy")}
             </p>
             <div class="form-buttons" role="group" aria-labelledby="mail-landed">
@@ -1169,6 +1083,8 @@ function TestCard({ domain, onSent }: { domain: string; onSent: () => Promise<vo
 /** Why a server didn't take a test message. */
 function refusal({ why, said = "", later }: Tested): string {
   if (why === "no_server") return t("mailSettings.testNoServer");
+  if (why === "insecure") return t("mailSettings.testInsecure");
+  if (why === "relay") return t("mailSettings.testRelay", { said });
   if (why !== "said") return t("mailSettings.testUnreachable");
   return t(later ? "mailSettings.testSaidLater" : "mailSettings.testSaid", { said });
 }

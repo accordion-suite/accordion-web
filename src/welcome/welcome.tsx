@@ -11,6 +11,7 @@ import { api, modulesOn, serverName, type Session } from "../api.ts";
 import { DriveIcon } from "../drive/icons.tsx";
 import { DocIcon } from "../docs/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
+import { MailIcon } from "../mail/icons.tsx";
 import { NoteIcon } from "../notes/icons.tsx";
 import { AppDownloads } from "../settings/app-downloads.tsx";
 import { COLOR_NAMES, STYLE_NAMES, StylePreview } from "../settings/appearance-parts.tsx";
@@ -36,6 +37,7 @@ const APPS: readonly { id: string; name: MessageKey; about: MessageKey; icon: Fu
   { id: "drive", name: "drive.title", about: "welcome.drive", icon: DriveIcon },
   { id: "docs", name: "apps.docs", about: "welcome.docs", icon: DocIcon },
   { id: "notes", name: "apps.notes", about: "welcome.notes", icon: NoteIcon },
+  { id: "mail", name: "apps.mail", about: "welcome.mail", icon: MailIcon },
 ];
 
 const MODES: readonly [Appearance, MessageKey][] = [

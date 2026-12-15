@@ -276,6 +276,8 @@ const UNDELIVERED = {
   problem: "mail.undelivered",
   unreachable: "mail.undeliveredUnreachable",
   said: "mail.undeliveredSaid",
+  insecure: "mail.undeliveredInsecure",
+  relay: "mail.undeliveredRelay",
 } as const;
 
 /** Who a sent message hasn't reached yet, and how long it's tried. */

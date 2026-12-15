@@ -65,7 +65,9 @@ export function targetLines(target: Target, hour: number): string[] {
   if (target.append_only) {
     lines.push(t("backups.appendOnly"));
     if (target.stored_bytes !== null && target.oldest_backup !== null) {
-      lines.push(t("backups.appendOnlyUse", { size: formatSize(target.stored_bytes), oldest: formatMoment(target.oldest_backup) }));
+      lines.push(
+        t("backups.appendOnlyUse", { size: formatSize(target.stored_bytes), oldest: formatMoment(target.oldest_backup) }),
+      );
     }
   } else if (target.kind === "rest") {
     lines.push(t("backups.notAppendOnly"));
@@ -127,6 +129,7 @@ export interface NetworkStatus {
     /** Pictures fetched for someone reading a message, since the server
      * started. */
     fetch_last?: Last | null;
+    policy_last?: Last | null;
   } | null;
   /** The speech model's download, while transcripts are on. */
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
@@ -301,6 +304,14 @@ export function connections(status: NetworkStatus): Connection[] {
       });
     }
     all.push({
+      title: t("network.mailPolicyTitle"),
+      purpose: t("network.mailPolicyPurpose"),
+      where: t("network.mailPolicyWhere"),
+      often: t("network.mailPolicyOften"),
+      last: lastLine(mail.policy_last ?? null, t("network.notSinceStart")),
+      fixed: t("network.mailFixed"),
+    });
+    all.push({
       title: t("network.mailPicturesTitle"),
       purpose: t("network.mailPicturesPurpose"),
       where: t("network.mailPicturesWhere"),
@@ -346,7 +357,9 @@ export function connections(status: NetworkStatus): Connection[] {
       purpose: t("network.ocrPurpose"),
       where: ocr.host === "github.com" ? t("network.updatesWhereGithub") : t("network.connectsTo", { host: ocr.host }),
       often: t("network.ocrOften"),
-      last: ocr.problem ? t("network.modelsFailed", { problem: ocr.problem }) : t(ocr.ready ? "network.ocrReady" : "network.ocrDownloading"),
+      last: ocr.problem
+        ? t("network.modelsFailed", { problem: ocr.problem })
+        : t(ocr.ready ? "network.ocrReady" : "network.ocrDownloading"),
       fixed: t("network.ocrFixed"),
     });
   }
