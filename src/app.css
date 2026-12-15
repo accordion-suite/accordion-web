@@ -10606,6 +10606,36 @@ a.mail-file-open:focus-visible {
   color: var(--warning);
 }
 
+/* Why the filter put a message in Spam: nothing to fear, so plain. */
+.mail-note {
+  margin: 8px 0 0 var(--mail-indent);
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--surface-strong);
+}
+
+/* Pictures from the internet wait until the reader asks. */
+.mail-pictures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--surface-strong);
+}
+
+.mail-pictures > span:first-child {
+  flex: 1 1 18em;
+}
+
+.mail-pictures-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
 /* The window a message is written in: in the corner, over nearly the whole
    page, or put away to its title. */
 

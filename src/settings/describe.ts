@@ -124,6 +124,9 @@ export interface NetworkStatus {
     sending_last: Last | null;
     /** Mail from other servers, while there's a domain to take it for. */
     receiving?: { port: number | null; forwarded: boolean | null; problem: string | null; last_at: number | null } | null;
+    /** Pictures fetched for someone reading a message, since the server
+     * started. */
+    fetch_last?: Last | null;
   } | null;
   /** The speech model's download, while transcripts are on. */
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
@@ -297,6 +300,14 @@ export function connections(status: NetworkStatus): Connection[] {
         fixed: t("network.mailFixed"),
       });
     }
+    all.push({
+      title: t("network.mailPicturesTitle"),
+      purpose: t("network.mailPicturesPurpose"),
+      where: t("network.mailPicturesWhere"),
+      often: t("network.mailPicturesOften"),
+      last: lastLine(mail.fetch_last ?? null, t("network.notSinceStart")),
+      fixed: t("network.mailPicturesFixed"),
+    });
   }
 
   for (const target of status.backups) {

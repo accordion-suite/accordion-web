@@ -892,7 +892,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         onSignOut={onSignOut}
         module={t("apps.mail")}
         home="/mail/"
-        settings="/settings/account"
+        settings="/settings/spam"
         menuOpen={sidebarOpen}
         onMenu={() => setSidebarOpen(!sidebarOpen)}
       >

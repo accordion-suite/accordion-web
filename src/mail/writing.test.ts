@@ -143,6 +143,8 @@ function message(more: Partial<Message>): Message {
     draft: false,
     undelivered: [],
     failed_checks: false,
+    filtered: false,
+    pictures: false,
     version: 1,
     ...more,
   };

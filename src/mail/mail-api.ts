@@ -101,6 +101,11 @@ export interface Message {
   /** Whether it came from another server that failed the checks of where
    * mail comes from, so it may not be from who it says. */
   failed_checks: boolean;
+  /** Whether the spam filter put it in Spam. */
+  filtered: boolean;
+  /** Whether its pictures from the internet show without asking, since the
+   * reader always sees them from its sender. */
+  pictures: boolean;
   version: number;
 }
 
@@ -194,9 +199,35 @@ export function deleteLabel(id: string): Promise<void> {
   return api("DELETE", `/api/mail/labels/${id}`);
 }
 
-/** Where a message's text is, as a page for a frame. */
-export function pagePath(message: Pick<Message, "id" | "version">): string {
-  return `/api/mail/messages/${message.id}/page?v=${message.version}`;
+/** Where a message's text is, as a page for a frame, with its pictures from
+ * the internet if `pictures`. The server fetches those. */
+export function pagePath(message: Pick<Message, "id" | "version">, pictures = false): string {
+  return `/api/mail/messages/${message.id}/page?v=${message.version}${pictures ? "&pictures=1" : ""}`;
+}
+
+/** Always shows pictures from `address`. */
+export function addPictureSender(address: string): Promise<void> {
+  return api("POST", "/api/mail/picture-senders", { address });
+}
+
+export function removePictureSender(address: string): Promise<void> {
+  return api("DELETE", `/api/mail/picture-senders/${encodeURIComponent(address)}`);
+}
+
+/** How much the reader's spam filter has learned. */
+export interface Filter {
+  spam: number;
+  good: number;
+  /** Whether it moves messages yet. */
+  ready: boolean;
+  /** How many of each it needs first. */
+  needs_spam: number;
+  needs_good: number;
+}
+
+/** Forgets what the spam filter learned. */
+export function startFilterOver(): Promise<void> {
+  return api("DELETE", "/api/mail/filter");
 }
 
 /** Where the whole message downloads from, as it arrived. */

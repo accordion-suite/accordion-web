@@ -84,6 +84,7 @@ test("lists every connection, with a switch where there is one", () => {
       "Sending mail",
       "Keeping the mail address current",
       "Receiving mail",
+      "Pictures in mail",
       "Backups to Blue USB disk",
     ],
   );
@@ -97,5 +98,6 @@ test("lists every connection, with a switch where there is one", () => {
   assert.match(all[5]!.last, /It worked\.$/);
   assert.match(all[6]!.purpose, /^Points mail\.home\.example\.com,/);
   assert.match(all[7]!.where, /^Other mail servers connect to mail\.home\.example\.com on port 25\./);
-  assert.equal(all[8]!.toggle?.on, false);
+  assert.equal(all[8]!.last, "It hasn't connected since the server started.");
+  assert.equal(all[9]!.toggle?.on, false);
 });

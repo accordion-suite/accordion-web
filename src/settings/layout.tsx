@@ -11,7 +11,7 @@ import { modulesOn, type Session } from "../api.ts";
 import { DriveIcon, TrashIcon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { DocIcon } from "../docs/icons.tsx";
-import { MailIcon } from "../mail/icons.tsx";
+import { MailIcon, SpamIcon } from "../mail/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
 import { PageTitle } from "../shell/page.tsx";
@@ -51,7 +51,7 @@ export interface Section {
 
 /** The reader's own settings, an app's, or the server's, which are for
  * admins. */
-type Group = "you" | "drive" | "notes" | "docs" | "server";
+type Group = "you" | "drive" | "notes" | "docs" | "mail" | "server";
 
 /** The back link's words for each app. */
 const BACK_TO: Record<App, MessageKey> = {
@@ -75,6 +75,7 @@ const GROUPS: readonly [Group, MessageKey][] = [
   ["drive", "settings.driveGroup"],
   ["notes", "settings.notesGroup"],
   ["docs", "settings.docsGroup"],
+  ["mail", "settings.mailGroup"],
   ["server", "settings.server"],
 ];
 
@@ -87,6 +88,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "drive", label: "settings.driveGeneral", icon: DriveIcon, group: "drive" },
   { id: "notes", label: "settings.notesGeneral", icon: NoteIcon, group: "notes" },
   { id: "docs", label: "settings.docsGeneral", icon: DocIcon, group: "docs" },
+  { id: "spam", label: "settings.mailFilter", icon: SpamIcon, group: "mail" },
   { id: "general", label: "settings.serverGeneral", icon: ServerIcon, group: "server" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },
   { id: "modules", label: "settings.modules", icon: AppsIcon, group: "server" },

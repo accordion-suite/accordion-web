@@ -12,12 +12,14 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { DownloadIcon, DriveIcon, DropdownIcon, ItemIcon, MoreIcon, RenameIcon, StarIcon } from "../drive/icons.tsx";
 import { formatDate, formatList, formatMoment, formatSize, getLocale, t } from "../i18n.ts";
+import { problemText } from "../shell/dialog.tsx";
 import type { MenuEntry } from "../shell/menu.tsx";
 import { type Answer, hasOthers } from "./answering.ts";
 import { LabelChips, MailFace, Tool } from "./conversation-list.tsx";
 import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "./icons.tsx";
 import { listDate } from "./lists.ts";
 import {
+  addPictureSender,
   type Undelivered,
   type Attachment,
   type Mailbox,
@@ -222,7 +224,20 @@ function MessageArticle({
           {message.from ? t("mail.failedChecks", { address: message.from.address }) : t("mail.failedChecksNoAddress")}
         </p>
       )}
-      {open && <MessageText message={message} onWrite={actions.onWrite} />}
+      {open && message.filtered && !message.failed_checks && (
+        <p class="mail-note" role="note">
+          {t("mail.filtered")}
+        </p>
+      )}
+      {open && (
+        <MessageText
+          message={message}
+          onWrite={actions.onWrite}
+          // Someone pretending to be a sender, or sending spam, doesn't get
+          // their pictures always shown.
+          always={!message.failed_checks && !message.filtered ? message.from?.address : undefined}
+        />
+      )}
       {open && message.attachments.length > 0 && <Attachments message={message} onSave={actions.onSave} />}
     </article>
   );
@@ -334,17 +349,24 @@ function Details({ message, when }: { message: Message; when: Date }) {
   );
 }
 
-/** A message's text. `onWrite` opens links to email addresses. */
+/** A message's text. `onWrite` opens links to email addresses. Pictures
+ * from the internet wait until the reader asks, unless `message.pictures`
+ * says they always see them from its sender; `always` is that sender, for
+ * a button that always shows theirs. */
 export function MessageText({
   message,
   onWrite,
+  always,
 }: {
-  message: Pick<Message, "id" | "version" | "reading" | "from">;
+  message: Pick<Message, "id" | "version" | "reading" | "from"> & { pictures?: boolean };
   onWrite?: (to: Person) => void;
+  always?: string;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<"loading" | "shown" | "failed">("loading");
   const [blocked, setBlocked] = useState(0);
+  const [pictures, setPictures] = useState(message.pictures ?? false);
+  const [problem, setProblem] = useState("");
   const stop = useRef<() => void>(() => undefined);
   useEffect(() => () => stop.current(), []);
 
@@ -400,14 +422,43 @@ export function MessageText({
     setState("shown");
   }
 
+  async function alwaysShow(sender: string) {
+    setProblem("");
+    try {
+      await addPictureSender(sender);
+      setPictures(true);
+    } catch (error) {
+      setProblem(problemText(error));
+    }
+  }
+
   return (
     <div class="mail-body">
-      {blocked > 0 && <p class="hint">{t("mail.blocked", { count: blocked })}</p>}
+      {blocked > 0 && !pictures && (
+        <div class="mail-pictures" role="note">
+          <span>{t("mail.picturesHidden")}</span>
+          <span class="mail-pictures-buttons">
+            <button type="button" class="link" onClick={() => setPictures(true)}>
+              {t("mail.showPictures")}
+            </button>
+            {always && (
+              <button type="button" class="link" onClick={() => void alwaysShow(always)}>
+                {t("mail.alwaysShowPictures")}
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+      {problem && (
+        <p class="error" role="alert">
+          {problem}
+        </p>
+      )}
       <iframe
         ref={frame}
         class={state === "shown" ? "mail-page-frame" : "mail-page-frame loading-page"}
         title={t("mail.messageFrom", { name: message.from ? nameOf(message.from) : t("mail.unknown") })}
-        src={pagePath(message)}
+        src={pagePath(message, pictures)}
         // No scripts. Sharing the server's origin lets this page measure the
         // message and give it the reader's colors.
         sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
