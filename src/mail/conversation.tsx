@@ -217,6 +217,11 @@ function MessageArticle({
       </header>
       {open && details && <Details message={message} when={when} />}
       {message.undelivered.length > 0 && <NotDelivered message={message} />}
+      {open && message.failed_checks && (
+        <p class="mail-warning" role="note">
+          {message.from ? t("mail.failedChecks", { address: message.from.address }) : t("mail.failedChecksNoAddress")}
+        </p>
+      )}
       {open && <MessageText message={message} onWrite={actions.onWrite} />}
       {open && message.attachments.length > 0 && <Attachments message={message} onSave={actions.onSave} />}
     </article>

@@ -10598,6 +10598,14 @@ a.mail-file-open:focus-visible {
   color: var(--error);
 }
 
+.mail-warning {
+  margin: 8px 0 0 var(--mail-indent);
+  padding: 8px 12px;
+  border-radius: var(--radius-small);
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
 /* The window a message is written in: in the corner, over nearly the whole
    page, or put away to its title. */
 
@@ -11284,6 +11292,19 @@ button.file-picker-item:hover {
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.mail-test-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.mail-test-address code {
+  overflow-wrap: anywhere;
+  font-size: 15px;
 }
 
 .mail-own-address {

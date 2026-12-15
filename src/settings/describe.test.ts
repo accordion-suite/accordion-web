@@ -69,6 +69,7 @@ test("lists every connection, with a switch where there is one", () => {
       lookup_host: "1.1.1.1",
       record_last: null,
       sending_last: { at: 1_797_125_400_000, ok: true, problem: null },
+      receiving: { port: 25, forwarded: true, problem: null, last_at: null },
     },
   };
   const all = connections(status);
@@ -82,6 +83,7 @@ test("lists every connection, with a switch where there is one", () => {
       "Keeping remote access's address current",
       "Sending mail",
       "Keeping the mail address current",
+      "Receiving mail",
       "Backups to Blue USB disk",
     ],
   );
@@ -94,5 +96,6 @@ test("lists every connection, with a switch where there is one", () => {
   );
   assert.match(all[5]!.last, /It worked\.$/);
   assert.match(all[6]!.purpose, /^Points mail\.home\.example\.com,/);
-  assert.equal(all[7]!.toggle?.on, false);
+  assert.match(all[7]!.where, /^Other mail servers connect to mail\.home\.example\.com on port 25\./);
+  assert.equal(all[8]!.toggle?.on, false);
 });

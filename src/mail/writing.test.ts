@@ -142,6 +142,7 @@ function message(more: Partial<Message>): Message {
     starred: false,
     draft: false,
     undelivered: [],
+    failed_checks: false,
     version: 1,
     ...more,
   };

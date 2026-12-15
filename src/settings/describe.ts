@@ -122,6 +122,8 @@ export interface NetworkStatus {
     lookup_host: string;
     record_last: Last | null;
     sending_last: Last | null;
+    /** Mail from other servers, while there's a domain to take it for. */
+    receiving?: { port: number | null; forwarded: boolean | null; problem: string | null; last_at: number | null } | null;
   } | null;
   /** The speech model's download, while transcripts are on. */
   models?: { host: string; model: string; ready: boolean; problem: string | null } | null;
@@ -280,6 +282,21 @@ export function connections(status: NetworkStatus): Connection[] {
       last: lastLine(mail.record_last, t("network.notSinceStart")),
       fixed: t("network.mailFixed"),
     });
+    const receiving = mail.receiving;
+    if (receiving) {
+      all.push({
+        title: t("network.mailInTitle"),
+        purpose: t("network.mailInPurpose"),
+        where: t("network.mailInWhere", { name: mail.name }),
+        often: t("network.mailInOften"),
+        last: receiving.problem
+          ? `${t("network.mailInProblem")} ${receiving.problem}`
+          : receiving.last_at
+            ? t("network.mailInLast", { when: formatMoment(receiving.last_at) })
+            : t("network.notSinceStart"),
+        fixed: t("network.mailFixed"),
+      });
+    }
   }
 
   for (const target of status.backups) {

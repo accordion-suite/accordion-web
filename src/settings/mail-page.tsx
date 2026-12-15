@@ -1,5 +1,6 @@
 // Mail at a domain of the server's own (decision 44): its records, whether
-// mail gets out, and everyone's address. Admins only.
+// mail gets out, everyone's address, and having its mail come here. Admins
+// only.
 //
 // A domain is set up a step at a time. Where it has got to is on the
 // server, so leaving partway keeps it.
@@ -63,6 +64,30 @@ interface Assigned {
   name: string;
 }
 
+interface Receiving {
+  /** The port the server listens on, while it does. */
+  port: number | null;
+  forwarded: boolean | null;
+  problem: string | null;
+  /** The name other servers send the domain's mail to. */
+  host: string;
+  address: string | null;
+  receiving_since: string | null;
+  managed: boolean;
+  mail_servers: { preference: number; host: string; service: string | null }[];
+  /** Whether the MX records send its mail here. */
+  seen: boolean;
+}
+
+interface TestAddress {
+  token: string;
+  address: string;
+}
+
+interface TestArrival {
+  arrived: { at: string; sender: string; verdict: "pass" | "unknown" | "fail"; encrypted: boolean } | null;
+}
+
 interface Tested {
   taken: boolean;
   service: string | null;
@@ -72,7 +97,11 @@ interface Tested {
 }
 
 /** What the page shows: the domains, or a step of setting one up. */
-type Place = { at: "domains" } | { at: "domain" } | { at: "sending" | "records" | "addresses"; domain: string; setup: boolean };
+type Place =
+  | { at: "domains" }
+  | { at: "domain" }
+  | { at: "sending" | "records" | "addresses"; domain: string; setup: boolean }
+  | { at: "receiving"; domain: string };
 
 const STEPS = ["domain", "sending", "records", "addresses"] as const;
 const STEP_NAMES: Record<(typeof STEPS)[number], MessageKey> = {
@@ -88,6 +117,9 @@ const SPAMHAUS_URL = "https://check.spamhaus.org/";
 
 /** How often to look whether other servers see a change. */
 const LOOK_AGAIN = 10_000;
+
+/** How often to look whether a test message came. */
+const LOOK_FOR_TEST = 3_000;
 
 const at = (domain: string) => `/api/mail/domains/${encodeURIComponent(domain)}`;
 
@@ -119,7 +151,9 @@ export function MailPage({ me }: { me: string }) {
   return (
     <SettingsPage title={t("settings.mail")}>
       <div ref={main}>
-        {place.at !== "domains" && (place.at === "domain" || place.setup) && <Steps on={place.at} />}
+        {(place.at === "domain" || (place.at !== "domains" && place.at !== "receiving" && place.setup)) && (
+          <Steps on={place.at} />
+        )}
         {data === null ? (
           <section class="settings-card">
             <LoadState error={domains.error} />
@@ -141,6 +175,8 @@ export function MailPage({ me }: { me: string }) {
             onNext={() => go({ at: "records", domain: place.domain, setup: true })}
             onBack={back}
           />
+        ) : place.at === "receiving" ? (
+          <ReceivingStep key={place.domain} domain={place.domain} onBack={back} />
         ) : place.at === "records" ? (
           <RecordsStep
             key={place.domain}
@@ -301,6 +337,7 @@ function DomainCard({
                   : t("mailSettings.waitingMany", { count: formatNumber(domain.waiting) })}
             </Check>
             <RecordsCheck domain={name} />
+            <ReceivingCheck domain={name} />
           </ul>
           <div class="form-buttons">
             <button type="button" class="secondary" onClick={() => go({ at: "addresses", domain: name, setup: false })}>
@@ -308,6 +345,9 @@ function DomainCard({
             </button>
             <button type="button" class="secondary" onClick={() => go({ at: "records", domain: name, setup: false })}>
               {t("mailSettings.seeRecords")}
+            </button>
+            <button type="button" class="secondary" onClick={() => go({ at: "receiving", domain: name })}>
+              {t("mailSettings.receiveButton")}
             </button>
             {!domain.main && (
               <button
@@ -374,6 +414,37 @@ function RecordsCheck({ domain }: { domain: string }) {
   ) : (
     <Check state="attention" title={t("mailSettings.recordsWrong")}>
       {t("mailSettings.recordsWrongHint")}
+    </Check>
+  );
+}
+
+/** Where the domain's mail goes. */
+function ReceivingCheck({ domain }: { domain: string }) {
+  const receiving = useLoad<Receiving>(`${at(domain)}/receiving`);
+  const data = receiving.data;
+  if (data === null) {
+    return receiving.error ? null : <Check state="waiting" title={t("mailSettings.recordsChecking")} />;
+  }
+  if (data.receiving_since) {
+    return (
+      <Check state={data.seen ? "ok" : "attention"} title={t("mailSettings.receivingHere", { domain })}>
+        {data.seen
+          ? t("mailSettings.receivingHereHint", { when: formatMoment(data.receiving_since) })
+          : t("mailSettings.recordsWrongHint")}
+      </Check>
+    );
+  }
+  const first = data.mail_servers[0];
+  return (
+    <Check
+      state="ok"
+      title={
+        first
+          ? t("mailSettings.receivingElsewhere", { domain, service: first.service ?? first.host })
+          : t("mailSettings.receivingNowhere", { domain })
+      }
+    >
+      {t("mailSettings.receivingElsewhereHint")}
     </Check>
   );
 }
@@ -778,6 +849,238 @@ function AddressesStep({
             </button>
           </div>
         </form>
+      )}
+    </section>
+  );
+}
+
+// Receiving.
+
+function ReceivingStep({ domain, onBack }: { domain: string; onBack: () => void }) {
+  const path = `${at(domain)}/receiving`;
+  const receiving = useLoad<Receiving>(path);
+  const [arrived, setArrived] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const data = receiving.data;
+  if (data === null) {
+    return (
+      <section class="settings-card">
+        <StepTitle>{t("mailSettings.receiveTitle", { domain })}</StepTitle>
+        <LoadState error={receiving.error} />
+        <div class="form-buttons">
+          <button type="button" class="secondary" onClick={onBack}>
+            {t("mailSettings.back")}
+          </button>
+        </div>
+      </section>
+    );
+  }
+  const here = data.receiving_since !== null;
+  const servers = data.mail_servers.map((server) => server.service ?? server.host);
+  const listed = new Intl.ListFormat(undefined, { type: "conjunction" }).format([...new Set(servers)]);
+  return (
+    <>
+      <section class="settings-card">
+        <StepTitle>{here ? t("mailSettings.receivingHere", { domain }) : t("mailSettings.receiveTitle", { domain })}</StepTitle>
+        {!here && <p>{t("mailSettings.receiveIntro")}</p>}
+        <ul class="rows">
+          {data.port === null ? (
+            <Check state="attention" title={t("mailSettings.notListening")}>
+              {data.problem}
+            </Check>
+          ) : (
+            <Check state="ok" title={t("mailSettings.listening")}>
+              {data.port === 25
+                ? t("mailSettings.listeningOn", { name: data.host })
+                : t("mailSettings.devPort", { port: String(data.port) })}
+            </Check>
+          )}
+          {data.port === 25 &&
+            (data.forwarded === true ? (
+              <Check state="ok" title={t("mailSettings.forwarded")} />
+            ) : data.forwarded === false ? (
+              <Check state="attention" title={t("mailSettings.notForwarded")}>
+                {t("mailSettings.notForwardedHint")} {data.problem ?? ""}
+              </Check>
+            ) : (
+              <Check state="waiting" title={t("mailSettings.forwardWaiting")} />
+            ))}
+        </ul>
+        {here && <p class="hint">{t("mailSettings.receivingHereHint", { when: formatMoment(data.receiving_since!) })}</p>}
+      </section>
+      <InTestCard domain={domain} onArrived={() => setArrived(true)} />
+      <section class="settings-card">
+        <h2>{t("mailSettings.recordsNowTitle")}</h2>
+        <p>
+          {servers.length > 0
+            ? t("mailSettings.recordsNow", { domain, servers: listed })
+            : t("mailSettings.recordsNone", { domain })}
+        </p>
+        {!here && (
+          <>
+            <p class="hint">{t("mailSettings.refusedAfter", { domain })}</p>
+            {!data.managed && (
+              <>
+                <p>{t("mailSettings.mxByHand", { domain })}</p>
+                <ul class="rows mail-records">
+                  <li class="row">
+                    <div class="row-text">
+                      <strong>MX</strong>
+                      <span class="hint">{t("mailSettings.recordAt", { name: domain })}</span>
+                      <code>{t("mailSettings.mxValue", { name: data.host })}</code>
+                    </div>
+                    <span class="state">{t(data.seen ? "mailSettings.there" : "mailSettings.missing")}</span>
+                  </li>
+                </ul>
+              </>
+            )}
+            {!arrived && <p class="hint">{t("mailSettings.testFirst")}</p>}
+          </>
+        )}
+        <p class="error" role="alert">
+          {error}
+        </p>
+        <div class="form-buttons">
+          {here ? (
+            <button type="button" class="secondary" onClick={() => setStopping(true)}>
+              {t("mailSettings.stopReceiving")}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy || !arrived}
+              onClick={async () => {
+                setError("");
+                setBusy(true);
+                try {
+                  receiving.replace(await api<Receiving>("POST", path));
+                } catch (problem) {
+                  setError(problemText(problem));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t(data.managed ? "mailSettings.receive" : "mailSettings.checkRecords")}
+            </button>
+          )}
+          <button type="button" class="secondary" onClick={onBack}>
+            {t("mailSettings.back")}
+          </button>
+        </div>
+      </section>
+      {stopping && (
+        <FormDialog
+          title={t("mailSettings.stopTitle", { domain })}
+          submit={t("mailSettings.stop")}
+          danger
+          onClose={() => setStopping(false)}
+          onSubmit={async () => {
+            receiving.replace(await api<Receiving>("DELETE", path));
+            setStopping(false);
+          }}
+        >
+          <p>{t(data.managed ? "mailSettings.stopBody" : "mailSettings.stopByHand", { domain })}</p>
+        </FormDialog>
+      )}
+    </>
+  );
+}
+
+/** An address to send to from elsewhere, and whether the message came. */
+function InTestCard({ domain, onArrived }: { domain: string; onArrived: () => void }) {
+  const [test, setTest] = useState<TestAddress | null>(null);
+  const [arrival, setArrival] = useState<TestArrival["arrived"]>(null);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const code = useRef<HTMLElement>(null);
+
+  async function start() {
+    setError("");
+    setArrival(null);
+    setCopied(false);
+    try {
+      setTest(await api<TestAddress>("POST", `${at(domain)}/receiving/test`));
+    } catch (problem) {
+      setError(problemText(problem));
+    }
+  }
+
+  useEffect(() => {
+    void start();
+  }, [domain]);
+
+  // Looks every few seconds until it comes.
+  useEffect(() => {
+    if (!test || arrival) return;
+    let timer = 0;
+    const look = async () => {
+      try {
+        const found = await api<TestArrival>("GET", `${at(domain)}/receiving/test/${test.token}`);
+        if (found.arrived) {
+          setArrival(found.arrived);
+          onArrived();
+          return;
+        }
+      } catch (problem) {
+        setError(problemText(problem));
+        return;
+      }
+      timer = window.setTimeout(look, LOOK_FOR_TEST);
+    };
+    timer = window.setTimeout(look, LOOK_FOR_TEST);
+    return () => clearTimeout(timer);
+  }, [test, arrival]);
+
+  return (
+    <section class="settings-card">
+      <h2>{t("mailSettings.inTestTitle")}</h2>
+      <p>{t("mailSettings.inTestIntro")}</p>
+      {test && (
+        <div class="mail-test-address">
+          <code ref={code}>{test.address}</code>
+          <button
+            type="button"
+            class="secondary"
+            onClick={async () => {
+              if (await copyText(test.address, code.current)) setCopied(true);
+            }}
+          >
+            {copied ? t("settings.copied") : t("mailSettings.copyAddress")}
+          </button>
+        </div>
+      )}
+      <div role="status">
+        {test && !arrival && !error && <p class="hint">{t("mailSettings.inTestWaiting")}</p>}
+        {arrival && (
+          <ul class="rows">
+            <Check
+              state={arrival.verdict === "fail" ? "attention" : "ok"}
+              title={t("mailSettings.inTestArrived", { sender: arrival.sender || "?" })}
+            >
+              {t(
+                arrival.verdict === "pass"
+                  ? "mailSettings.inTestPassed"
+                  : arrival.verdict === "fail"
+                    ? "mailSettings.inTestFailed"
+                    : "mailSettings.inTestUnknown",
+              )}{" "}
+              {arrival.encrypted && t("mailSettings.inTestEncrypted")}
+            </Check>
+          </ul>
+        )}
+      </div>
+      <p class="error" role="alert">
+        {error}
+      </p>
+      {(arrival || error) && (
+        <div class="form-buttons">
+          <button type="button" class="secondary" onClick={() => void start()}>
+            {t("mailSettings.inTestNew")}
+          </button>
+        </div>
       )}
     </section>
   );

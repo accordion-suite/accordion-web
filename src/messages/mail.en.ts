@@ -218,6 +218,9 @@ export const mailEn = {
   "mail.keepAsNew": "Keep as a new draft",
   "mail.undeliveredFull": "Not delivered to {names} yet, because their storage is full. Accordion keeps trying until {date}.",
   "mail.undelivered": "Not delivered to {names} yet. Accordion keeps trying until {date}.",
+  "mail.failedChecks":
+    "Be careful with this message. It may not be from {address}, since it failed the checks that show where mail comes from.",
+  "mail.failedChecksNoAddress": "Be careful with this message. It failed the checks that show where mail comes from.",
   "mail.undeliveredUnreachable":
     "Not delivered to {names} yet, because their mail server can't be reached. Accordion keeps trying until {date}.",
   "mail.undeliveredSaid": "Not delivered to {names} yet. Accordion keeps trying until {date}. Their mail server said: {said}",

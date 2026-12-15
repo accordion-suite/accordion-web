@@ -98,6 +98,9 @@ export interface Message {
   draft: boolean;
   /** Who it hasn't reached yet, of the people it was sent to. */
   undelivered: Undelivered[];
+  /** Whether it came from another server that failed the checks of where
+   * mail comes from, so it may not be from who it says. */
+  failed_checks: boolean;
   version: number;
 }
 
