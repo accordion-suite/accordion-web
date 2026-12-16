@@ -95,13 +95,29 @@ function useHasWords(file: Item): boolean {
   return words;
 }
 
-/** Copies the words the server read in a scan or a picture. Safari copies
- * only while the click is still handling, so the words go to the clipboard
- * as a promise. The button says how it went. */
+/** Copies the words the server read in a scan or a picture. They're
+ * fetched as the button appears, so a click copies plain text at once,
+ * which every browser allows (Firefox on Windows refused the words as a
+ * promise of a blob). Until they're here, they go as a promise, since
+ * Safari copies only while the click is still handling, then as text if
+ * that's refused. The button says how it went. */
 function CopyText({ file }: { file: Item }) {
   const [said, setSaid] = useState<"" | "copied" | "failed">("");
+  const words = useRef<{ id: string; text: Promise<string>; ready?: string } | null>(null);
   useEffect(() => {
     setSaid("");
+    const entry: { id: string; text: Promise<string>; ready?: string } = {
+      id: file.id,
+      text: fetch(`/api/drive/items/${file.id}/words`, { credentials: "same-origin" }).then((reply) => {
+        if (!reply.ok) throw new Error(`the words answered ${reply.status}`);
+        return reply.text();
+      }),
+    };
+    entry.text.then(
+      (text) => (entry.ready = text),
+      () => undefined,
+    );
+    words.current = entry;
   }, [file.id]);
   useEffect(() => {
     if (!said) return;
@@ -110,18 +126,23 @@ function CopyText({ file }: { file: Item }) {
   }, [said]);
 
   async function copy() {
-    const words = fetch(`/api/drive/items/${file.id}/words`, { credentials: "same-origin" }).then((reply) => {
-      if (!reply.ok) throw new Error(reply.statusText);
-      return reply.blob();
-    });
+    const entry = words.current;
+    if (!entry || entry.id !== file.id) return;
     try {
-      if (typeof ClipboardItem === "function") {
-        await navigator.clipboard.write([new ClipboardItem({ "text/plain": words })]);
+      if (entry.ready !== undefined) {
+        await navigator.clipboard.writeText(entry.ready);
+      } else if (typeof ClipboardItem === "function") {
+        const blob = entry.text.then((text) => new Blob([text], { type: "text/plain" }));
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]).catch(async (why) => {
+          console.warn("Accordion copies the words as plain text instead:", why);
+          await navigator.clipboard.writeText(await entry.text);
+        });
       } else {
-        await navigator.clipboard.writeText(await (await words).text());
+        await navigator.clipboard.writeText(await entry.text);
       }
       setSaid("copied");
-    } catch {
+    } catch (why) {
+      console.warn("Accordion couldn't copy the words:", why);
       setSaid("failed");
     }
   }
