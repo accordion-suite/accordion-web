@@ -10379,7 +10379,8 @@ a.mail-open-row {
   grid-row: 1;
 }
 
-button.mail-fold {
+button.mail-fold,
+span.mail-fold {
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -10684,6 +10685,74 @@ a.mail-file-open:focus-visible {
 .mail-undelivered {
   margin: 8px 0 0 var(--mail-indent);
   color: var(--error);
+}
+
+/* A message waiting until a time its writer chose. */
+.mail-waiting-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0 0 12px var(--mail-indent);
+  color: var(--muted);
+}
+
+/* Schedule send's choices. */
+.mail-schedule-choices {
+  margin: 0 -8px;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-schedule-choice {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: round(44px * var(--density), 1px);
+  padding: 0 8px;
+  font-weight: 400;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-control);
+}
+
+.mail-schedule-choice:hover {
+  background: var(--surface);
+}
+
+.mail-schedule-choice small {
+  align-self: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.mail-schedule-choice > span {
+  align-self: center;
+}
+
+.mail-schedule-pick label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.mail-schedule-pick input {
+  display: block;
+  margin-top: 4px;
+}
+
+/* Settings > Writing. */
+.mail-signature-editor {
+  margin-bottom: 16px;
+}
+
+.mail-signature-editor textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  resize: vertical;
 }
 
 .mail-warning {
@@ -11107,6 +11176,31 @@ button.mail-quote-toggle {
   margin: 0;
   padding-left: 12px;
   border-left: 2px solid var(--border);
+}
+
+/* The signature, under the text while writing. The server adds it when
+   the message goes. */
+.mail-signature {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 16px;
+  cursor: auto;
+}
+
+.mail-signature p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.link.mail-signature-add {
+  display: block;
+  margin-top: 16px;
+  font-size: 0.875rem;
 }
 
 .mail-attached {

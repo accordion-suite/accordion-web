@@ -37,10 +37,13 @@ export interface Mailboxes {
     /** How many conversations in each have unread mail. */
     unread: Partial<Record<Tab, number>>;
   };
+  /** How many messages wait until a time their writer chose. */
+  scheduled: number;
 }
 
 /** A list's name in the API: a role, "starred", "all" for everything but
- * Trash and Spam, or a label's ID. */
+ * Trash and Spam, "scheduled" for messages waiting to be sent, or a label's
+ * ID. */
 export type ListName = string;
 
 /** Someone who wrote in a conversation. */
@@ -66,8 +69,11 @@ export interface Conversation {
   starred: boolean;
   attachments: boolean;
   draft: boolean;
-  /** The draft, when that's all there is to it. */
+  /** The draft, when that's all there is to it, unless it's waiting to be
+   * sent. */
   draft_id: string | null;
+  /** When its soonest message waiting to be sent goes. */
+  scheduled?: string;
   labels: string[];
   /** Whether any of it is in Inbox. */
   inbox: boolean;
@@ -125,6 +131,8 @@ export interface Message {
   /** The address of the account elsewhere it came through, which an answer
    * goes from. */
   account?: string;
+  /** For a draft waiting until a time its writer chose, when it goes. */
+  send_at?: string;
 }
 
 /** Someone a sent message hasn't reached. */
@@ -379,6 +387,9 @@ export interface DraftText {
   /** The address it goes from, when it's one of the reader's accounts
    * elsewhere. */
   from?: string | null;
+  /** Whether the signature for its address goes under the text when it's
+   * sent. */
+  sign?: boolean;
 }
 
 /** The message a draft answers. */
@@ -406,6 +417,8 @@ export interface Draft extends DraftText {
   conversation: string;
   version: number;
   files: DraftFile[];
+  /** Why it wasn't sent when it was due, until it's changed. */
+  problem?: string;
 }
 
 export function makeDraft(text: DraftText): Promise<Draft> {
@@ -425,8 +438,47 @@ export function dropDraft(id: string): Promise<void> {
   return api("DELETE", `/api/mail/drafts/${id}`);
 }
 
-export function sendDraft(id: string, version: number): Promise<{ id: string; conversation: string }> {
-  return api("POST", `/api/mail/drafts/${id}/send`, { version });
+/** What sending a draft did. */
+export interface Sent {
+  conversation: string;
+  /** When it goes, for one that waits: while it can be undone, or until
+   * the time chosen. */
+  send_at?: string;
+}
+
+/** Sends a draft, or with `at`, has it wait until then. */
+export function sendDraft(id: string, version: number, at?: Date): Promise<Sent> {
+  return api("POST", `/api/mail/drafts/${id}/send`, at ? { version, at: at.toISOString() } : { version });
+}
+
+/** Makes a message that's waiting to be sent a draft again. */
+export function cancelSend(id: string): Promise<Draft> {
+  return api("POST", `/api/mail/drafts/${id}/cancel`);
+}
+
+/** How someone writes. */
+export interface Writing {
+  /** How long a sent message waits in case it's undone. 0 sends at once. */
+  undo_seconds: number;
+  /** Whether answers get the signature, as new messages do. */
+  sign_answers: boolean;
+  undo_choices: number[];
+  /** By address: "" for the reader's own here. */
+  signatures: Record<string, string>;
+}
+
+export function loadWriting(): Promise<Writing> {
+  return api("GET", "/api/mail/writing");
+}
+
+export function saveWriting(writing: { undo_seconds: number; sign_answers: boolean }): Promise<void> {
+  return api("PUT", "/api/mail/writing", writing);
+}
+
+/** Sets the signature for the reader's own address, or with `address`, an
+ * account elsewhere's. Empty takes it away. */
+export function saveSignature(address: string | null, text: string): Promise<void> {
+  return api("PUT", "/api/mail/writing/signature", { address, text });
 }
 
 /** Adds a file to a draft: an attachment, or a picture for the text. */

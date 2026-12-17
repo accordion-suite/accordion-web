@@ -40,6 +40,7 @@ import {
   ForumsIcon,
   InboxIcon,
   PromotionsIcon,
+  ScheduleIcon,
   SentIcon,
   SocialIcon,
   SpamIcon,
@@ -67,6 +68,7 @@ import {
   withNested,
 } from "./lists.ts";
 import {
+  cancelSend,
   type Change,
   type Conversation,
   deleteLabel,
@@ -89,6 +91,8 @@ import {
   undoChange,
 } from "./mail-api.ts";
 import { loadDirectory, useDirectory } from "./people.ts";
+import { sendDate } from "./schedule-times.ts";
+import { useWriting } from "./writing.ts";
 
 /** The lists everyone has, in the sidebar's order. */
 const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon: ComponentChildren }[] = [
@@ -96,10 +100,15 @@ const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon:
   { list: "starred", name: "mail.starred", empty: "mail.emptyStarred", icon: <StarIcon /> },
   { list: "sent", name: "mail.sent", empty: "mail.emptySent", icon: <SentIcon /> },
   { list: "drafts", name: "mail.drafts", empty: "mail.emptyDrafts", icon: <DraftsIcon /> },
+  { list: "scheduled", name: "mail.scheduledList", empty: "mail.emptyScheduled", icon: <ScheduleIcon /> },
   { list: "archive", name: "mail.archive", empty: "mail.emptyArchive", icon: <ArchiveIcon /> },
   { list: "spam", name: "mail.spam", empty: "mail.emptySpam", icon: <SpamIcon /> },
   { list: "trash", name: "mail.trash", empty: "mail.emptyTrashList", icon: <TrashIcon /> },
 ];
+
+/** Lists whose counts are of what the reader wrote, not of what's
+ * unread. */
+const OWN_COUNTS: readonly string[] = ["drafts", "scheduled"];
 
 /** What a change says once it's made. Reading and starring show
  * themselves. */
@@ -204,6 +213,8 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [notice, setNotice] = useState<HomeNotice | null>(null);
+  // Loaded with the page, so a window opens with them.
+  const writingSettings = useWriting();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dropOn, setDropOn] = useState<string | null>(null);
   /** The message being written, if one is. The key is the window's. */
@@ -285,13 +296,41 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     loadDraft(id).then((draft) => write({ kind: "draft", draft }), problem);
   }
 
+  /** Makes a message that's waiting to be sent a draft again, and opens
+   * it to go on writing. */
+  function cancelWaiting(id: string) {
+    cancelSend(id).then((draft) => {
+      write({ kind: "draft", draft });
+      setNotice({ text: t("mail.sendCanceled") });
+    }, problem);
+  }
+
   function written(ending: Ending) {
     setWriting(null);
     writingDraft.current = null;
+    const sentNotice = (conversation: string): HomeNotice => ({
+      text: t("mail.messageSent"),
+      link: { label: t("mail.viewMessage"), href: viewPath({ list: "sent", label: false }, conversation) },
+    });
     if (ending.kind === "sent") {
+      setNotice(sentNotice(ending.conversation));
+    } else if (ending.kind === "sending") {
+      // It can be undone until it goes.
+      const sending: HomeNotice = {
+        text: t("mail.sending"),
+        lasting: true,
+        undo: async () => cancelWaiting(ending.draft),
+      };
+      setNotice(sending);
+      window.setTimeout(
+        () => setNotice((now) => (now === sending ? sentNotice(ending.conversation) : now)),
+        ending.seconds * 1000,
+      );
+    } else if (ending.kind === "scheduled") {
       setNotice({
-        text: t("mail.messageSent"),
-        link: { label: t("mail.viewMessage"), href: viewPath({ list: "sent", label: false }, ending.conversation) },
+        text: t("mail.scheduledFor", { date: sendDate(ending.at) }),
+        undo: async () => cancelWaiting(ending.draft),
+        link: { label: t("mail.viewScheduled"), href: viewPath({ list: "scheduled", label: false }) },
       });
     } else if (ending.kind === "deleted" && ending.draft) {
       makeChange("drafts", { messages: [ending.draft] }, "trash").then(
@@ -458,13 +497,15 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     const starred = rows.every((row) => row.starred);
     const key = (name: MailKey) => (keys ? KEY_NAMES[name] : undefined);
     const main: Action[] = [];
+    // The reader's own stay out of Inbox and Spam, and what's waiting to be
+    // sent has nowhere else to go.
+    const own = from.list === "drafts" || from.list === "scheduled";
     if (from.list === "trash") main.push({ label: t("mail.doRestore"), icon: <RestoreIcon />, run: act("restore") });
     else if (from.list === "spam") main.push({ label: t("mail.doNotSpam"), icon: <InboxIcon />, run: act("restore") });
-    else if (rows.some((row) => row.inbox))
+    else if (from.list !== "scheduled" && rows.some((row) => row.inbox))
       main.push({ label: t("mail.doArchive"), icon: <ArchiveIcon />, key: "archive", run: act("archive") });
-    else if (from.list !== "drafts") main.push({ label: t("mail.doInbox"), icon: <InboxIcon />, run: act("inbox") });
-    if (!removed && from.list !== "drafts")
-      main.push({ label: t("mail.doSpam"), icon: <SpamIcon />, key: "spam", run: act("spam") });
+    else if (!own) main.push({ label: t("mail.doInbox"), icon: <InboxIcon />, run: act("inbox") });
+    if (!removed && !own) main.push({ label: t("mail.doSpam"), icon: <SpamIcon />, key: "spam", run: act("spam") });
     main.push(
       removed
         ? {
@@ -802,6 +843,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             onAskDelete={(run) => setOpen({ kind: "delete", count: 1, run })}
             onWrite={write}
             onDraft={openDraft}
+            onCancelSend={cancelWaiting}
             driveOn={driveOn}
           />
         )}
@@ -1013,7 +1055,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           }
         >
           <a
-            class={count > 0 && where.list !== "drafts" ? "place mail-place unread" : "place mail-place"}
+            class={count > 0 && !OWN_COUNTS.includes(where.list) ? "place mail-place unread" : "place mail-place"}
             href={viewPath(where)}
             onClick={followLink}
             aria-current={view && !view.search && view.list === where.list ? "page" : undefined}
@@ -1027,7 +1069,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                   {count}
                 </span>
                 <span class="visually-hidden">
-                  {where.list === "drafts" ? t("mail.draftCount", { count }) : t("mail.unreadCount", { count })}
+                  {where.list === "drafts"
+                    ? t("mail.draftCount", { count })
+                    : where.list === "scheduled"
+                      ? t("mail.scheduledCount", { count })
+                      : t("mail.unreadCount", { count })}
                 </span>
               </>
             )}
@@ -1057,16 +1103,23 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         </button>
         <ul class="places">
           {LISTS.flatMap(({ list: which, name, icon }) => [
-            place(
-              { list: which, label: false },
-              t(name),
-              icon,
-              // An unread count on what the reader wrote, or deleted, says
-              // nothing they need.
-              which === "inbox" || which === "drafts" || which === "spam"
-                ? mailboxes?.mailboxes.find((mailbox) => mailbox.role === which)
-                : undefined,
-            ),
+            // Scheduled shows while something waits.
+            ...(which === "scheduled" && !mailboxes?.scheduled && view?.list !== "scheduled"
+              ? []
+              : [
+                  place(
+                    { list: which, label: false },
+                    t(name),
+                    icon,
+                    // An unread count on what the reader wrote, or deleted,
+                    // says nothing they need.
+                    which === "scheduled"
+                      ? { id: which, role: null, name: which, count: mailboxes?.scheduled ?? 0 }
+                      : which === "inbox" || which === "drafts" || which === "spam"
+                        ? mailboxes?.mailboxes.find((mailbox) => mailbox.role === which)
+                        : undefined,
+                  ),
+                ]),
             // Each account elsewhere has its own Inbox, under the reader's.
             ...(which === "inbox" ? theirs.map((inbox) => place(listOf(inbox), inbox.account!, <InboxIcon />, inbox)) : []),
           ])}
@@ -1117,6 +1170,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           start={writing.start}
           driveOn={driveOn}
           accounts={theirs.map((inbox) => inbox.account!)}
+          signAnswers={writingSettings?.sign_answers ?? true}
           onDraft={(id) => (writingDraft.current = id)}
           onEnd={written}
         />
@@ -1317,6 +1371,7 @@ function ConversationPage({
   onAskDelete,
   onWrite,
   onDraft,
+  onCancelSend,
   driveOn,
 }: {
   view: MailView;
@@ -1338,6 +1393,7 @@ function ConversationPage({
   onAskDelete: (run: () => Promise<unknown>) => void;
   onWrite: (start: Start) => void;
   onDraft: (id: string) => void;
+  onCancelSend: (id: string) => void;
   driveOn: boolean;
 }) {
   const [conversation, setConversation] = useState<OpenConversation | null>(null);
@@ -1504,6 +1560,7 @@ function ConversationPage({
               ? undefined
               : (message, how) => onWrite({ kind: "answer", how, message, subject: conversation.subject }),
             onDraft: (message) => onDraft(message.id),
+            onCancelSend: (message) => onCancelSend(message.id),
             onWrite: (to) => onWrite({ kind: "new", to: [to] }),
             onStar: (message) => void changeMessage(message, message.starred ? "unstar" : "star"),
             onMenu: (event, message, entries) =>

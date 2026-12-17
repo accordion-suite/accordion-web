@@ -31,6 +31,7 @@ import {
   type Person,
 } from "./mail-api.ts";
 import { type Directory, useDirectory } from "./people.ts";
+import { sendDate } from "./schedule-times.ts";
 
 /** The pictures a browser shows, up to the size worth fetching for a small
  * preview. */
@@ -47,6 +48,8 @@ export interface MessageActions {
   /** Answers a message. Nothing can be answered in Trash and Spam. */
   onAnswer?: (message: Message, how: Answer) => void;
   onDraft: (message: Message) => void;
+  /** Makes a message that's waiting to be sent a draft again. */
+  onCancelSend: (message: Message) => void;
   /** Writes to the address of a link in a message. */
   onWrite: (to: Person) => void;
 }
@@ -147,6 +150,16 @@ function MessageArticle({
 }) {
   const [details, setDetails] = useState(false);
   const directory = useDirectory();
+  if (message.send_at) {
+    return (
+      <ScheduledArticle
+        message={message}
+        at={message.send_at}
+        onMenu={actions.onMenu}
+        onCancel={() => actions.onCancelSend(message)}
+      />
+    );
+  }
   if (message.draft) return <DraftArticle message={message} onMenu={actions.onMenu} onOpen={() => actions.onDraft(message)} />;
   const sender = message.from ? nameOf(message.from) : t("mail.unknown");
   // When it arrived. The sender can write any date, which the details show.
@@ -267,6 +280,44 @@ function DraftArticle({ message, onMenu, onOpen }: { message: Message; onMenu: M
           <RenameIcon />
         </Tool>
       </header>
+    </article>
+  );
+}
+
+/** A message waiting until a time its writer chose, which can be made a
+ * draft again. */
+function ScheduledArticle({
+  message,
+  at,
+  onMenu,
+  onCancel,
+}: {
+  message: Message;
+  at: string;
+  onMenu: MessageActions["onMenu"];
+  onCancel: () => void;
+}) {
+  return (
+    <article
+      class="mail-message folded mail-waiting"
+      aria-label={t("mail.scheduled")}
+      onContextMenu={(event) => onMenu(event, message, [{ label: t("mail.cancelSend"), onSelect: onCancel }])}
+    >
+      <header>
+        <MailFace person={message.from} />
+        <span class="mail-fold">
+          <span class="mail-who">
+            <span class="mail-draft">{t("mail.scheduled")}</span>
+          </span>
+          <span class="mail-first">{message.preview}</span>
+        </span>
+      </header>
+      <p class="mail-waiting-line">
+        <span>{t("mail.sendsAt", { date: sendDate(at) })}</span>
+        <button type="button" class="secondary" onClick={onCancel}>
+          {t("mail.cancelSend")}
+        </button>
+      </p>
     </article>
   );
 }

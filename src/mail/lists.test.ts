@@ -40,6 +40,10 @@ test("rows leave the lists a change takes them out of", () => {
   assert.ok(!leavesList(at("l1"), "archive"));
   // An account's Inbox is a label, but archiving takes mail out of it.
   assert.ok(leavesList({ list: "a1", label: true, account: true }, "archive"));
+  // What waits to be sent stays there unless it's deleted.
+  assert.ok(!leavesList(at("scheduled"), "spam"));
+  assert.ok(!leavesList(at("scheduled"), "move", "l1"));
+  assert.ok(leavesList(at("scheduled"), "trash"));
   assert.ok(leavesList(at("l1"), "unlabel", "l1"));
   assert.ok(!leavesList(at("l1"), "unlabel", "l2"));
   assert.ok(leavesList(at("inbox"), "move", "l1"));

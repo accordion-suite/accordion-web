@@ -34,7 +34,7 @@ export interface MailView {
 /** A list, without what's open in it. */
 export type ListView = Pick<MailView, "list" | "label"> & Partial<Pick<MailView, "search" | "find" | "tab">>;
 
-const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "archive", "spam", "trash"];
+const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "scheduled", "archive", "spam", "trash"];
 
 /** The tabs with an address of their own: Primary's is the Inbox's. */
 const TAB_PATHS: readonly string[] = TABS.filter((tab) => tab !== "primary");
@@ -108,11 +108,11 @@ export function leavesList(view: Pick<MailView, "list" | "label" | "tab" | "acco
       return true;
     // The reader's own messages stay in Sent and Drafts.
     case "spam":
-      return list !== "sent" && list !== "drafts";
+      return list !== "sent" && list !== "drafts" && list !== "scheduled";
     case "restore":
       return list === "spam" || list === "trash";
     case "move":
-      return list !== label && !["sent", "drafts", "starred"].includes(list);
+      return list !== label && !["sent", "drafts", "starred", "scheduled"].includes(list);
     case "unlabel":
       return list === label;
     default:

@@ -241,7 +241,7 @@ function Row({
 /** Who wrote in a conversation, with those the reader hasn't read in bold,
  * or in Sent and Drafts, who it's to. */
 function Who({ row }: { row: Conversation }) {
-  const draft = row.draft && <span class="mail-draft">{t("mail.draft")}</span>;
+  const draft = row.draft && <span class="mail-draft">{row.scheduled ? t("mail.scheduled") : t("mail.draft")}</span>;
   // A draft to nobody yet is only that.
   if (row.draft && row.to.length === 0 && row.people.every((person) => person.me)) return draft;
   const count = row.messages > 1 && (

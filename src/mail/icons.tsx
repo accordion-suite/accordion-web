@@ -45,6 +45,14 @@ export const DraftsIcon = () => (
   </Icon>
 );
 
+/** A clock, for sending later. */
+export const ScheduleIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8.5" {...line} />
+    <path d="M12 7.5V12l3 2" {...line} />
+  </Icon>
+);
+
 export const SpamIcon = () => (
   <Icon>
     <path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7ZM12 8v5M12 16.2v.1" {...line} />

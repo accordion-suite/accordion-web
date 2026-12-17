@@ -16,7 +16,7 @@ import { type Answer, answerPeople, answerSubject, introOf } from "./answering.t
 import { Tool } from "./conversation-list.tsx";
 import { MessageText } from "./conversation.tsx";
 import { DraftKeeper, type DraftState } from "./draft-keeper.ts";
-import { AttachmentIcon, ExpandIcon, MinimizeIcon, ShrinkIcon } from "./icons.tsx";
+import { AttachmentIcon, ExpandIcon, MinimizeIcon, ScheduleIcon, ShrinkIcon } from "./icons.tsx";
 import { emptyLetter, isBlank, letterHtml, letterText } from "./letter.ts";
 import {
   focusStart,
@@ -45,6 +45,8 @@ import {
 } from "./mail-api.ts";
 import { type Directory, useDirectory } from "./people.ts";
 import { PeopleField, problemWith } from "./people-field.tsx";
+import { ScheduleDialog } from "./schedule.tsx";
+import { signatureFor, useWriting } from "./writing.ts";
 
 /** What a window starts with. */
 export type Start =
@@ -55,19 +57,24 @@ export type Start =
 /** What happened to the message once its window closed. */
 export type Ending =
   | { kind: "sent"; conversation: string }
+  /** It goes once the time to undo it is up. */
+  | { kind: "sending"; draft: string; conversation: string; seconds: number }
+  /** It waits until `at`. */
+  | { kind: "scheduled"; draft: string; conversation: string; at: string }
   /** It went to Trash, or there was nothing to keep. */
   | { kind: "deleted"; draft: string | null }
   | { kind: "closed" };
 
-/** The message a window starts with, as it'd be saved. */
-export function startText(start: Start, directory: Directory): DraftText {
+/** The message a window starts with, as it'd be saved. A new message is
+ * signed, and an answer when `signAnswers`. */
+export function startText(start: Start, directory: Directory, signAnswers = true): DraftText {
   const blank = { html: letterHtml(emptyLetter()), text: "" };
   switch (start.kind) {
     case "new":
-      return { to: start.to ?? [], cc: [], bcc: [], subject: "", ...blank, answers: null, from: null };
+      return { to: start.to ?? [], cc: [], bcc: [], subject: "", ...blank, answers: null, from: null, sign: true };
     case "draft": {
-      const { to, cc, bcc, subject, html, text, answers, from } = start.draft;
-      return { to, cc, bcc, subject, html, text, answers, from: from ?? null };
+      const { to, cc, bcc, subject, html, text, answers, from, sign } = start.draft;
+      return { to, cc, bcc, subject, html, text, answers, from: from ?? null, sign: sign ?? false };
     }
     case "answer": {
       const { message, subject } = start;
@@ -76,7 +83,7 @@ export function startText(start: Start, directory: Directory): DraftText {
       const named = answerSubject(subject, how === "reply" ? "Re" : "Fwd");
       const answers: Answers = { message: message.id, how, intro: introOf(message, subject, how), quote: true };
       // An answer goes from the address the message came to.
-      return { ...people, bcc: [], subject: named, ...blank, answers, from: message.account ?? null };
+      return { ...people, bcc: [], subject: named, ...blank, answers, from: message.account ?? null, sign: signAnswers };
     }
   }
 }
@@ -96,11 +103,14 @@ export function ComposeWindow({
   start,
   driveOn,
   accounts,
+  signAnswers,
   onDraft,
   onEnd,
 }: {
   start: Start;
   driveOn: boolean;
+  /** Whether answers start with the signature, as new messages do. */
+  signAnswers: boolean;
   /** The addresses of the reader's accounts elsewhere, which it can go
    * from. */
   accounts: readonly string[];
@@ -109,7 +119,8 @@ export function ComposeWindow({
   onEnd: (ending: Ending) => void;
 }) {
   const here = useDirectory();
-  const [text, setText] = useState(() => startText(start, here));
+  const writing = useWriting();
+  const [text, setText] = useState(() => startText(start, here, signAnswers));
   // Through an account elsewhere, mail goes to anyone.
   const directory = text.from ? { ...here, outside: true } : here;
   const own = here.people.find((person) => person.me)?.address ?? "";
@@ -126,8 +137,11 @@ export function ComposeWindow({
   const [size, setSize] = useState<"usual" | "big" | "small">("usual");
   const [copies, setCopies] = useState({ cc: text.cc.length > 0, bcc: text.bcc.length > 0 });
   const [showQuote, setShowQuote] = useState(start.kind === "answer" && start.how === "forward");
-  const [dialog, setDialog] = useState<"link" | "drive" | "noSubject" | null>(null);
-  const [problem, setProblem] = useState("");
+  const [dialog, setDialog] = useState<"link" | "drive" | "noSubject" | "schedule" | null>(null);
+  // Why it didn't go when it was due, if it waited.
+  const [problem, setProblem] = useState(() =>
+    start.kind === "draft" && start.draft.problem ? t("mail.wasntSent", { why: start.draft.problem }) : "",
+  );
   const [sending, setSending] = useState(false);
   const [dropping, setDropping] = useState(false);
   const attach = useRef<HTMLInputElement>(null);
@@ -263,37 +277,48 @@ export function ComposeWindow({
     onEnd({ kind: "deleted", draft: nothing ? null : id });
   }
 
-  function send() {
-    if (sending) return;
+  /** Whether it can go to the people it's to, saying why not if it
+   * can't. */
+  function ready(): boolean {
+    if (sending) return false;
     const people = [...now.current.to, ...now.current.cc, ...now.current.bcc];
     if (people.length === 0) {
       setProblem(t("mail.sendToNobody"));
-      return;
+      return false;
     }
     const wrong = people.map((person) => problemWith(person, directory)).find((found) => found !== null);
     if (wrong) {
       setProblem(wrong);
-      return;
+      return false;
     }
-    if (now.current.subject.trim() === "") setDialog("noSubject");
-    else void sendNow();
+    return true;
   }
 
-  async function sendNow() {
-    setDialog(null);
+  function send() {
+    if (!ready()) return;
+    if (now.current.subject.trim() === "") setDialog("noSubject");
+    else void sendNow().catch((failed) => setProblem(problemText(failed)));
+  }
+
+  /** Sends it, or with `at`, has it wait until then. A problem is thrown
+   * for whoever asked to show. */
+  async function sendNow(at?: Date) {
     setSending(true);
     setProblem("");
     const keeping = keeper.current;
     try {
       await addingNow.current;
       const id = await keeping.ensure(now.current);
-      const sent = await sendDraft(id, keeping.version);
+      const sent = await sendDraft(id, keeping.version, at);
       keeping.stop();
       ended.current = true;
-      onEnd({ kind: "sent", conversation: sent.conversation });
+      const { conversation } = sent;
+      if (!sent.send_at) onEnd({ kind: "sent", conversation });
+      else if (at) onEnd({ kind: "scheduled", draft: id, conversation, at: sent.send_at });
+      else onEnd({ kind: "sending", draft: id, conversation, seconds: writing?.undo_seconds ?? 10 });
     } catch (failed) {
       setSending(false);
-      setProblem(problemText(failed));
+      throw failed;
     }
   }
 
@@ -371,6 +396,7 @@ export function ComposeWindow({
   }
 
   const title = text.subject.trim() || (text.answers ? t("mail.answer") : t("mail.newMessage"));
+  const signature = signatureFor(writing, text.from);
   const attached = files.filter((file) => !file.inline);
   const { answers } = text;
   const small = size === "small";
@@ -547,6 +573,19 @@ export function ComposeWindow({
           onLink={() => setDialog("link")}
           onSend={send}
         >
+          {signature &&
+            (text.sign ? (
+              <div class="mail-signature" aria-label={t("mail.signature")}>
+                <p>{signature}</p>
+                <Tool label={t("mail.removeSignature")} onClick={() => change({ sign: false })}>
+                  <CloseIcon />
+                </Tool>
+              </div>
+            ) : (
+              <button type="button" class="link mail-signature-add" onClick={() => change({ sign: true })}>
+                {t("mail.addSignature")}
+              </button>
+            ))}
           {answers?.quote && (
             <div class="mail-quote">
               <button
@@ -607,6 +646,14 @@ export function ComposeWindow({
           >
             {sending ? t("mail.sending") : t("mail.send")}
           </button>
+          <Tool
+            label={t("mail.scheduleSend")}
+            onClick={() => {
+              if (ready()) setDialog("schedule");
+            }}
+          >
+            <ScheduleIcon />
+          </Tool>
           <Tool label={t("mail.attachFiles")} onClick={() => attach.current?.click()}>
             <AttachmentIcon />
           </Tool>
@@ -658,10 +705,14 @@ export function ComposeWindow({
           body={t("mail.noSubjectBody")}
           confirm={t("mail.sendAnyway")}
           safe
-          onConfirm={sendNow}
+          onConfirm={async () => {
+            setDialog(null);
+            await sendNow().catch((failed) => setProblem(problemText(failed)));
+          }}
           onClose={() => setDialog(null)}
         />
       )}
+      {dialog === "schedule" && <ScheduleDialog onSchedule={(at) => sendNow(at)} onClose={() => setDialog(null)} />}
     </section>
   );
 }
