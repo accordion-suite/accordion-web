@@ -16,6 +16,7 @@ import { GeneralPage } from "./general-page.tsx";
 import { HealthPage } from "./health-page.tsx";
 import { ImportPage } from "./import-page.tsx";
 import { MailFilterPage } from "./mail-filter-page.tsx";
+import { MailTabsPage } from "./mail-tabs-page.tsx";
 import { MailPage } from "./mail-page.tsx";
 import { ModulesPage } from "./modules-page.tsx";
 import { SECTIONS, SettingsLayout, SettingsPage } from "./layout.tsx";
@@ -113,6 +114,8 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <FontsPage key={id} />;
     case "mail":
       return <MailPage key={id} me={session.user.id} />;
+    case "inbox":
+      return <MailTabsPage key={id} />;
     case "spam":
       return <MailFilterPage key={id} />;
     case "modules":

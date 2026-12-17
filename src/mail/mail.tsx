@@ -35,11 +35,22 @@ import { ConversationRows, MoreRows, SelectionBar, Tool } from "./conversation-l
 import { ConversationMessages } from "./conversation.tsx";
 import { FindBar } from "./finding-bar.tsx";
 import { anyFind, type Find } from "./finding.ts";
-import { DraftsIcon, InboxIcon, SentIcon, SpamIcon, UnreadIcon } from "./icons.tsx";
+import {
+  DraftsIcon,
+  ForumsIcon,
+  InboxIcon,
+  PromotionsIcon,
+  SentIcon,
+  SocialIcon,
+  SpamIcon,
+  UnreadIcon,
+  UpdatesIcon,
+} from "./icons.tsx";
 import { keyGroups, keyReader, keysOn, type MailKey, setKeysOn } from "./keys.ts";
 import {
   afterChange,
   depthOf,
+  inTab,
   labelTree,
   leavesList,
   listKey,
@@ -48,6 +59,7 @@ import {
   type MailView,
   nestedName,
   searchPath,
+  senderOf,
   shortName,
   viewOf,
   viewPath,
@@ -71,6 +83,8 @@ import {
   originalPath,
   renameLabel,
   saveToDrive,
+  setSenderTab,
+  type Tab,
   undoChange,
 } from "./mail-api.ts";
 import { loadDirectory, useDirectory } from "./people.ts";
@@ -97,6 +111,28 @@ const SAYS: Partial<Record<Change, MessageKey>> = {
   move: "mail.moved",
   label: "mail.labeled",
   unlabel: "mail.unlabeled",
+};
+
+/** The inbox's tabs' names, icons, and what an empty one says. */
+const TAB_NAMES: Readonly<Record<Tab, MessageKey>> = {
+  primary: "mail.tabPrimary",
+  promotions: "mail.tabPromotions",
+  social: "mail.tabSocial",
+  updates: "mail.tabUpdates",
+  forums: "mail.tabForums",
+};
+const TAB_ICONS: Readonly<Record<Tab, ComponentChildren>> = {
+  primary: <InboxIcon />,
+  promotions: <PromotionsIcon />,
+  social: <SocialIcon />,
+  updates: <UpdatesIcon />,
+  forums: <ForumsIcon />,
+};
+const TAB_EMPTY: Readonly<Record<Exclude<Tab, "primary">, MessageKey>> = {
+  promotions: "mail.emptyPromotions",
+  social: "mail.emptySocial",
+  updates: "mail.emptyUpdates",
+  forums: "mail.emptyForums",
 };
 
 /** What a drop on one of the sidebar's lists does. */
@@ -152,9 +188,13 @@ const GO: Partial<Record<MailKey, string>> = {
 export function Mail({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const path = usePath();
   const query = useQueryString();
-  const view = viewOf(path, query);
+  const asked = viewOf(path, query);
   useEffect(() => rememberAppPage("mail", path), [path]);
   const [mailboxes, setMailboxes] = useState<Mailboxes | null>(null);
+  const shownTabs = mailboxes?.tabs.shown ?? [];
+  const view = asked && inTab(asked, shownTabs);
+  /** The Inbox waits for its tabs before it lists anything. */
+  const waitsForTabs = view !== null && mailboxes === null && view.list === "inbox" && !view.label && !view.search;
   const [failed, setFailed] = useState(false);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
@@ -168,7 +208,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   const writingDraft = useRef<string | null>(null);
   /** The conversations being dragged, and the list they're in. */
   const dragged = useRef<{ view: MailView; ids: string[] } | null>(null);
-  const list = useList(view);
+  const list = useList(waitsForTabs ? null : view);
   const [keys, setKeys] = useState(keysOn);
   /** What the keys do on the list, and in the conversation that's open. */
   const pageKeys = useRef<((key: MailKey) => boolean) | null>(null);
@@ -256,6 +296,50 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         problem,
       );
     }
+  }
+
+  /** Moves conversations to another tab, and offers the same for their
+   * sender's mail from now on. */
+  async function moveToTab(from: MailView, rows: readonly RowState[], tab: Tab) {
+    const ids = rows.map((row) => row.id);
+    if (ids.length === 0) return;
+    list.follow(from, ids, "tab", tab);
+    const name = t(TAB_NAMES[tab]);
+    try {
+      const undo = await makeChange(from.list, { conversations: ids }, "tab", tab);
+      const sender = rows.length === 1 ? senderOf({ people: rows[0]!.people ?? [] }) : null;
+      setNotice({
+        text: t("mail.movedToTab", { count: ids.length, tab: name }),
+        undo: undo.was.length > 0 ? () => undoChange(undo).then(() => setNotice({ text: t("mail.undone") }), problem) : undefined,
+        action: sender
+          ? {
+              label: t("mail.tabForSender"),
+              run: () =>
+                void setSenderTab(sender, tab).then(
+                  () => setNotice({ text: t("mail.senderTabSet", { address: sender, tab: name }) }),
+                  problem,
+                ),
+            }
+          : undefined,
+      });
+    } catch (error) {
+      problem(error);
+      list.reload();
+    }
+  }
+
+  /** The tabs conversations can move to: Primary and the ones shown. */
+  function tabChoices(from: MailView, rows: readonly RowState[], gone?: () => void): MenuEntry[] {
+    return ["primary" as const, ...shownTabs]
+      .filter((tab) => tab !== from.tab)
+      .map((tab) => ({
+        label: t(TAB_NAMES[tab]),
+        icon: TAB_ICONS[tab],
+        onSelect: () => {
+          void moveToTab(from, rows, tab);
+          if (leavesList(from, "tab", tab)) gone?.();
+        },
+      }));
   }
 
   /** Makes a change to conversations, shows it at once, and says what it
@@ -420,6 +504,9 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         },
         { label: t("mail.doMove"), submenu: moveChoices(from, ids, () => leavesList(from, "move", "") && gone?.()) },
       );
+      if (shownTabs.length > 0 && rows.some((row) => row.inbox)) {
+        more.push({ label: t("mail.doMoveTab"), submenu: tabChoices(from, rows, gone) });
+      }
     }
     return { main, more, removed };
   }
@@ -458,6 +545,39 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     };
   }
 
+  function tabDropProps(
+    from: MailView,
+    tab: Tab,
+  ): Pick<HTMLAttributes<HTMLAnchorElement>, "onDragOver" | "onDragLeave" | "onDrop"> {
+    const id = `tab:${tab}`;
+    const takesIt = () => {
+      const held = dragged.current;
+      return held !== null && held.view.list === "inbox" && held.view.tab !== tab;
+    };
+    return {
+      onDragOver: (event: DragEvent) => {
+        if (!takesIt()) return;
+        event.preventDefault();
+        event.dataTransfer!.dropEffect = "move";
+        if (dropOn !== id) setDropOn(id);
+      },
+      onDragLeave: (event: DragEvent) => {
+        const into = event.relatedTarget as Node | null;
+        if (!into || !(event.currentTarget as Element).contains(into)) setDropOn((on) => (on === id ? null : on));
+      },
+      onDrop: (event: DragEvent) => {
+        event.preventDefault();
+        setDropOn(null);
+        const held = dragged.current;
+        const taken = takesIt();
+        dragged.current = null;
+        if (!held || !taken) return;
+        const rows = (list.rows ?? []).filter((row) => held.ids.includes(row.id));
+        void moveToTab(from, rows, tab);
+      },
+    };
+  }
+
   let page: ComponentChildren;
   if (!view || (view.label && mailboxes && !labels.some((label) => label.id === view.list))) {
     pageKeys.current = null;
@@ -473,7 +593,9 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     const narrowed = anyFind(view.find);
     const empty: MessageKey = narrowed
       ? "search.empty"
-      : (LISTS.find((one) => one.list === view.list)?.empty ?? (view.search ? "mail.emptyInbox" : "mail.emptyLabel"));
+      : view.tab && view.tab !== "primary"
+        ? TAB_EMPTY[view.tab]
+        : (LISTS.find((one) => one.list === view.list)?.empty ?? (view.search ? "mail.emptyInbox" : "mail.emptyLabel"));
     const removedList = !view.search && !narrowed && (view.list === "trash" || view.list === "spam");
     const { rows, selected } = list;
     const chosen = (rows ?? []).filter((row) => selected.has(row.id));
@@ -567,6 +689,27 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                 <MoreIcon />
               </Tool>
             </SelectionBar>
+          )}
+          {here.tab && !narrowed && (
+            <nav class="mail-tabs" aria-label={t("mail.tabs")}>
+              {(["primary", ...shownTabs] as Tab[]).map((tab) => {
+                const unread = tab === "primary" ? 0 : (mailboxes?.tabs.unread[tab] ?? 0);
+                return (
+                  <a
+                    key={tab}
+                    class={dropOn === `tab:${tab}` ? "mail-tab drop-target" : "mail-tab"}
+                    href={viewPath({ list: "inbox", label: false, tab })}
+                    onClick={followLink}
+                    aria-current={tab === here.tab ? "page" : undefined}
+                    {...tabDropProps(here, tab)}
+                  >
+                    {TAB_ICONS[tab]}
+                    <span>{t(TAB_NAMES[tab])}</span>
+                    {unread > 0 && <span class="mail-tab-new">{t("mail.tabNew", { count: unread })}</span>}
+                  </a>
+                );
+              })}
+            </nav>
           )}
           {list.error || failed ? (
             <p class="error" role="alert">
@@ -892,7 +1035,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         onSignOut={onSignOut}
         module={t("apps.mail")}
         home="/mail/"
-        settings="/settings/spam"
+        settings="/settings/inbox"
         menuOpen={sidebarOpen}
         onMenu={() => setSidebarOpen(!sidebarOpen)}
       >
@@ -1052,7 +1195,7 @@ function useList(view: MailView | null) {
       let found: Conversation[] = [];
       let after: string | null = null;
       do {
-        const page = await loadConversations(from.list, from.find, after);
+        const page = await loadConversations(from.list, from.find, after, from.tab ?? null);
         if (turn.current !== mine) return;
         found = [...found, ...page.conversations];
         after = page.next;
@@ -1097,7 +1240,7 @@ function useList(view: MailView | null) {
       if (!view || !after || !now) return;
       const mine = (turn.current += 1);
       try {
-        const page = await loadConversations(view.list, view.find, after);
+        const page = await loadConversations(view.list, view.find, after, view.tab ?? null);
         if (turn.current !== mine) return;
         const known = new Set(now.map((row) => row.id));
         setRows([...now, ...page.conversations.filter((row) => !known.has(row.id))]);
@@ -1143,7 +1286,7 @@ function useList(view: MailView | null) {
   };
 }
 
-type RowState = Pick<Conversation, "id" | "labels" | "unread" | "starred" | "inbox">;
+type RowState = Pick<Conversation, "id" | "labels" | "unread" | "starred" | "inbox"> & Partial<Pick<Conversation, "people">>;
 
 function ConversationPage({
   view,
@@ -1231,6 +1374,12 @@ function ConversationPage({
     unread: false,
     starred: conversation?.messages.some((message) => message.starred) ?? false,
     inbox: conversation?.inbox ?? false,
+    people: conversation?.messages.map((message) => ({
+      name: message.from?.name ?? "",
+      address: message.from?.address ?? "",
+      me: message.me,
+      unread: message.unread,
+    })),
   };
   const { main, more, removed } = actionsFor(row, leave);
 

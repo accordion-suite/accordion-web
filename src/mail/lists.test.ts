@@ -5,9 +5,11 @@ import { NOTHING } from "./finding.ts";
 import {
   afterChange,
   depthOf,
+  inTab,
   labelTree,
   leavesList,
   listDate,
+  senderOf,
   shortName,
   viewOf,
   viewPath,
@@ -98,4 +100,32 @@ test("dates are as short as they can be", () => {
   assert.equal(plain(new Date(2026, 11, 14, 8, 5)), "8:05 AM");
   assert.equal(plain(new Date(2026, 11, 13, 23, 59)), "Dec 13");
   assert.equal(plain(new Date(2025, 11, 14, 12, 0)), "Dec 14, 2025");
+});
+
+test("the Inbox shows a tab while there are tabs", () => {
+  for (const path of ["/mail/promotions", "/mail/forums/c1"]) {
+    const view = viewOf(path)!;
+    assert.equal(view.list, "inbox");
+    assert.equal(viewPath(view, view.open), path);
+  }
+  const inbox = viewOf("/mail/")!;
+  const all = ["promotions", "social", "updates", "forums"] as const;
+  assert.equal(inTab(inbox, all).tab, "primary");
+  assert.equal(viewPath(inTab(inbox, all)), "/mail/");
+  assert.equal(viewPath(inTab(inbox, all), "c1"), "/mail/inbox/c1");
+  // A tab that's off, or no tabs at all.
+  const social = viewOf("/mail/social")!;
+  assert.equal(inTab(social, ["promotions"]).tab, "primary");
+  assert.equal(inTab(social, []).tab, null);
+  assert.equal(inTab(viewOf("/mail/sent")!, all).tab, undefined);
+  // Moving to another tab takes rows out of this one.
+  const promotions = inTab(viewOf("/mail/promotions")!, all);
+  assert.equal(leavesList(promotions, "tab", "primary"), true);
+  assert.equal(leavesList(promotions, "tab", "promotions"), false);
+  assert.equal(leavesList(inTab(inbox, []), "tab", "social"), false);
+});
+
+test("a conversation is from the last one in it who isn't the reader", () => {
+  assert.equal(senderOf({ people: [writer("lee"), writer("me", true), writer("kim"), writer("me", true)] }), "kim@example.com");
+  assert.equal(senderOf({ people: [writer("me", true)] }), null);
 });

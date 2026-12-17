@@ -3,7 +3,16 @@
 
 import { getLocale } from "../i18n.ts";
 import { type Find, findQuery, NOTHING, readFind } from "./finding.ts";
-import type { Change, Conversation, ListName, Mailbox, Role, Writer } from "./mail-api.ts";
+import {
+  type Change,
+  type Conversation,
+  type ListName,
+  type Mailbox,
+  type Role,
+  type Tab,
+  TABS,
+  type Writer,
+} from "./mail-api.ts";
 
 /** A page of Mail: one of its lists, and the conversation open in it. */
 export interface MailView {
@@ -11,6 +20,9 @@ export interface MailView {
   list: ListName;
   /** Whether the list is a label, whose name in the API is its ID. */
   label: boolean;
+  /** For the Inbox, the tab it shows. Null in the address for Primary,
+   * and while there are no tabs. */
+  tab?: Tab | null;
   open: string | null;
   /** Whether it's the search page, and what the list is narrowed to. */
   search: boolean;
@@ -18,9 +30,12 @@ export interface MailView {
 }
 
 /** A list, without what's open in it. */
-export type ListView = Pick<MailView, "list" | "label"> & Partial<Pick<MailView, "search" | "find">>;
+export type ListView = Pick<MailView, "list" | "label"> & Partial<Pick<MailView, "search" | "find" | "tab">>;
 
 const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "archive", "spam", "trash"];
+
+/** The tabs with an address of their own: Primary's is the Inbox's. */
+const TAB_PATHS: readonly string[] = TABS.filter((tab) => tab !== "primary");
 
 /** The page at `path`, such as `/mail/archive/{conversation}`,
  * `/mail/label/{label}`, or `/mail/search`, with what the address's query
@@ -34,6 +49,9 @@ export function viewOf(path: string, query = ""): MailView | null {
     return parts.length <= 4 ? { list: parts[2], label: true, open: parts[3] ?? null, search: false, find } : null;
   }
   if (parts.length > 3) return null;
+  if (TAB_PATHS.includes(parts[1]!)) {
+    return { list: "inbox", label: false, tab: parts[1] as Tab, open: parts[2] ?? null, search: false, find };
+  }
   if (parts[1] === "search") {
     const asked = readFind(query, true);
     return { list: asked.in || "all", label: false, open: parts[2] ?? null, search: true, find: asked };
@@ -48,9 +66,11 @@ export function viewPath(view: ListView, open: string | null = null): string {
     ? "/mail/search"
     : view.label
       ? `/mail/label/${view.list}`
-      : view.list === "inbox" && !open
-        ? "/mail/"
-        : `/mail/${view.list}`;
+      : view.list === "inbox" && view.tab && view.tab !== "primary"
+        ? `/mail/${view.tab}`
+        : view.list === "inbox" && !open
+          ? "/mail/"
+          : `/mail/${view.list}`;
   return `${open ? `${list}/${open}` : list}${findQuery(view.find ?? NOTHING)}`;
 }
 
@@ -70,10 +90,13 @@ export function listOf(mailbox: Mailbox): Pick<MailView, "list" | "label"> {
 }
 
 /** Whether a change takes conversations out of the list they were chosen
- * in, so their rows can go before the server says so. */
-export function leavesList(view: Pick<MailView, "list" | "label">, change: Change, label?: string): boolean {
+ * in, so their rows can go before the server says so. For "tab", `label`
+ * is the tab. */
+export function leavesList(view: Pick<MailView, "list" | "label" | "tab">, change: Change, label?: string): boolean {
   const { list } = view;
   switch (change) {
+    case "tab":
+      return list === "inbox" && !!view.tab && view.tab !== label;
     case "archive":
       return list === "inbox";
     case "inbox":
@@ -93,6 +116,21 @@ export function leavesList(view: Pick<MailView, "list" | "label">, change: Chang
     default:
       return false;
   }
+}
+
+/** The page as it shows with these tabs: the Inbox in its tab, Primary
+ * unless the address names one that's shown, or with no tab while tabs
+ * are off. */
+export function inTab(view: MailView, shown: readonly Tab[]): MailView {
+  if (view.list !== "inbox" || view.label || view.search) return view;
+  if (shown.length === 0) return { ...view, tab: null };
+  return { ...view, tab: view.tab && shown.includes(view.tab) ? view.tab : "primary" };
+}
+
+/** Who a conversation is from, for choosing a tab for their mail: the
+ * last one in it who isn't the reader. */
+export function senderOf(row: Pick<Conversation, "people">): string | null {
+  return row.people.findLast((person) => !person.me && person.address !== "")?.address ?? null;
 }
 
 /** A row as it'll be after a change that leaves it where it is. */

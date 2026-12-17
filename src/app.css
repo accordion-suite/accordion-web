@@ -10013,6 +10013,94 @@ dialog.welcome button.quiet:hover {
   margin-left: -8px;
 }
 
+/* The Inbox's tabs, as in Gmail: each a link, with how many are new. */
+.mail-tabs {
+  display: flex;
+  margin: 0 -12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mail-tab {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 10px;
+  min-width: max-content;
+  height: round(48px * var(--density), 1px);
+  padding: 0 16px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.mail-tab:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.mail-tab[aria-current="page"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.mail-tab.drop-target {
+  background: var(--selected);
+}
+
+.mail-tab-new {
+  padding: 1px 8px;
+  color: var(--accent-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 600px) {
+  .mail-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 10px;
+  }
+
+  /* Only the one that's open shows its name on a phone, and the others a
+     dot for new mail. Both still read out. */
+  .mail-tab:not([aria-current="page"]) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .mail-tab:not([aria-current="page"]) > .mail-tab-new {
+    position: static;
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    overflow: visible;
+    color: transparent;
+    font-size: 0;
+    clip-path: none;
+  }
+}
+
+/* Settings' list of tabs to turn on and off. */
+.mail-tab-switch {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mail-tab-switch-name {
+  margin: 0 0 2px;
+  font-weight: 500;
+}
+
 .mail-list {
   margin: 0 -12px;
   padding: 0;

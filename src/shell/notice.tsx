@@ -23,6 +23,8 @@ export interface HomeNotice {
   undo?: () => Promise<unknown>;
   /** Where the notice leads, such as to a message that was sent. */
   link?: { label: string; href: string };
+  /** Something more to do, such as doing the same from now on. */
+  action?: { label: string; run: () => void };
   /** Stays until closed, or until whoever showed it takes it away. */
   lasting?: boolean;
 }
@@ -48,6 +50,19 @@ export function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClos
           }}
         >
           {t("drive.undo")}
+        </button>
+      )}
+      {notice.action && (
+        <button
+          type="button"
+          class="link notice-undo"
+          onClick={() => {
+            const action = notice.action!;
+            onClose();
+            action.run();
+          }}
+        >
+          {notice.action.label}
         </button>
       )}
       {notice.link && (

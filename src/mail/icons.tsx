@@ -99,3 +99,32 @@ export const ShrinkIcon = () => (
     <path d="M18.5 10.5h-5v-5M13.5 10.5l6-6M5.5 13.5h5v5M10.5 13.5l-6 6" {...line} />
   </Icon>
 );
+
+// The inbox's tabs.
+
+export const PromotionsIcon = () => (
+  <Icon>
+    <path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0Z" {...line} />
+    <circle cx="8" cy="8" r="1.4" {...line} />
+  </Icon>
+);
+
+export const SocialIcon = () => (
+  <Icon>
+    <circle cx="9" cy="8.5" r="3.2" {...line} />
+    <path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5M15.5 5.6a3 3 0 0 1 0 5.8M17.5 14.7c1.8.6 3 2.2 3.5 4.8" {...line} />
+  </Icon>
+);
+
+export const UpdatesIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="8.5" {...line} />
+    <path d="M12 11v5.5M12 7.6v.1" {...line} />
+  </Icon>
+);
+
+export const ForumsIcon = () => (
+  <Icon>
+    <path d="M3.5 5.5h11v8H8l-3 2.5v-2.5H3.5ZM17.5 9h3v8H19v2.5L16 17h-5.5v-1.5" {...line} />
+  </Icon>
+);

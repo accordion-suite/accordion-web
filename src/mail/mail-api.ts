@@ -17,11 +17,24 @@ export interface Mailbox {
   count: number;
 }
 
+/** An inbox tab. */
+export type Tab = "primary" | "promotions" | "social" | "updates" | "forums";
+
+/** Every tab, in the order they show. */
+export const TABS: readonly Tab[] = ["primary", "promotions", "social", "updates", "forums"];
+
 export interface Mailboxes {
-  /** Inbox and the rest, then labels by name. */
+  /** Inbox and the rest, then labels by name. With tabs, the Inbox counts
+   * Primary's unread. */
   mailboxes: Mailbox[];
   /** How many days messages stay in Trash and Spam. */
   trash_days: number;
+  tabs: {
+    /** The tabs shown besides Primary. None: tabs are off. */
+    shown: Tab[];
+    /** How many conversations in each have unread mail. */
+    unread: Partial<Record<Tab, number>>;
+  };
 }
 
 /** A list's name in the API: a role, "starred", "all" for everything but
@@ -143,6 +156,7 @@ export type Change =
   | "label"
   | "unlabel"
   | "move"
+  | "tab"
   | "delete";
 
 /** How messages were before a change, for undoing it. */
@@ -160,8 +174,14 @@ export function loadConversations(
   list: ListName,
   find: Find,
   after: string | null = null,
+  tab: Tab | null = null,
 ): Promise<{ conversations: Conversation[]; next: string | null }> {
-  const query = new URLSearchParams([["in", list], ...findParams(find), ...(after ? [["after", after]] : [])]);
+  const query = new URLSearchParams([
+    ["in", list],
+    ...findParams(find),
+    ...(after ? [["after", after]] : []),
+    ...(tab ? [["tab", tab]] : []),
+  ]);
   return api("GET", `/api/mail/conversations?${query}`);
 }
 
@@ -169,14 +189,16 @@ export function loadConversation(id: string, list: ListName): Promise<OpenConver
   return api("GET", `/api/mail/conversations/${encodeURIComponent(id)}?in=${encodeURIComponent(list)}`);
 }
 
-/** Changes whole conversations, or single messages, chosen in `list`. */
+/** Changes whole conversations, or single messages, chosen in `list`. For
+ * "tab", `label` is the tab they move to. */
 export function makeChange(
   list: ListName,
   chosen: { conversations: readonly string[] } | { messages: readonly string[] },
   change: Change,
   label?: string,
 ): Promise<Undoable> {
-  return api("POST", "/api/mail/changes", { in: list, ...chosen, change, label });
+  const target = change === "tab" ? { tab: label } : { label };
+  return api("POST", "/api/mail/changes", { in: list, ...chosen, change, ...target });
 }
 
 export function undoChange(undo: Undoable): Promise<void> {
@@ -223,6 +245,36 @@ export interface Filter {
   /** How many of each it needs first. */
   needs_spam: number;
   needs_good: number;
+}
+
+/** Each person's inbox tabs. */
+export interface TabSettings {
+  /** The tabs shown besides Primary. None: tabs are off. */
+  shown: Tab[];
+  /** Senders whose mail always goes to one tab. */
+  senders: { address: string; tab: Tab }[];
+  /** How many messages of each tab the sorter learned. */
+  learned: Partial<Record<Tab, number>>;
+  /** Whether it sorts yet, rather than the headers alone. */
+  ready: boolean;
+}
+
+export function showTabs(shown: readonly Tab[]): Promise<void> {
+  return api("PUT", "/api/mail/tabs", { shown });
+}
+
+/** Sends mail from `address` to `tab` from now on. */
+export function setSenderTab(address: string, tab: Tab): Promise<void> {
+  return api("PUT", `/api/mail/tabs/senders/${encodeURIComponent(address)}`, { tab });
+}
+
+export function removeSenderTab(address: string): Promise<void> {
+  return api("DELETE", `/api/mail/tabs/senders/${encodeURIComponent(address)}`);
+}
+
+/** Forgets what the inbox's sorter learned. */
+export function startTabsOver(): Promise<void> {
+  return api("DELETE", "/api/mail/tabs/learned");
 }
 
 /** Forgets what the spam filter learned. */
