@@ -617,6 +617,7 @@ export const settingsEn = {
     one: "{count} item, into {app} ({size})",
     other: "{count} items, into {app} ({size})",
   },
+  "import.mailInto": "All your mail, into Mail ({size})",
   "import.keptAsFiles": {
     one: "{count} file, kept as it is in Google Takeout > Unconverted ({size})",
     other: "{count} files, kept as they are in Google Takeout > Unconverted ({size})",
@@ -629,13 +630,14 @@ export const settingsEn = {
   "import.sizeAndRoom": "The chosen items take {size}. You have {room} of space left.",
   "import.tooBig": "Not enough space. Choose fewer items, or ask your admin for more.",
   "import.where":
-    "Keep notes go to Notes, and Drive files to From Google Drive in My Drive. A report goes in the Google Takeout folder. Importing again skips what's already here.",
+    "Keep notes go to Notes, Gmail to Mail, and Drive files to From Google Drive in My Drive. A report goes in the Google Takeout folder. Importing again skips what's already here.",
   "import.start": "Import",
   "import.importsTitle": "Imports",
   "import.noImports": "Nothing imported yet.",
   "import.started": "Started {date}",
   "import.counting": "Counting what to import…",
   "import.progress": { one: "Imported {done} of {count} item…", other: "Imported {done} of {count} items…" },
+  "import.percent": "Importing… {percent}% done",
   "import.canceling": "Canceling after the current item…",
   "import.done": { one: "Finished. {count} item handled.", other: "Finished. {count} items handled." },
   "import.canceled": {

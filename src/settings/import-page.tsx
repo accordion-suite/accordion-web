@@ -52,6 +52,7 @@ interface Import {
   state: "running" | "canceling" | "done" | "canceled" | "failed";
   items: number | null;
   done: number;
+  part: number | null;
   started_at: string;
   finished_at: string | null;
   error: string | null;
@@ -286,9 +287,11 @@ export function ImportPage() {
                   <span class="choice-text">
                     <strong>{folder.google ?? folder.folder}</strong>
                     <span class="hint">
-                      {folder.app
-                        ? t("import.intoApp", { count: folder.items, app: folder.app, size: formatSize(folder.bytes) })
-                        : t("import.keptAsFiles", { count: folder.items, size: formatSize(folder.bytes) })}
+                      {folder.product === "mail"
+                        ? t("import.mailInto", { size: formatSize(folder.bytes) })
+                        : folder.app
+                          ? t("import.intoApp", { count: folder.items, app: folder.app, size: formatSize(folder.bytes) })
+                          : t("import.keptAsFiles", { count: folder.items, size: formatSize(folder.bytes) })}
                     </span>
                   </span>
                 </label>
@@ -363,7 +366,13 @@ export function ImportPage() {
 function importLine(item: Import): string {
   switch (item.state) {
     case "running":
-      return item.items === null ? t("import.counting") : t("import.progress", { done: item.done, count: item.items });
+      if (item.items === null) return t("import.counting");
+      // Gmail's mail is one item that takes a while, so it goes by how far
+      // through it the import is.
+      if (item.part !== null && item.items > 0) {
+        return t("import.percent", { percent: Math.floor(((item.done + item.part) / item.items) * 100) });
+      }
+      return t("import.progress", { done: item.done, count: item.items });
     case "canceling":
       return t("import.canceling");
     case "done":
