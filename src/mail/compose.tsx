@@ -64,10 +64,10 @@ export function startText(start: Start, directory: Directory): DraftText {
   const blank = { html: letterHtml(emptyLetter()), text: "" };
   switch (start.kind) {
     case "new":
-      return { to: start.to ?? [], cc: [], bcc: [], subject: "", ...blank, answers: null };
+      return { to: start.to ?? [], cc: [], bcc: [], subject: "", ...blank, answers: null, from: null };
     case "draft": {
-      const { to, cc, bcc, subject, html, text, answers } = start.draft;
-      return { to, cc, bcc, subject, html, text, answers };
+      const { to, cc, bcc, subject, html, text, answers, from } = start.draft;
+      return { to, cc, bcc, subject, html, text, answers, from: from ?? null };
     }
     case "answer": {
       const { message, subject } = start;
@@ -75,7 +75,8 @@ export function startText(start: Start, directory: Directory): DraftText {
       const people = how === "reply" ? answerPeople(message, start.how === "replyAll", directory) : { to: [], cc: [] };
       const named = answerSubject(subject, how === "reply" ? "Re" : "Fwd");
       const answers: Answers = { message: message.id, how, intro: introOf(message, subject, how), quote: true };
-      return { ...people, bcc: [], subject: named, ...blank, answers };
+      // An answer goes from the address the message came to.
+      return { ...people, bcc: [], subject: named, ...blank, answers, from: message.account ?? null };
     }
   }
 }
@@ -94,17 +95,24 @@ const MAX_LAST = 60_000;
 export function ComposeWindow({
   start,
   driveOn,
+  accounts,
   onDraft,
   onEnd,
 }: {
   start: Start;
   driveOn: boolean;
+  /** The addresses of the reader's accounts elsewhere, which it can go
+   * from. */
+  accounts: readonly string[];
   /** The draft's ID once it has one. */
   onDraft: (id: string) => void;
   onEnd: (ending: Ending) => void;
 }) {
-  const directory = useDirectory();
-  const [text, setText] = useState(() => startText(start, directory));
+  const here = useDirectory();
+  const [text, setText] = useState(() => startText(start, here));
+  // Through an account elsewhere, mail goes to anyone.
+  const directory = text.from ? { ...here, outside: true } : here;
+  const own = here.people.find((person) => person.me)?.address ?? "";
   const [first] = useState(() => ({ text, doc: letterFromHtml(text.html) }));
   /** Goes up when the text is taken from the server again, for a new
    * editor. */
@@ -454,6 +462,23 @@ export function ComposeWindow({
                 {t("dialog.close")}
               </button>
             )}
+          </div>
+        )}
+        {(accounts.length > 0 || text.from) && (
+          <div class="mail-field mail-from">
+            <label for="mail-from">{t("mail.from")}</label>
+            <select
+              id="mail-from"
+              value={text.from ?? ""}
+              onChange={(event) => change({ from: event.currentTarget.value || null })}
+            >
+              <option value="">{own}</option>
+              {[...new Set([...accounts, ...(text.from ? [text.from] : [])])].map((address) => (
+                <option key={address} value={address}>
+                  {address}
+                </option>
+              ))}
+            </select>
           </div>
         )}
         <PeopleField

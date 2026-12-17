@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import { NOTHING } from "./finding.ts";
 import {
+  accountInboxes,
   afterChange,
   depthOf,
   inTab,
@@ -37,6 +38,8 @@ test("rows leave the lists a change takes them out of", () => {
   const at = (list: string) => ({ list, label: list === "l1" });
   assert.ok(leavesList(at("inbox"), "archive"));
   assert.ok(!leavesList(at("l1"), "archive"));
+  // An account's Inbox is a label, but archiving takes mail out of it.
+  assert.ok(leavesList({ list: "a1", label: true, account: true }, "archive"));
   assert.ok(leavesList(at("l1"), "unlabel", "l1"));
   assert.ok(!leavesList(at("l1"), "unlabel", "l2"));
   assert.ok(leavesList(at("inbox"), "move", "l1"));
@@ -128,4 +131,17 @@ test("the Inbox shows a tab while there are tabs", () => {
 test("a conversation is from the last one in it who isn't the reader", () => {
   assert.equal(senderOf({ people: [writer("lee"), writer("me", true), writer("kim"), writer("me", true)] }), "kim@example.com");
   assert.equal(senderOf({ people: [writer("me", true)] }), null);
+});
+
+test("accounts' Inboxes aren't labels", () => {
+  const inbox = (address: string): Mailbox => ({ id: `id-${address}`, role: null, name: address, count: 2, account: address });
+  const mailboxes = [label("Work"), inbox("sam@yahoo.com"), inbox("sam@gmail.com"), label("Bills")];
+  assert.deepEqual(
+    labelTree(mailboxes).map((one) => one.name),
+    ["Bills", "Work"],
+  );
+  assert.deepEqual(
+    accountInboxes(mailboxes).map((one) => one.account),
+    ["sam@gmail.com", "sam@yahoo.com"],
+  );
 });

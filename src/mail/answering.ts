@@ -16,7 +16,9 @@ export function answerSubject(subject: string, prefix: "Re" | "Fwd"): string {
 /** Who a reply to `message` goes to. The reader's own address is left out,
  * at whichever of the server's names, unless there's nobody else. */
 export function answerPeople(message: Message, all: boolean, directory: Directory): { to: Person[]; cc: Person[] } {
-  const mine = (person: Person) => localPerson(person.address, directory)?.me ?? false;
+  // The account it came through is the reader's too.
+  const mine = (person: Person) =>
+    (localPerson(person.address, directory)?.me ?? false) || person.address.toLowerCase() === message.account;
   const others = (people: readonly Person[]) => withoutRepeats(people).filter((person) => !mine(person));
   // Answering yourself goes on writing to the same people.
   const own = message.me || (message.from !== null && mine(message.from));

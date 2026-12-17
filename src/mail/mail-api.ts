@@ -15,6 +15,8 @@ export interface Mailbox {
   name: string;
   /** Unread conversations, or for Drafts, how many there are. */
   count: number;
+  /** For the Inbox of an account elsewhere, its address. */
+  account?: string;
 }
 
 /** An inbox tab. */
@@ -120,6 +122,9 @@ export interface Message {
    * reader always sees them from its sender. */
   pictures: boolean;
   version: number;
+  /** The address of the account elsewhere it came through, which an answer
+   * goes from. */
+  account?: string;
 }
 
 /** Someone a sent message hasn't reached. */
@@ -259,6 +264,69 @@ export interface TabSettings {
   ready: boolean;
 }
 
+/** Where an account's mail is, and how to sign in. */
+export interface Servers {
+  imap_host: string;
+  imap_port: number;
+  smtp_host: string;
+  smtp_port: number;
+  username: string;
+}
+
+/** A mail service Mail knows. */
+export interface Provider {
+  id: string;
+  name: string;
+  /** Where its app passwords are made, if Mail knows. */
+  app_passwords: string | null;
+}
+
+/** One of the reader's accounts elsewhere. */
+export interface Account {
+  id: string;
+  address: string;
+  name: string | null;
+  provider: Provider | null;
+  servers: Servers;
+  inbox: string;
+  added_at: string;
+  fetched_at: string | null;
+  brought: number;
+  /** Whether some of the mail that was already there is still to come. */
+  catching_up: boolean;
+  too_large: number;
+  problem: string | null;
+  /** Whether the problem is the password. */
+  signed_out: boolean;
+}
+
+/** What Mail makes of an address before it's added. */
+export interface Guess {
+  provider: Provider | null;
+  servers: Servers;
+}
+
+export function guessAccount(address: string): Promise<Guess> {
+  return api("GET", `/api/mail/accounts/guess?address=${encodeURIComponent(address)}`);
+}
+
+export function addAccount(address: string, password: string, servers: Servers | null): Promise<{ id: string }> {
+  return api("POST", "/api/mail/accounts", { address, password, servers });
+}
+
+export function changeAccountPassword(id: string, password: string): Promise<void> {
+  return api("PATCH", `/api/mail/accounts/${id}`, { password });
+}
+
+export function removeAccount(id: string): Promise<void> {
+  return api("DELETE", `/api/mail/accounts/${id}`);
+}
+
+/** Has an account looked at now, rather than in a few minutes. */
+export function fetchAccount(id: string): Promise<void> {
+  return api("POST", `/api/mail/accounts/${id}/fetch`);
+}
+
 export function showTabs(shown: readonly Tab[]): Promise<void> {
   return api("PUT", "/api/mail/tabs", { shown });
 }
@@ -308,6 +376,9 @@ export interface DraftText {
   html: string;
   text: string;
   answers: Answers | null;
+  /** The address it goes from, when it's one of the reader's accounts
+   * elsewhere. */
+  from?: string | null;
 }
 
 /** The message a draft answers. */

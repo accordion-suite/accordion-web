@@ -10864,6 +10864,56 @@ a.mail-file-open:focus-visible {
   height: round(44px * var(--density), 1px);
 }
 
+/* The address a message goes from, when the reader has accounts
+   elsewhere. */
+.mail-from select {
+  flex: 1;
+  min-width: 0;
+  height: round(44px * var(--density), 1px);
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: none;
+  border-radius: 0;
+}
+
+/* Settings > Other accounts. */
+.mail-account {
+  flex-wrap: wrap;
+}
+
+.mail-account .row-text {
+  flex-basis: 16em;
+}
+
+.mail-account .row-text .error {
+  margin: 0;
+}
+
+.mail-account .row-buttons {
+  margin-top: 0;
+}
+
+.mail-account-servers {
+  margin-top: 16px;
+}
+
+.mail-account-servers summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.mail-account-servers fieldset {
+  margin: 12px 0 0;
+  padding: 0;
+  border: none;
+}
+
+.mail-account-servers legend {
+  padding: 0;
+  font-weight: 600;
+}
+
 /* The line under the field shows where the keyboard is. */
 .mail-field input:focus {
   outline: none;

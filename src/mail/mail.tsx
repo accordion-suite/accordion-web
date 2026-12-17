@@ -48,6 +48,7 @@ import {
 } from "./icons.tsx";
 import { keyGroups, keyReader, keysOn, type MailKey, setKeysOn } from "./keys.ts";
 import {
+  accountInboxes,
   afterChange,
   depthOf,
   inTab,
@@ -192,7 +193,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   useEffect(() => rememberAppPage("mail", path), [path]);
   const [mailboxes, setMailboxes] = useState<Mailboxes | null>(null);
   const shownTabs = mailboxes?.tabs.shown ?? [];
-  const view = asked && inTab(asked, shownTabs);
+  /** The Inboxes of the reader's accounts elsewhere. */
+  const theirs = accountInboxes(mailboxes?.mailboxes ?? []);
+  const tabbed = asked && inTab(asked, shownTabs);
+  const view =
+    tabbed && tabbed.label && theirs.some((mailbox) => mailbox.id === tabbed.list) ? { ...tabbed, account: true } : tabbed;
   /** The Inbox waits for its tabs before it lists anything. */
   const waitsForTabs = view !== null && mailboxes === null && view.list === "inbox" && !view.label && !view.search;
   const [failed, setFailed] = useState(false);
@@ -239,6 +244,8 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
 
   const close = () => setOpen(null);
   const labelName = (id: string | undefined) => {
+    const account = theirs.find((one) => one.id === id)?.account;
+    if (account) return account;
     const label = labels.find((one) => one.id === id);
     return label ? shortName(label.name) : "";
   };
@@ -579,7 +586,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   }
 
   let page: ComponentChildren;
-  if (!view || (view.label && mailboxes && !labels.some((label) => label.id === view.list))) {
+  if (!view || (view.label && !view.account && mailboxes && !labels.some((label) => label.id === view.list))) {
     pageKeys.current = null;
     page = (
       <main class="page narrow">
@@ -595,7 +602,8 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
       ? "search.empty"
       : view.tab && view.tab !== "primary"
         ? TAB_EMPTY[view.tab]
-        : (LISTS.find((one) => one.list === view.list)?.empty ?? (view.search ? "mail.emptyInbox" : "mail.emptyLabel"));
+        : (LISTS.find((one) => one.list === view.list)?.empty ??
+          (view.search || view.account ? "mail.emptyInbox" : "mail.emptyLabel"));
     const removedList = !view.search && !narrowed && (view.list === "trash" || view.list === "spam");
     const { rows, selected } = list;
     const chosen = (rows ?? []).filter((row) => selected.has(row.id));
@@ -603,6 +611,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     const places: [string, string][] = [
       ...LISTS.map(({ list: one, name: key }): [string, string] => [one, t(key)]),
       ...labels.map((label): [string, string] => [label.id, label.name]),
+      ...theirs.map((inbox): [string, string] => [inbox.id, inbox.account!]),
     ];
     pageKeys.current = (key) => {
       const all = rows ?? [];
@@ -991,13 +1000,13 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
 
   const place = (where: Pick<MailView, "list" | "label">, name: string, icon: ComponentChildren, mailbox?: Mailbox) => {
     const count = mailbox?.count ?? 0;
-    const depth = mailbox && where.label ? depthOf(mailbox.name) : 0;
+    const depth = mailbox && where.label && !mailbox.account ? depthOf(mailbox.name) : 0;
     return (
       <li key={where.list}>
         <div
           {...dropProps(where, menu?.on === where.list)}
           onContextMenu={
-            where.label && mailbox
+            where.label && mailbox && !mailbox.account
               ? (event) =>
                   openMenu(event, event.currentTarget, mailbox.id, t("mail.actionsFor", { subject: name }), labelMenu(mailbox))
               : undefined
@@ -1047,7 +1056,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           {t("mail.newMessage")}
         </button>
         <ul class="places">
-          {LISTS.map(({ list: which, name, icon }) =>
+          {LISTS.flatMap(({ list: which, name, icon }) => [
             place(
               { list: which, label: false },
               t(name),
@@ -1058,7 +1067,9 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                 ? mailboxes?.mailboxes.find((mailbox) => mailbox.role === which)
                 : undefined,
             ),
-          )}
+            // Each account elsewhere has its own Inbox, under the reader's.
+            ...(which === "inbox" ? theirs.map((inbox) => place(listOf(inbox), inbox.account!, <InboxIcon />, inbox)) : []),
+          ])}
           <li>
             <div class="places-heading folders-heading">
               <span id="mail-labels">{t("mail.labels")}</span>
@@ -1105,6 +1116,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           key={writing.key}
           start={writing.start}
           driveOn={driveOn}
+          accounts={theirs.map((inbox) => inbox.account!)}
           onDraft={(id) => (writingDraft.current = id)}
           onEnd={written}
         />

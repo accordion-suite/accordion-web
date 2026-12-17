@@ -175,6 +175,14 @@ test("answers whoever the message is from, and everyone else on it", () => {
   assert.equal(hasOthers(own, directory), false);
   const toSelf = message({ me: true, from: person("sam@home.example.com"), to: [person("sam@home.example.com")] });
   assert.deepEqual(both(toSelf, false), [["sam@home.example.com"], []]);
+
+  // The account elsewhere a message came through is the reader's own.
+  const through = message({
+    from: person("max@x.org"),
+    to: [person("Sam@Gmail.com"), person("lee@x.org")],
+    account: "sam@gmail.com",
+  });
+  assert.deepEqual(both(through, true), [["max@x.org", "lee@x.org"], []]);
 });
 
 test("names answers once, and says what they answer", () => {

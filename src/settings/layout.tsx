@@ -11,7 +11,7 @@ import { modulesOn, type Session } from "../api.ts";
 import { DriveIcon, TrashIcon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { DocIcon } from "../docs/icons.tsx";
-import { InboxIcon, MailIcon, SpamIcon } from "../mail/icons.tsx";
+import { AccountsIcon, InboxIcon, MailIcon, SpamIcon } from "../mail/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
 import { PageTitle } from "../shell/page.tsx";
@@ -89,6 +89,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "notes", label: "settings.notesGeneral", icon: NoteIcon, group: "notes" },
   { id: "docs", label: "settings.docsGeneral", icon: DocIcon, group: "docs" },
   { id: "inbox", label: "settings.mailTabs", icon: InboxIcon, group: "mail" },
+  { id: "accounts", label: "settings.mailAccounts", icon: AccountsIcon, group: "mail" },
   { id: "spam", label: "settings.mailFilter", icon: SpamIcon, group: "mail" },
   { id: "general", label: "settings.serverGeneral", icon: ServerIcon, group: "server" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },

@@ -19,6 +19,14 @@ export const MailIcon = () => (
   </Icon>
 );
 
+/** An @, for other accounts. */
+export const AccountsIcon = () => (
+  <Icon>
+    <circle cx="12" cy="12" r="3.6" {...line} />
+    <path d="M15.6 12v1.4a2.6 2.6 0 0 0 5.2 0V12a8.8 8.8 0 1 0-3.4 6.9" {...line} />
+  </Icon>
+);
+
 export const InboxIcon = () => (
   <Icon>
     <path d="M4 13.5 6.2 5h11.6L20 13.5V19H4Zm0 0h4.5l1.2 2.5h4.6l1.2-2.5H20" {...line} />

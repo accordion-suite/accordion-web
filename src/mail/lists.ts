@@ -20,6 +20,8 @@ export interface MailView {
   list: ListName;
   /** Whether the list is a label, whose name in the API is its ID. */
   label: boolean;
+  /** Whether that label is the Inbox of an account elsewhere. */
+  account?: boolean;
   /** For the Inbox, the tab it shows. Null in the address for Primary,
    * and while there are no tabs. */
   tab?: Tab | null;
@@ -92,13 +94,13 @@ export function listOf(mailbox: Mailbox): Pick<MailView, "list" | "label"> {
 /** Whether a change takes conversations out of the list they were chosen
  * in, so their rows can go before the server says so. For "tab", `label`
  * is the tab. */
-export function leavesList(view: Pick<MailView, "list" | "label" | "tab">, change: Change, label?: string): boolean {
+export function leavesList(view: Pick<MailView, "list" | "label" | "tab" | "account">, change: Change, label?: string): boolean {
   const { list } = view;
   switch (change) {
     case "tab":
       return list === "inbox" && !!view.tab && view.tab !== label;
     case "archive":
-      return list === "inbox";
+      return list === "inbox" || !!view.account;
     case "inbox":
       return list === "archive" || list === "spam" || list === "trash";
     case "trash":
@@ -179,7 +181,7 @@ export function nestedName(parent: string | null, name: string): string {
 export function labelTree(mailboxes: readonly Mailbox[]): Mailbox[] {
   const compare = new Intl.Collator(getLocale(), { numeric: true, sensitivity: "base" }).compare;
   return mailboxes
-    .filter((mailbox) => mailbox.role === null)
+    .filter((mailbox) => mailbox.role === null && !mailbox.account)
     .sort((a, b) => {
       const [left, right] = [a.name.split("/"), b.name.split("/")];
       for (let at = 0; at < Math.min(left.length, right.length); at += 1) {
@@ -188,6 +190,11 @@ export function labelTree(mailboxes: readonly Mailbox[]): Mailbox[] {
       }
       return left.length - right.length;
     });
+}
+
+/** The Inboxes of the reader's accounts elsewhere, by address. */
+export function accountInboxes(mailboxes: readonly Mailbox[]): Mailbox[] {
+  return mailboxes.filter((mailbox) => mailbox.account).sort((a, b) => a.account!.localeCompare(b.account!));
 }
 
 /** The label and the ones nested in it. */
