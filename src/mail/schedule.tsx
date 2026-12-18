@@ -1,11 +1,11 @@
-// Sending at a time: the choices Gmail offers, or a date and time of the
-// writer's own.
+// Choosing a time to send a message at or to snooze conversations until:
+// the choices Gmail offers, or a date and time of the reader's own.
 
 import { useState } from "preact/hooks";
 
 import { t } from "../i18n.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
-import { scheduleChoices, sendDate } from "./schedule-times.ts";
+import { type ScheduleChoice, sendDate } from "./schedule-times.ts";
 
 /** The value of a date box for `at`, in the browser's time zone. */
 function dateValue(at: Date): string {
@@ -13,16 +13,30 @@ function dateValue(at: Date): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
 
-/** The latest a message can wait until, as the server allows. */
+/** The latest a message or conversation can wait until, as the server
+ * allows. */
 function latest(now: Date): Date {
   return new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
 }
 
-/** Asks when a message goes. `onSchedule` sends it; a problem it throws
- * shows in the dialog. */
-export function ScheduleDialog({ onSchedule, onClose }: { onSchedule: (at: Date) => Promise<void>; onClose: () => void }) {
+/** Asks for a time, offering `offers`' choices first. `onSchedule` does
+ * what it's for, named `confirm`; a problem it throws shows in the
+ * dialog. */
+export function ScheduleDialog({
+  title,
+  confirm,
+  offers,
+  onSchedule,
+  onClose,
+}: {
+  title: string;
+  confirm: string;
+  offers: (now: Date) => ScheduleChoice[];
+  onSchedule: (at: Date) => Promise<void>;
+  onClose: () => void;
+}) {
   const [now] = useState(() => new Date());
-  const choices = scheduleChoices(now);
+  const choices = offers(now);
   const [picking, setPicking] = useState(false);
   const [date, setDate] = useState(() => dateValue(choices[0]!.at));
   const [time, setTime] = useState("08:00");
@@ -45,7 +59,7 @@ export function ScheduleDialog({ onSchedule, onClose }: { onSchedule: (at: Date)
   }
 
   return (
-    <Dialog title={t("mail.scheduleSend")} onClose={onClose}>
+    <Dialog title={title} onClose={onClose}>
       {picking ? (
         <form
           class="mail-schedule-pick"
@@ -74,10 +88,10 @@ export function ScheduleDialog({ onSchedule, onClose }: { onSchedule: (at: Date)
           </p>
           <div class="dialog-buttons">
             <button type="submit" disabled={busy}>
-              {t("mail.scheduleSend")}
+              {confirm}
             </button>
             <button type="button" class="secondary" onClick={() => setPicking(false)}>
-              {t("mail.back")}
+              {t("mail.backToChoices")}
             </button>
           </div>
         </form>

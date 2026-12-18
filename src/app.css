@@ -10688,6 +10688,24 @@ a.mail-file-open:focus-visible {
 }
 
 /* A message waiting until a time its writer chose. */
+.mail-snoozed-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px var(--mail-indent);
+  color: var(--muted);
+}
+
+.mail-snoozed-line svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.mail-row:not(.selected) .mail-date.mail-snoozed-date {
+  color: var(--accent);
+}
+
 .mail-waiting-line {
   display: flex;
   flex-wrap: wrap;

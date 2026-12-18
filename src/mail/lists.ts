@@ -34,7 +34,7 @@ export interface MailView {
 /** A list, without what's open in it. */
 export type ListView = Pick<MailView, "list" | "label"> & Partial<Pick<MailView, "search" | "find" | "tab">>;
 
-const LISTS: readonly string[] = ["inbox", "starred", "sent", "drafts", "scheduled", "archive", "spam", "trash"];
+const LISTS: readonly string[] = ["inbox", "starred", "snoozed", "sent", "drafts", "scheduled", "archive", "spam", "trash"];
 
 /** The tabs with an address of their own: Primary's is the Inbox's. */
 const TAB_PATHS: readonly string[] = TABS.filter((tab) => tab !== "primary");
@@ -93,16 +93,18 @@ export function listOf(mailbox: Mailbox): Pick<MailView, "list" | "label"> {
 
 /** Whether a change takes conversations out of the list they were chosen
  * in, so their rows can go before the server says so. For "tab", `label`
- * is the tab. */
+ * is the tab. Snoozing keeps labels and what the reader sent. */
 export function leavesList(view: Pick<MailView, "list" | "label" | "tab" | "account">, change: Change, label?: string): boolean {
   const { list } = view;
   switch (change) {
     case "tab":
       return list === "inbox" && !!view.tab && view.tab !== label;
     case "archive":
-      return list === "inbox" || !!view.account;
+      return list === "inbox" || list === "snoozed" || !!view.account;
     case "inbox":
-      return list === "archive" || list === "spam" || list === "trash";
+      return list === "archive" || list === "snoozed" || list === "spam" || list === "trash";
+    case "snooze":
+      return list === "inbox" || list === "archive" || !!view.account;
     case "trash":
     case "delete":
       return true;
@@ -135,7 +137,8 @@ export function senderOf(row: Pick<Conversation, "people">): string | null {
   return row.people.findLast((person) => !person.me && person.address !== "")?.address ?? null;
 }
 
-/** A row as it'll be after a change that leaves it where it is. */
+/** A row as it'll be after a change that leaves it where it is. For
+ * "snooze", `label` is when it comes back. */
 export function afterChange(row: Conversation, change: Change, label?: string): Conversation {
   switch (change) {
     case "read":
@@ -149,8 +152,12 @@ export function afterChange(row: Conversation, change: Change, label?: string): 
     case "unstar":
       return { ...row, starred: change === "star" };
     case "archive":
-    case "inbox":
-      return { ...row, inbox: change === "inbox" };
+    case "inbox": {
+      const { snoozed: _, ...rest } = row;
+      return { ...rest, inbox: change === "inbox" };
+    }
+    case "snooze":
+      return label ? { ...row, inbox: false, snoozed: label } : row;
     case "label":
     case "move":
       return label && !row.labels.includes(label) ? { ...row, labels: [...row.labels, label] } : row;

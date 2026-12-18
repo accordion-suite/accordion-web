@@ -52,6 +52,16 @@ test("rows leave the lists a change takes them out of", () => {
   assert.ok(!leavesList(at("sent"), "spam"));
   assert.ok(leavesList(at("sent"), "trash"));
   assert.ok(!leavesList(at("inbox"), "star"));
+  // Snoozing takes conversations out of Inbox and Archive, but not out of
+  // labels, Sent, or Snoozed, where it changes the time.
+  assert.ok(leavesList(at("inbox"), "snooze"));
+  assert.ok(leavesList(at("archive"), "snooze"));
+  assert.ok(leavesList({ list: "a1", label: true, account: true }, "snooze"));
+  assert.ok(!leavesList(at("l1"), "snooze"));
+  assert.ok(!leavesList(at("sent"), "snooze"));
+  assert.ok(!leavesList(at("snoozed"), "snooze"));
+  assert.ok(leavesList(at("snoozed"), "inbox"));
+  assert.ok(leavesList(at("snoozed"), "archive"));
 });
 
 test("a row follows a change that leaves it where it is", () => {
@@ -78,6 +88,13 @@ test("a row follows a change that leaves it where it is", () => {
   assert.deepEqual(afterChange(row, "label", "l2").labels, ["l1", "l2"]);
   assert.deepEqual(afterChange(row, "label", "l1").labels, ["l1"]);
   assert.deepEqual(afterChange(row, "unlabel", "l1").labels, []);
+  const snoozed = afterChange(row, "snooze", "2026-12-19T00:00:00.000Z");
+  assert.equal(snoozed.snoozed, "2026-12-19T00:00:00.000Z");
+  assert.equal(snoozed.inbox, false);
+  const back = afterChange(snoozed, "inbox");
+  assert.equal(back.inbox, true);
+  assert.ok(!("snoozed" in back));
+  assert.ok(!("snoozed" in afterChange(snoozed, "archive")));
 });
 
 test("labels are a tree, in the order people read names", () => {

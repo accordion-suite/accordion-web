@@ -1,4 +1,4 @@
-// The times Schedule send offers, and how a time a message goes reads.
+// The times Schedule send and Snooze offer, and how such a time reads.
 
 import { getLocale, t } from "../i18n.ts";
 
@@ -26,6 +26,20 @@ export function scheduleChoices(now: Date): ScheduleChoice[] {
   // Monday is day 1.
   const toMonday = (8 - now.getDay()) % 7 || 7;
   if (toMonday > 1) choices.push({ label: t("mail.mondayMorning"), at: dayAt(now, toMonday, 8) });
+  return choices;
+}
+
+/** Later today unless it's evening, tomorrow morning, Saturday morning
+ * from Monday to Thursday, and Monday morning unless that's tomorrow, as
+ * Gmail's Snooze offers. */
+export function snoozeChoices(now: Date): ScheduleChoice[] {
+  const choices: ScheduleChoice[] = [];
+  if (now.getHours() < 17) choices.push({ label: t("mail.laterToday"), at: dayAt(now, 0, 18) });
+  choices.push({ label: t("mail.tomorrow"), at: dayAt(now, 1, 8) });
+  const day = now.getDay();
+  if (day >= 1 && day <= 4) choices.push({ label: t("mail.thisWeekend"), at: dayAt(now, 6 - day, 8) });
+  const toMonday = (8 - day) % 7 || 7;
+  if (toMonday > 1) choices.push({ label: t("mail.nextWeek"), at: dayAt(now, toMonday, 8) });
   return choices;
 }
 

@@ -16,7 +16,7 @@ import { problemText } from "../shell/dialog.tsx";
 import type { MenuEntry } from "../shell/menu.tsx";
 import { type Answer, hasOthers } from "./answering.ts";
 import { LabelChips, MailFace, Tool } from "./conversation-list.tsx";
-import { ForwardIcon, ReplyAllIcon, ReplyIcon } from "./icons.tsx";
+import { ForwardIcon, ReplyAllIcon, ReplyIcon, SnoozeIcon } from "./icons.tsx";
 import { listDate } from "./lists.ts";
 import {
   addPictureSender,
@@ -91,6 +91,12 @@ export function ConversationMessages({
       <h1 class="mail-title">
         {conversation.subject || t("mail.noSubject")} <LabelChips ids={conversation.labels} labels={labels} />
       </h1>
+      {conversation.snoozed && (
+        <p class="mail-snoozed-line">
+          <SnoozeIcon />
+          <span>{t("mail.snoozedUntil", { date: sendDate(conversation.snoozed) })}</span>
+        </p>
+      )}
       {conversation.messages.map((message) => (
         <MessageArticle
           key={message.id}

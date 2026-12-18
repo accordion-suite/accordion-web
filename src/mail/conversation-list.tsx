@@ -14,10 +14,11 @@ import { t } from "../i18n.ts";
 import { ArchiveIcon } from "../notes/icons.tsx";
 import { Face } from "../shell/avatar.tsx";
 import { followLink } from "../shell/router.ts";
-import { AttachmentIcon, ReadIcon, UnreadIcon } from "./icons.tsx";
+import { AttachmentIcon, ReadIcon, SnoozeIcon, UnreadIcon } from "./icons.tsx";
 import { colorOf, listDate, type MailView, shortName, viewPath, writerNames } from "./lists.ts";
 import type { Change, Conversation, Mailbox, Person } from "./mail-api.ts";
 import { localPerson, useDirectory } from "./people.ts";
+import { sendDate } from "./schedule-times.ts";
 
 /** A button with an icon, named by its tooltip. */
 export function Tool({
@@ -77,6 +78,7 @@ export interface RowActions {
   /** Selects a row or not, and with Shift, everything from the last one. */
   onSelect: (id: string, range: boolean) => void;
   onChange: (id: string, change: Change) => void;
+  onSnooze: (row: Conversation) => void;
   onMenu: (event: TargetedMouseEvent<HTMLElement>, row: Conversation, fromButton: boolean) => void;
   onDrag: (event: TargetedDragEvent<HTMLElement> | null, row: Conversation) => void;
   /** Goes on writing a draft that's all its row has. */
@@ -209,9 +211,20 @@ function Row({
             <span class="visually-hidden">{t("mail.hasAttachment")}</span>
           </span>
         )}
-        <time class="mail-date" dateTime={row.at}>
-          {listDate(row.at, now)}
-        </time>
+        {row.snoozed ? (
+          <time
+            class="mail-date mail-snoozed-date"
+            dateTime={row.snoozed}
+            title={t("mail.snoozedUntil", { date: sendDate(row.snoozed) })}
+          >
+            <span class="visually-hidden">{t("mail.snoozedUntil", { date: sendDate(row.snoozed) })}</span>
+            <span aria-hidden="true">{listDate(row.snoozed, now)}</span>
+          </time>
+        ) : (
+          <time class="mail-date" dateTime={row.at}>
+            {listDate(row.at, now)}
+          </time>
+        )}
       </a>
       <span class="mail-quick">
         {row.inbox && view.list !== "spam" && view.list !== "trash" && (
@@ -222,6 +235,11 @@ function Row({
         {view.list !== "trash" && (
           <Tool label={t("mail.doTrash")} onClick={() => actions.onChange(row.id, "trash")}>
             <TrashIcon />
+          </Tool>
+        )}
+        {!["trash", "spam", "drafts", "scheduled"].includes(view.list) && (
+          <Tool label={t("mail.doSnooze")} onClick={() => actions.onSnooze(row)}>
+            <SnoozeIcon />
           </Tool>
         )}
         <Tool

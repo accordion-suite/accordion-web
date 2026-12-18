@@ -22,6 +22,7 @@ export type MailKey =
   | "archive"
   | "trash"
   | "spam"
+  | "snooze"
   | "read"
   | "unread"
   | "label"
@@ -48,6 +49,7 @@ const KEYS: Readonly<Record<string, MailKey>> = {
   e: "archive",
   "#": "trash",
   "!": "spam",
+  b: "snooze",
   l: "label",
   v: "move",
   r: "reply",
@@ -148,6 +150,7 @@ const GROUPS: readonly [MessageKey, readonly [string | readonly [string, string]
       ["E", "mail.doArchive"],
       ["#", "mail.doTrash"],
       ["!", "mail.doSpam"],
+      ["B", "mail.doSnooze"],
       ["S", "mail.keysStar"],
       ["Shift+I", "mail.doRead"],
       ["Shift+U", "mail.doUnread"],

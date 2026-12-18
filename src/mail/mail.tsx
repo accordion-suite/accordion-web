@@ -42,6 +42,7 @@ import {
   PromotionsIcon,
   ScheduleIcon,
   SentIcon,
+  SnoozeIcon,
   SocialIcon,
   SpamIcon,
   UnreadIcon,
@@ -91,13 +92,15 @@ import {
   undoChange,
 } from "./mail-api.ts";
 import { loadDirectory, useDirectory } from "./people.ts";
-import { sendDate } from "./schedule-times.ts";
+import { ScheduleDialog } from "./schedule.tsx";
+import { sendDate, snoozeChoices } from "./schedule-times.ts";
 import { useWriting } from "./writing.ts";
 
 /** The lists everyone has, in the sidebar's order. */
 const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon: ComponentChildren }[] = [
   { list: "inbox", name: "mail.inbox", empty: "mail.emptyInbox", icon: <InboxIcon /> },
   { list: "starred", name: "mail.starred", empty: "mail.emptyStarred", icon: <StarIcon /> },
+  { list: "snoozed", name: "mail.snoozed", empty: "mail.emptySnoozed", icon: <SnoozeIcon /> },
   { list: "sent", name: "mail.sent", empty: "mail.emptySent", icon: <SentIcon /> },
   { list: "drafts", name: "mail.drafts", empty: "mail.emptyDrafts", icon: <DraftsIcon /> },
   { list: "scheduled", name: "mail.scheduledList", empty: "mail.emptyScheduled", icon: <ScheduleIcon /> },
@@ -164,7 +167,8 @@ type Open =
   | { kind: "deleteLabel"; label: Mailbox }
   | { kind: "delete"; count: number; run: () => Promise<unknown> }
   | { kind: "empty"; list: "trash" | "spam" }
-  | { kind: "keys" };
+  | { kind: "keys" }
+  | { kind: "snooze"; from: MailView; ids: readonly string[]; gone?: () => void };
 
 /** Something to do with conversations, with its key if it has one. */
 interface Action {
@@ -177,6 +181,7 @@ interface Action {
 /** How Gmail's keys are shown beside what a menu's items do. */
 const KEY_NAMES: Partial<Record<MailKey, string>> = {
   archive: "E",
+  snooze: "B",
   spam: "!",
   trash: "#",
   read: "Shift+I",
@@ -502,7 +507,12 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     const own = from.list === "drafts" || from.list === "scheduled";
     if (from.list === "trash") main.push({ label: t("mail.doRestore"), icon: <RestoreIcon />, run: act("restore") });
     else if (from.list === "spam") main.push({ label: t("mail.doNotSpam"), icon: <InboxIcon />, run: act("restore") });
-    else if (from.list !== "scheduled" && rows.some((row) => row.inbox))
+    else if (from.list === "snoozed") {
+      main.push(
+        { label: t("mail.doUnsnooze"), icon: <InboxIcon />, run: act("inbox") },
+        { label: t("mail.doArchive"), icon: <ArchiveIcon />, key: "archive", run: act("archive") },
+      );
+    } else if (from.list !== "scheduled" && rows.some((row) => row.inbox))
       main.push({ label: t("mail.doArchive"), icon: <ArchiveIcon />, key: "archive", run: act("archive") });
     else if (!own) main.push({ label: t("mail.doInbox"), icon: <InboxIcon />, run: act("inbox") });
     if (!removed && !own) main.push({ label: t("mail.doSpam"), icon: <SpamIcon />, key: "spam", run: act("spam") });
@@ -526,6 +536,14 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           }
         : { label: t("mail.doTrash"), icon: <TrashIcon />, key: "trash", run: act("trash") },
     );
+    if (!removed && !own) {
+      main.push({
+        label: t("mail.doSnooze"),
+        icon: <SnoozeIcon />,
+        key: "snooze",
+        run: () => setOpen({ kind: "snooze", from, ids, gone }),
+      });
+    }
     const more: MenuEntry[] = [
       {
         label: unread ? t("mail.doRead") : t("mail.doUnread"),
@@ -781,6 +799,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                   onDraft: openDraft,
                   onSelect: list.toggle,
                   onChange: (id, what) => void change(here, [id], what),
+                  onSnooze: (row) => setOpen({ kind: "snooze", from: here, ids: [row.id] }),
                   onMenu: (event, row, fromButton) => {
                     // A row that's selected brings the others with it.
                     const on = selected.has(row.id) ? chosen : [row];
@@ -998,6 +1017,28 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         onConfirm={async () => {
           await run();
           close();
+        }}
+        onClose={close}
+      />
+    );
+  } else if (open?.kind === "snooze") {
+    const { from, ids, gone } = open;
+    dialog = (
+      <ScheduleDialog
+        title={t("mail.snoozeUntil")}
+        confirm={t("mail.doSnooze")}
+        offers={snoozeChoices}
+        onSchedule={async (at) => {
+          const until = at.toISOString();
+          const undo = await makeChange(from.list, { conversations: ids }, "snooze", until);
+          close();
+          list.follow(from, ids, "snooze", until);
+          if (leavesList(from, "snooze")) gone?.();
+          setNotice({
+            text: t("mail.snoozedFor", { count: ids.length, date: sendDate(at) }),
+            undo:
+              undo.was.length > 0 ? () => undoChange(undo).then(() => setNotice({ text: t("mail.undone") }), problem) : undefined,
+          });
         }}
         onClose={close}
       />

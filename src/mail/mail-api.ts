@@ -4,7 +4,7 @@ import { api, send } from "../api.ts";
 import { type Find, findParams } from "./finding.ts";
 
 /** The mailboxes everyone has. */
-export type Role = "inbox" | "drafts" | "sent" | "archive" | "spam" | "trash";
+export type Role = "inbox" | "snoozed" | "drafts" | "sent" | "archive" | "spam" | "trash";
 
 /** A mailbox everyone has, or a label. */
 export interface Mailbox {
@@ -74,6 +74,8 @@ export interface Conversation {
   draft_id: string | null;
   /** When its soonest message waiting to be sent goes. */
   scheduled?: string;
+  /** While it's snoozed, when it comes back. */
+  snoozed?: string;
   labels: string[];
   /** Whether any of it is in Inbox. */
   inbox: boolean;
@@ -151,6 +153,8 @@ export interface OpenConversation {
   subject: string;
   labels: string[];
   inbox: boolean;
+  /** While it's snoozed, when it comes back. */
+  snoozed?: string;
   /** Oldest first. */
   messages: Message[];
 }
@@ -170,6 +174,7 @@ export type Change =
   | "unlabel"
   | "move"
   | "tab"
+  | "snooze"
   | "delete";
 
 /** How messages were before a change, for undoing it. */
@@ -203,14 +208,15 @@ export function loadConversation(id: string, list: ListName): Promise<OpenConver
 }
 
 /** Changes whole conversations, or single messages, chosen in `list`. For
- * "tab", `label` is the tab they move to. */
+ * "tab", `label` is the tab they move to, and for "snooze", the time they
+ * come back. */
 export function makeChange(
   list: ListName,
   chosen: { conversations: readonly string[] } | { messages: readonly string[] },
   change: Change,
   label?: string,
 ): Promise<Undoable> {
-  const target = change === "tab" ? { tab: label } : { label };
+  const target = change === "tab" ? { tab: label } : change === "snooze" ? { until: label } : { label };
   return api("POST", "/api/mail/changes", { in: list, ...chosen, change, ...target });
 }
 

@@ -53,6 +53,14 @@ export const ScheduleIcon = () => (
   </Icon>
 );
 
+/** An alarm clock with a Z, as Gmail's Snooze has. */
+export const SnoozeIcon = () => (
+  <Icon>
+    <circle cx="12" cy="13" r="7.5" {...line} />
+    <path d="M4 6.5 7 4M20 6.5 17 4M9.5 10.5h5l-5 5h5" {...line} />
+  </Icon>
+);
+
 export const SpamIcon = () => (
   <Icon>
     <path d="M8.5 3.5h7l5 5v7l-5 5h-7l-5-5v-7ZM12 8v5M12 16.2v.1" {...line} />

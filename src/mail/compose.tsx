@@ -46,6 +46,7 @@ import {
 import { type Directory, useDirectory } from "./people.ts";
 import { PeopleField, problemWith } from "./people-field.tsx";
 import { ScheduleDialog } from "./schedule.tsx";
+import { scheduleChoices } from "./schedule-times.ts";
 import { signatureFor, useWriting } from "./writing.ts";
 
 /** What a window starts with. */
@@ -712,7 +713,15 @@ export function ComposeWindow({
           onClose={() => setDialog(null)}
         />
       )}
-      {dialog === "schedule" && <ScheduleDialog onSchedule={(at) => sendNow(at)} onClose={() => setDialog(null)} />}
+      {dialog === "schedule" && (
+        <ScheduleDialog
+          title={t("mail.scheduleSend")}
+          confirm={t("mail.scheduleSend")}
+          offers={scheduleChoices}
+          onSchedule={(at) => sendNow(at)}
+          onClose={() => setDialog(null)}
+        />
+      )}
     </section>
   );
 }
