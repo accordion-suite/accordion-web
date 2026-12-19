@@ -95,6 +95,7 @@ import { loadDirectory, useDirectory } from "./people.ts";
 import { ScheduleDialog } from "./schedule.tsx";
 import { sendDate, snoozeChoices } from "./schedule-times.ts";
 import { useWriting } from "./writing.ts";
+import { useLook, useWide } from "./look.ts";
 
 /** The lists everyone has, in the sidebar's order. */
 const LISTS: readonly { list: string; name: MessageKey; empty: MessageKey; icon: ComponentChildren }[] = [
@@ -229,7 +230,15 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   const writingDraft = useRef<string | null>(null);
   /** The conversations being dragged, and the list they're in. */
   const dragged = useRef<{ view: MailView; ids: string[] } | null>(null);
-  const list = useList(waitsForTabs ? null : view);
+  const look = useLook();
+  const wide = useWide();
+  /** Each message on its own row, in lists but not in a search or a list
+   * narrowed by its filters, as the server lists them. */
+  const single = !!look?.single && view !== null && !view.search && !anyFind(view.find);
+  /** Where an open conversation shows beside the list, on a wide screen. */
+  const paned = look && look.pane !== "off" && wide ? look.pane : null;
+  // The list waits for how it looks, so it doesn't load twice.
+  const list = useList(waitsForTabs || look === null ? null : view, single);
   const [keys, setKeys] = useState(keysOn);
   /** What the keys do on the list, and in the conversation that's open. */
   const pageKeys = useRef<((key: MailKey) => boolean) | null>(null);
@@ -357,7 +366,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     list.follow(from, ids, "tab", tab);
     const name = t(TAB_NAMES[tab]);
     try {
-      const undo = await makeChange(from.list, { conversations: ids }, "tab", tab);
+      const undo = await makeChange(from.list, list.chosen(ids), "tab", tab);
       const sender = rows.length === 1 ? senderOf({ people: rows[0]!.people ?? [] }) : null;
       setNotice({
         text: t("mail.movedToTab", { count: ids.length, tab: name }),
@@ -399,7 +408,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     if (ids.length === 0) return;
     list.follow(from, ids, what, label);
     try {
-      const undo = await makeChange(from.list, { conversations: ids }, what, label);
+      const undo = await makeChange(from.list, list.chosen(ids), what, label);
       const says = SAYS[what];
       if (!says) return;
       setNotice({
@@ -527,7 +536,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                 kind: "delete",
                 count: ids.length,
                 run: async () => {
-                  await makeChange(from.list, { conversations: ids }, "delete");
+                  await makeChange(from.list, list.chosen(ids), "delete");
                   list.follow(from, ids, "delete");
                   gone?.();
                   setNotice({ text: t("mail.deleted", { count: ids.length }) });
@@ -718,7 +727,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     };
     page = (
       <>
-        <main class="page mail-page" hidden={view.open !== null}>
+        <main class="page mail-page" hidden={view.open !== null && !paned}>
           <div class="page-head">
             <PageTitle tab={view.open ? undefined : tabTitle(name, view, inbox)}>{name}</PageTitle>
             {removedList && rows && rows.length > 0 && (
@@ -839,10 +848,17 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             </>
           )}
         </main>
+        {paned && !view.open && (
+          <div class="mail-pane-empty">
+            <p class="hint">{t("mail.paneEmpty")}</p>
+          </div>
+        )}
         {view.open && (
           <ConversationPage
-            key={`${listKey(view)} ${view.open}`}
+            key={`${listKey(view)} ${view.open} ${list.single}`}
             view={view}
+            single={list.single}
+            paned={paned !== null}
             found={rows?.find((row) => row.id === view.open)?.found?.message}
             keys={openKeys}
             onMenuAt={openMenuAt}
@@ -1030,7 +1046,8 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         offers={snoozeChoices}
         onSchedule={async (at) => {
           const until = at.toISOString();
-          const undo = await makeChange(from.list, { conversations: ids }, "snooze", until);
+          // Snoozing is for whole conversations.
+          const undo = await makeChange(from.list, { conversations: list.threads(ids) }, "snooze", until);
           close();
           list.follow(from, ids, "snooze", until);
           if (leavesList(from, "snooze")) gone?.();
@@ -1186,7 +1203,11 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
         </ul>
       </nav>
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
-      <Scroller at={view ? `${listKey(view)} ${view.open ?? ""}` : ""} list={view?.open === null ? listKey(view) : null}>
+      <Scroller
+        at={view ? `${listKey(view)} ${view.open ?? ""}` : ""}
+        list={view?.open === null ? listKey(view) : null}
+        split={view ? paned : null}
+      >
         {page}
       </Scroller>
       {menu && (
@@ -1212,6 +1233,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
           driveOn={driveOn}
           accounts={theirs.map((inbox) => inbox.account!)}
           signAnswers={writingSettings?.sign_answers ?? true}
+          full={look?.writing === "full"}
           onDraft={(id) => (writingDraft.current = id)}
           onEnd={written}
         />
@@ -1259,7 +1281,18 @@ function tabTitle(name: string, view: MailView, inbox: Mailbox | undefined): str
 
 /** The panel the page scrolls in. A conversation starts at its top, and
  * going back to the list it's in finds the place it was opened from. */
-function Scroller({ at, list, children }: { at: string; list: string | null; children: ComponentChildren }) {
+function Scroller({
+  at,
+  list,
+  split,
+  children,
+}: {
+  at: string;
+  list: string | null;
+  /** Where the reading pane is, which scrolls apart from the list. */
+  split: "right" | "below" | null;
+  children: ComponentChildren;
+}) {
   const panel = useRef<HTMLDivElement>(null);
   const last = useRef<{ list: string; top: number }>({ list: "", top: 0 });
   useLayoutEffect(() => {
@@ -1269,7 +1302,7 @@ function Scroller({ at, list, children }: { at: string; list: string | null; chi
   return (
     <div
       ref={panel}
-      class="frame-main"
+      class={split ? `frame-main mail-split ${split}` : "frame-main"}
       onScroll={(event) => {
         if (list !== null) last.current = { list, top: event.currentTarget.scrollTop };
       }}
@@ -1281,9 +1314,11 @@ function Scroller({ at, list, children }: { at: string; list: string | null; chi
 
 /** The rows of the list at `view`, as far as they've loaded, and which are
  * selected. They stay while a conversation in the list is open. */
-function useList(view: MailView | null) {
-  const name = view && listKey(view);
+function useList(view: MailView | null, single: boolean) {
+  const name = view && `${listKey(view)} ${single}`;
   const [rows, setRows] = useState<Conversation[] | null>(null);
+  /** Whether each row is a message on its own, as the server says. */
+  const [byMessage, setByMessage] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
@@ -1302,10 +1337,11 @@ function useList(view: MailView | null) {
       let found: Conversation[] = [];
       let after: string | null = null;
       do {
-        const page = await loadConversations(from.list, from.find, after, from.tab ?? null);
+        const page = await loadConversations(from.list, from.find, after, from.tab ?? null, single);
         if (turn.current !== mine) return;
         found = [...found, ...page.conversations];
         after = page.next;
+        setByMessage(page.single);
       } while (after && found.length < wanted);
       setRows(found);
       setNext(after);
@@ -1340,6 +1376,17 @@ function useList(view: MailView | null) {
     rows,
     selected,
     error,
+    single: byMessage,
+    /** What a change to rows chooses: their messages, or conversations. */
+    chosen(ids: readonly string[]): { conversations: readonly string[] } | { messages: readonly string[] } {
+      return byMessage ? { messages: ids } : { conversations: ids };
+    },
+    /** The conversations rows are in. */
+    threads(ids: readonly string[]): string[] {
+      if (!byMessage) return [...ids];
+      const all = state.current.rows ?? [];
+      return [...new Set(ids.map((id) => all.find((row) => row.id === id)?.thread ?? id))];
+    },
     more: next !== null,
     reload,
     async loadMore() {
@@ -1347,7 +1394,7 @@ function useList(view: MailView | null) {
       if (!view || !after || !now) return;
       const mine = (turn.current += 1);
       try {
-        const page = await loadConversations(view.list, view.find, after, view.tab ?? null);
+        const page = await loadConversations(view.list, view.find, after, view.tab ?? null, single);
         if (turn.current !== mine) return;
         const known = new Set(now.map((row) => row.id));
         setRows([...now, ...page.conversations.filter((row) => !known.has(row.id))]);
@@ -1397,6 +1444,8 @@ type RowState = Pick<Conversation, "id" | "labels" | "unread" | "starred" | "inb
 
 function ConversationPage({
   view,
+  single,
+  paned,
   found,
   keys,
   onMenuAt,
@@ -1416,6 +1465,10 @@ function ConversationPage({
   driveOn,
 }: {
   view: MailView;
+  /** Whether `id` is a message's, which opens on its own. */
+  single: boolean;
+  /** Whether it shows beside the list. */
+  paned: boolean;
   /** The message a search found in it. */
   found: string | undefined;
   /** Where it says what Mail's keys do here. */
@@ -1448,15 +1501,18 @@ function ConversationPage({
     back();
   };
 
+  /** Whether it's opened as one message: a link to a whole conversation,
+   * such as the bell's, opens it whole. */
+  const asOne = useRef(single);
   function load() {
-    loadConversation(id, view.list).then(
+    loadConversation(id, view.list, asOne.current).then(
       (found) => {
         setConversation(found);
         setError("");
         // Opening it reads it, once: marking it unread after that keeps it
         // unread.
         if (!read.current && found.messages.some((message) => message.unread)) {
-          makeChange(view.list, { conversations: [id] }, "read").then(
+          makeChange(view.list, asOne.current ? { messages: [id] } : { conversations: [id] }, "read").then(
             () => onRead(id),
             () => undefined,
           );
@@ -1465,7 +1521,10 @@ function ConversationPage({
       },
       (problem) => {
         // Its last message left the list, such as from another tab.
-        if (problem instanceof ApiError && problem.status === 404 && conversation) back();
+        if (problem instanceof ApiError && problem.status === 404 && asOne.current && !conversation) {
+          asOne.current = false;
+          load();
+        } else if (problem instanceof ApiError && problem.status === 404 && conversation) back();
         else setError(problemText(problem));
       },
     );
@@ -1475,6 +1534,8 @@ function ConversationPage({
     if (!left) load();
   });
   useTabTitle(`${conversation?.subject || t("mail.noSubject")} - ${place}`);
+  // Beside the list, the page's main part is the list.
+  const Root = paned ? "section" : "main";
 
   const row: RowState = {
     id,
@@ -1551,7 +1612,7 @@ function ConversationPage({
   }
 
   return (
-    <main class="page mail-page mail-open">
+    <Root class="page mail-page mail-open" aria-label={paned ? t("mail.readingPane") : undefined}>
       <div class="mail-tools" role="toolbar" aria-label={t("mail.actions")}>
         <Tool label={t("mail.back", { place })} onClick={back}>
           <BackIcon />
@@ -1640,6 +1701,6 @@ function ConversationPage({
           }}
         />
       )}
-    </main>
+    </Root>
   );
 }

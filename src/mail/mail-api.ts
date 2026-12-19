@@ -56,7 +56,11 @@ export interface Writer {
 
 /** A conversation, as a row in a list. */
 export interface Conversation {
+  /** The conversation's, or with each message on its own row, the
+   * message's. */
   id: string;
+  /** With each message on its own row, its conversation. */
+  thread?: string;
   subject: string;
   /** Who wrote in it, in the order they first did. */
   people: Writer[];
@@ -196,18 +200,22 @@ export function loadConversations(
   find: Find,
   after: string | null = null,
   tab: Tab | null = null,
-): Promise<{ conversations: Conversation[]; next: string | null }> {
+  single = false,
+): Promise<{ conversations: Conversation[]; next: string | null; single: boolean }> {
   const query = new URLSearchParams([
     ["in", list],
     ...findParams(find),
     ...(after ? [["after", after]] : []),
     ...(tab ? [["tab", tab]] : []),
+    ...(single ? [["single", "true"]] : []),
   ]);
   return api("GET", `/api/mail/conversations?${query}`);
 }
 
-export function loadConversation(id: string, list: ListName): Promise<OpenConversation> {
-  return api("GET", `/api/mail/conversations/${encodeURIComponent(id)}?in=${encodeURIComponent(list)}`);
+/** An open conversation, or with `single`, the message `id` on its own. */
+export function loadConversation(id: string, list: ListName, single = false): Promise<OpenConversation> {
+  const query = new URLSearchParams([["in", list], ...(single ? [["single", "true"]] : [])]);
+  return api("GET", `/api/mail/conversations/${encodeURIComponent(id)}?${query}`);
 }
 
 /** Changes whole conversations, or single messages, chosen in `list`. For
@@ -361,6 +369,99 @@ export function removeAlias(address: string): Promise<void> {
   return api("DELETE", `/api/mail/aliases/${encodeURIComponent(address)}`);
 }
 
+// Rules.
+
+/** Which messages a rule is for. Each part that's filled in has to match,
+ * the words as search takes them. */
+export interface RuleConditions {
+  /** Names or addresses, separated by commas, any of which will do. */
+  from: string;
+  to: string;
+  subject: string;
+  words: string;
+  /** Words it doesn't have anywhere. */
+  without: string;
+  /** Only with files attached. */
+  files: boolean;
+}
+
+/** What a rule does with a message. */
+export interface RuleActions {
+  archive: boolean;
+  read: boolean;
+  star: boolean;
+  label: string | null;
+  tab: Tab | null;
+  trash: boolean;
+  /** Out of Spam, when the filter put it there. */
+  not_spam: boolean;
+  forward: string | null;
+}
+
+export interface Rule {
+  id: string;
+  name: string;
+  on: boolean;
+  when: RuleConditions;
+  then: RuleActions;
+  /** Whether the rules after it leave its messages alone. */
+  stop: boolean;
+}
+
+export type NewRule = Omit<Rule, "id">;
+
+/** An address rules can forward to. */
+export interface Forward {
+  address: string;
+  /** One on another server confirms with a code first. */
+  confirmed: boolean;
+  /** When the code was sent, while it hasn't confirmed. */
+  asked_at: string | null;
+}
+
+export interface Rules {
+  /** In the order they run. */
+  rules: Rule[];
+  forwards: Forward[];
+  limit: number;
+  forward_limit: number;
+}
+
+export function addRule(rule: NewRule): Promise<Rule> {
+  return api("POST", "/api/mail/rules", rule);
+}
+
+export function saveRule(id: string, rule: NewRule): Promise<Rule> {
+  return api("PUT", `/api/mail/rules/${id}`, rule);
+}
+
+export function removeRule(id: string): Promise<void> {
+  return api("DELETE", `/api/mail/rules/${id}`);
+}
+
+/** Puts every rule in a new order. */
+export function orderRules(ids: readonly string[]): Promise<void> {
+  return api("PUT", "/api/mail/rules/order", { rules: ids });
+}
+
+/** Does what a rule says to the mail already here. `was` is null when too
+ * many messages changed to undo. */
+export function runRule(id: string): Promise<{ matched: number; was: unknown[] | null }> {
+  return api("POST", `/api/mail/rules/${id}/run`);
+}
+
+export function addForward(address: string): Promise<Forward> {
+  return api("POST", "/api/mail/forwards", { address });
+}
+
+export function confirmForward(address: string, code: string): Promise<void> {
+  return api("POST", `/api/mail/forwards/${encodeURIComponent(address)}/confirm`, { code });
+}
+
+export function removeForward(address: string): Promise<void> {
+  return api("DELETE", `/api/mail/forwards/${encodeURIComponent(address)}`);
+}
+
 /** Has an account looked at now, rather than in a few minutes. */
 export function fetchAccount(id: string): Promise<void> {
   return api("POST", `/api/mail/accounts/${id}/fetch`);
@@ -496,6 +597,25 @@ export interface Writing {
   undo_choices: number[];
   /** By address: "" for the reader's own here. */
   signatures: Record<string, string>;
+}
+
+/** How the reader's Mail looks, in every browser they use. */
+export interface Look {
+  /** Each message on its own row, rather than conversations. */
+  single: boolean;
+  /** Where an open conversation shows on a wide screen: in place of the
+   * list, beside it, or under it. */
+  pane: "off" | "right" | "below";
+  /** How big the window for writing starts. */
+  writing: "window" | "full";
+}
+
+export function loadLook(): Promise<Look> {
+  return api("GET", "/api/mail/view");
+}
+
+export function saveLook(look: Look): Promise<void> {
+  return api("PUT", "/api/mail/view", look);
 }
 
 export function loadWriting(): Promise<Writing> {

@@ -106,10 +106,13 @@ export function ComposeWindow({
   driveOn,
   accounts,
   signAnswers,
+  full = false,
   onDraft,
   onEnd,
 }: {
   start: Start;
+  /** Whether it starts full size, as the reader chose. */
+  full?: boolean;
   driveOn: boolean;
   /** Whether answers start with the signature, as new messages do. */
   signAnswers: boolean;
@@ -138,7 +141,7 @@ export function ComposeWindow({
   const [handle, setHandle] = useState<LetterHandle | null>(null);
   // The editor is the same one all along, so this draws its bar again.
   const [, setTyped] = useState(0);
-  const [size, setSize] = useState<"usual" | "big" | "small">("usual");
+  const [size, setSize] = useState<"usual" | "big" | "small">(full ? "big" : "usual");
   const [copies, setCopies] = useState({ cc: text.cc.length > 0, bcc: text.bcc.length > 0 });
   const [showQuote, setShowQuote] = useState(start.kind === "answer" && start.how === "forward");
   const [dialog, setDialog] = useState<"link" | "drive" | "noSubject" | "schedule" | null>(null);

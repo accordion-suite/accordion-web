@@ -14,6 +14,7 @@ import { DownloadIcon, DriveIcon, DropdownIcon, ItemIcon, MoreIcon, RenameIcon, 
 import { formatDate, formatList, formatMoment, formatSize, getLocale, t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
 import type { MenuEntry } from "../shell/menu.tsx";
+import { navigate } from "../shell/router.ts";
 import { type Answer, hasOthers } from "./answering.ts";
 import { LabelChips, MailFace, Tool } from "./conversation-list.tsx";
 import { ForwardIcon, ReplyAllIcon, ReplyIcon, SnoozeIcon } from "./icons.tsx";
@@ -181,6 +182,14 @@ function MessageArticle({
           }))
         : []),
       { label: t("mail.showDetails"), checked: details, onSelect: () => setDetails(!details) },
+      ...(message.from
+        ? [
+            {
+              label: t("mail.makeRule"),
+              onSelect: () => navigate(`/settings/rules?from=${encodeURIComponent(message.from!.address)}`),
+            },
+          ]
+        : []),
     ]);
   return (
     <article

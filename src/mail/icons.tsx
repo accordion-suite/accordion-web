@@ -35,6 +35,21 @@ export const AddressesIcon = () => (
   </Icon>
 );
 
+/** A list beside a pane, for how Mail looks. */
+export const LayoutIcon = () => (
+  <Icon>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2" {...line} />
+    <path d="M10 4.5v15M5.8 8.5h2M5.8 12h2M5.8 15.5h2" {...line} />
+  </Icon>
+);
+
+/** A funnel, for rules that sort new mail. */
+export const RulesIcon = () => (
+  <Icon>
+    <path d="M4 5h16l-6.2 7.4V18l-3.6 1.8v-7.4Z" {...line} />
+  </Icon>
+);
+
 export const InboxIcon = () => (
   <Icon>
     <path d="M4 13.5 6.2 5h11.6L20 13.5V19H4Zm0 0h4.5l1.2 2.5h4.6l1.2-2.5H20" {...line} />

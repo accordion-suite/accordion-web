@@ -4649,6 +4649,28 @@ label.choice {
   width: auto;
 }
 
+/* Mail's rules: one that's off is grayed, and the rule dialog's parts
+   stand apart. */
+.mail-rules-undo {
+  margin-bottom: 16px;
+}
+
+.mail-rules .row.off .row-text {
+  color: var(--muted);
+}
+
+.mail-rule-part {
+  margin-top: 20px;
+}
+
+.mail-rule-part select {
+  width: 100%;
+}
+
+label.choice.mail-rule-stop {
+  margin-top: 20px;
+}
+
 /* A choice's name, with what it does on a gray line below, as in other
    settings. */
 .choice-text {
@@ -10472,6 +10494,102 @@ button.mail-to {
 
 .mail-body {
   margin: 12px 0 0 var(--mail-indent);
+}
+
+/* Mail's reading pane: the list and the open conversation side by side,
+   or one above the other, each scrolling on its own. */
+.frame-main.mail-split {
+  display: grid;
+  overflow: hidden;
+}
+
+.frame-main.mail-split.right {
+  grid-template-columns: minmax(340px, 2fr) minmax(0, 3fr);
+}
+
+.frame-main.mail-split.below {
+  grid-template-rows: minmax(200px, 2fr) minmax(0, 3fr);
+}
+
+.frame-main.mail-split > * {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.frame-main.mail-split.right > :first-child {
+  border-right: 1px solid var(--border);
+}
+
+.frame-main.mail-split.below > :first-child {
+  border-bottom: 1px solid var(--border);
+}
+
+/* Beside a pane, the list is narrow enough that the actions over a row's
+   end would cover its subject, where a click opens it. Its menu has them. */
+@media (hover: hover) {
+  .frame-main.mail-split.right .mail-row:hover:not(.menu-open) .mail-quick:not(:focus-within) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* Beside a pane, rows take two lines, as on a phone: who wrote, any
+   attachment, and when, then the subject and how the message starts. */
+.frame-main.mail-split .mail-row.open:not(.selected) {
+  background: var(--surface-strong);
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+.frame-main.mail-split.right .mail-row {
+  align-items: flex-start;
+  height: auto;
+  padding: 10px 12px;
+}
+
+.frame-main.mail-split.right .mail-row > :is(input, .mail-star) {
+  margin-top: 2px;
+}
+
+.frame-main.mail-split.right a.mail-open-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 8px;
+  align-self: auto;
+}
+
+.frame-main.mail-split.right .mail-what {
+  display: grid;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+
+.frame-main.mail-split.right :is(.mail-subject, .mail-preview) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.frame-main.mail-split.right .mail-preview {
+  margin-left: 0;
+}
+
+.frame-main.mail-split.right .mail-clip {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.frame-main.mail-split.right .mail-date {
+  grid-row: 1;
+  grid-column: 3;
+  min-width: 0;
+}
+
+.mail-pane-empty {
+  display: grid;
+  place-items: center;
+  padding: 24px;
 }
 
 .mail-page-frame {

@@ -143,6 +143,8 @@ function Row({
   if (row.unread) classes.push("unread");
   if (selected) classes.push("selected");
   if (menuOpen) classes.push("menu-open");
+  // Beside a reading pane, the row whose conversation is open there.
+  if (view.open === row.id) classes.push("open");
   const line = row.found?.line;
   return (
     <li class={classes.join(" ")} data-row={row.id} onContextMenu={(event) => actions.onMenu(event, row, false)}>
