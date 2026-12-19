@@ -9,7 +9,7 @@
 // folder in the sidebar.
 
 import type { ComponentChildren, TargetedMouseEvent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api, type Session } from "../api.ts";
 import { NameDialog } from "../drive/dialogs.tsx";
@@ -17,6 +17,7 @@ import { MoreIcon, PeopleIcon, TrashIcon } from "../drive/icons.tsx";
 import { holdDrag } from "../drive/move.ts";
 import { canChange } from "../drive/item.ts";
 import { formatDate, t } from "../i18n.ts";
+import { stepFocus } from "../shell/arrow-keys.ts";
 import { ConfirmDialog, problemText } from "../shell/dialog.tsx";
 import { useLive } from "../shell/live.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
@@ -40,7 +41,9 @@ import {
 } from "../shell/place-folders.tsx";
 import { PlaceSearch } from "../shell/place-search.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
+import { ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
+import { typing } from "../shell/typing.ts";
 import {
   deleteForever,
   type DocumentInfo,
@@ -57,6 +60,7 @@ import {
 } from "./docs-api.ts";
 import { DocumentTable, ListTools, useDocumentSort, useDocumentView } from "./document-list.tsx";
 import { sortDocuments } from "./document-sort.ts";
+import { homeKeyReader, homeShortcuts } from "./home-keys.ts";
 import { copyAndOpen, CopyDialog, takeTrashedOnPage } from "./home-parts.tsx";
 import { DocIcon, TemplatesIcon } from "./icons.tsx";
 import { documentPreview, PagePreview } from "./page-preview.tsx";
@@ -105,7 +109,8 @@ type Open =
   | { kind: "deleteFolder"; folder: PlaceFolder }
   | { kind: "rename"; document: DocumentInfo }
   | { kind: "copy"; document: DocumentInfo }
-  | { kind: "emptyTrash" };
+  | { kind: "emptyTrash" }
+  | { kind: "shortcuts" };
 
 /** A document as something to move. One at the top is in `top`. */
 function movableDocument(document: DocumentInfo, top: string): Movable {
@@ -289,6 +294,87 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
       on: document.id,
       align: fromButton ? "end" : undefined,
     });
+  }
+
+  // Drive's keys, since the home lists documents as Drive lists files.
+  const readKey = useRef(homeKeyReader());
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  onKey.current = (event) => {
+    const target = event.target;
+    if (event.defaultPrevented || typing(target) || document.querySelector("dialog[open]")) return;
+    if (target instanceof Element && target.closest("[role=menu], select")) return;
+    if (doKey(event)) event.preventDefault();
+  };
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => onKey.current(event);
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, []);
+
+  /** Does what a key asks for, and says whether it asked for anything. */
+  function doKey(event: KeyboardEvent): boolean {
+    const key = readKey.current(event);
+    if (!key) return false;
+    const items = [...window.document.querySelectorAll<HTMLElement>(".frame-main [data-document]")];
+    const item = items.find((each) => each.contains(window.document.activeElement));
+    const document = item && documents?.find((each) => each.id === item.dataset.document);
+    if (typeof key === "object") return !!item && stepFocus(items, key.arrow);
+    switch (key) {
+      case "help":
+        setOpen({ kind: "shortcuts" });
+        return true;
+      case "search":
+        window.document.querySelector<HTMLInputElement>(".top-bar .search input")?.select();
+        return true;
+      case "undo": {
+        const undo = notice?.undo;
+        if (!undo) return false;
+        setNotice(null);
+        void undo();
+        return true;
+      }
+      case "newDocument":
+        navigate(inFolder(NEW_DOCUMENT_PATH, view?.kind === "folder" ? view.id : null));
+        return true;
+      case "newFolder":
+        if (!top) return false;
+        setOpen({ kind: "newFolder", parent: hereFolder ?? top });
+        return true;
+      case "sidebar": {
+        setSidebarOpen(true);
+        const places = window.document.querySelector("#sidebar");
+        (places?.querySelector<HTMLElement>('.place[aria-current="page"]') ?? places?.querySelector<HTMLElement>(".place"))?.focus();
+        return true;
+      }
+      case "documents":
+        items[0]?.focus();
+        return items.length > 0;
+      case "layout":
+        setMode(mode === "list" ? "grid" : "list");
+        return true;
+    }
+    if (!item || !document) return false;
+    switch (key) {
+      case "menu":
+        showMenu(document, { under: item }, true, false);
+        return true;
+      case "rename":
+        if (!canChange(document.access)) return false;
+        setOpen({ kind: "rename", document });
+        return true;
+      case "move":
+        if (document.access !== "owner" || !top) return false;
+        setOpen({ kind: "move", things: [movableDocument(document, top)] });
+        return true;
+      case "trash": {
+        if (!canChange(document.access)) return false;
+        // The focus goes on to the next document, since this one leaves.
+        const at = items.indexOf(item);
+        (items[at + 1] ?? items[at - 1])?.focus();
+        void trash(document);
+        return true;
+      }
+    }
   }
 
   const dragDocument = (document: DocumentInfo, dragging: boolean) =>
@@ -498,6 +584,8 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
         onClose={close}
       />
     );
+  } else if (open?.kind === "shortcuts") {
+    dialog = <ShortcutsDialog groups={homeShortcuts()} onClose={close} />;
   } else if (open?.kind === "emptyTrash") {
     dialog = (
       <ConfirmDialog
@@ -622,6 +710,7 @@ function DocumentCard({
       <a
         class="docs-card"
         href={documentPath(document.id)}
+        data-document={document.id}
         onClick={followLink}
         onContextMenu={(event) => {
           event.preventDefault();

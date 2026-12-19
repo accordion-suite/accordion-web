@@ -32,12 +32,17 @@ export function Dialog({
   class: className,
   closeOutside = true,
   onClose,
+  onKeyDown,
   children,
 }: {
   title: string;
   class?: string;
   closeOutside?: boolean;
   onClose: () => void;
+  /** Keys pressed anywhere in it, such as Ctrl+Enter to finish. It hears
+   * them before what has the focus, such as a text editor, so a key it
+   * takes goes no further. */
+  onKeyDown?: (event: KeyboardEvent) => void;
   children: ComponentChildren;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -70,6 +75,7 @@ export function Dialog({
       ref={dialog}
       class={className}
       aria-labelledby={titleId}
+      onKeyDownCapture={onKeyDown}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

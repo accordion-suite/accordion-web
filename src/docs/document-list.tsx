@@ -200,7 +200,13 @@ export function DocumentTable({
                   <span class="docs-list-icon">
                     <DocIcon />
                   </span>
-                  <a class="item-name" href={documentPath(document.id)} draggable={false} onClick={followLink}>
+                  <a
+                    class="item-name"
+                    href={documentPath(document.id)}
+                    data-document={document.id}
+                    draggable={false}
+                    onClick={followLink}
+                  >
                     {document.name}
                   </a>
                 </span>

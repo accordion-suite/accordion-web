@@ -28,6 +28,10 @@ import { PageTitle } from "../shell/page.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
 import { TopBar } from "../shell/top-bar.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
+import { stepFocus } from "../shell/arrow-keys.ts";
+import { ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
+import { typing } from "../shell/typing.ts";
+import { notesKey, notesShortcuts } from "./keys.ts";
 import { toggleTask } from "./checklist.ts";
 import { notesSettings } from "./preferences.ts";
 import {
@@ -139,7 +143,8 @@ type Open =
   | { kind: "deleteFolder"; folder: NoteFolder }
   | { kind: "renameLabel"; label: string }
   | { kind: "deleteLabel"; label: string }
-  | { kind: "emptyTrash" };
+  | { kind: "emptyTrash" }
+  | { kind: "shortcuts" };
 
 export function Notes({ session, onSignOut }: { session: Session; onSignOut: () => void }) {
   const path = usePath();
@@ -289,6 +294,92 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
     if (into) navigate(into);
     else if (view?.kind !== "notes" && view?.kind !== "label" && view?.kind !== "folder") navigate("/notes/");
     setStart({ kind, at: Date.now() });
+  }
+
+  // Google Keep's keys, for anywhere on Notes' pages but a note that's
+  // open, which has its own.
+  const onKey = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  onKey.current = (event) => {
+    const target = event.target;
+    if (event.defaultPrevented || typing(target) || document.querySelector("dialog[open]")) return;
+    if (target instanceof Element && target.closest("[role=menu], select, .note-composer")) return;
+    if (doKey(event)) event.preventDefault();
+  };
+  useEffect(() => {
+    const press = (event: KeyboardEvent) => onKey.current(event);
+    document.addEventListener("keydown", press);
+    return () => document.removeEventListener("keydown", press);
+  }, []);
+
+  /** Does what a key asks for, and says whether it asked for anything. */
+  function doKey(event: KeyboardEvent): boolean {
+    const key = notesKey(event);
+    if (!key) return false;
+    const cards = [...document.querySelectorAll<HTMLElement>(".frame-main .note-card[data-note]")];
+    const card = cards.find((each) => each.contains(document.activeElement));
+    const note = card && notes?.find((each) => each.id === card.dataset.note);
+    /** Gives the focus to the card after this one, or before it, since this
+     * one is leaving the page. */
+    const handOn = () => {
+      const at = card ? cards.indexOf(card) : -1;
+      (cards[at + 1] ?? cards[at - 1])?.focus();
+    };
+    if (typeof key === "object") return !!card && stepFocus(cards, key.arrow);
+    switch (key) {
+      case "help":
+        setOpen({ kind: "shortcuts" });
+        return true;
+      case "search":
+        document.querySelector<HTMLInputElement>(".top-bar .search input")?.select();
+        return true;
+      case "undo": {
+        const undo = notice?.undo;
+        if (!undo) return false;
+        setNotice(null);
+        void undo().then(load, load);
+        return true;
+      }
+      case "newNote":
+      case "newList":
+        if (!top) return false;
+        newNote(key === "newList" ? "list" : "note");
+        return true;
+      case "next":
+      case "previous": {
+        // As in Keep, the first press goes to the first note.
+        const at = card ? cards.indexOf(card) + (key === "next" ? 1 : -1) : 0;
+        const next = cards[at];
+        if (!next) return !!card;
+        next.focus();
+        next.scrollIntoView({ block: "nearest" });
+        return true;
+      }
+    }
+    if (!card || !note) return false;
+    switch (key) {
+      case "pin":
+        // The card moves between Pinned and Others, which draws it anew, so
+        // the focus follows it there.
+        void pin(note).then(() =>
+          requestAnimationFrame(() => document.querySelector<HTMLElement>(`.note-card[data-note="${CSS.escape(note.id)}"]`)?.focus()),
+        );
+        return true;
+      case "archive":
+        if (view?.kind !== "search") handOn();
+        void archive(note);
+        return true;
+      case "trash":
+        // Only the owner throws a note away, as the menu says.
+        if (note.access !== "owner") return false;
+        handOn();
+        void trash(note);
+        return true;
+      case "menu": {
+        const place = { under: card };
+        setMenu({ label: t("notes.actionsFor", { name: noteName(note) }), entries: noteEntries(note, place), on: note.id, place, byKeyboard: true });
+        return true;
+      }
+    }
   }
 
   function openMenu(event: MouseEvent, holder: Element, on: string, label: string, entries: MenuEntry[]) {
@@ -676,6 +767,8 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         onClose={close}
       />
     );
+  } else if (open?.kind === "shortcuts") {
+    dialog = <ShortcutsDialog groups={notesShortcuts()} onClose={close} />;
   } else if (open?.kind === "emptyTrash") {
     dialog = (
       <ConfirmDialog

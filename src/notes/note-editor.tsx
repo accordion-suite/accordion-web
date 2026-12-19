@@ -801,6 +801,15 @@ export function Composer({
     <div
       ref={box}
       class={color ? `note-composer note-${color}` : "note-composer"}
+      onKeyDownCapture={(event) => {
+        // Ctrl+Enter takes the note, as Escape does, before the text box
+        // makes it a new line.
+        if (finishes(event) && !(event.target as Element).closest("dialog")) {
+          event.preventDefault();
+          event.stopPropagation();
+          void close();
+        }
+      }}
       onKeyDown={(event) => {
         // Escape in the label picker closes only the picker.
         if (event.key === "Escape" && !(event.target as Element).closest("dialog")) {
@@ -1670,6 +1679,15 @@ export function NoteEditor({
       title={t("notes.title")}
       class={note?.color ? `note-editor note-${note.color}` : "note-editor"}
       onClose={() => void close()}
+      onKeyDown={(event) => {
+        // Ctrl+Enter saves and closes, as Escape does, but not from a
+        // dialog over the note, such as its labels.
+        const target = event.target as Element;
+        if (!finishes(event) || target.closest("dialog") !== event.currentTarget) return;
+        event.preventDefault();
+        event.stopPropagation();
+        void close();
+      }}
     >
       {!shown ? (
         error ? (
@@ -1960,4 +1978,10 @@ export function LabelPicker({
       </div>
     </Dialog>
   );
+}
+
+/** Whether a key is Ctrl+Enter, or Command and Return on a Mac, which
+ * finishes a note as in Keep. */
+function finishes(event: KeyboardEvent): boolean {
+  return event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && !event.defaultPrevented;
 }

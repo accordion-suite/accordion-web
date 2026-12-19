@@ -73,6 +73,7 @@ export function NoteCard({
       class={["note-card", note.color && `note-${note.color}`, menuOpen && "menu-open"].filter(Boolean).join(" ")}
       tabIndex={0}
       aria-label={label}
+      data-note={note.id}
       onClick={onOpen}
       onContextMenu={(event) => {
         if (!onMenu || (event.target as Element).closest("input")) return;
