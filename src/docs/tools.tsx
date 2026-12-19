@@ -5,7 +5,7 @@ import type { Command, EditorState } from "prosemirror-state";
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { CloseIcon } from "../drive/icons.tsx";
-import { type ShortcutGroup, ShortcutsDialog } from "../drive/dialogs.tsx";
+import { type ShortcutGroup, ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
 import { formatNumber, t } from "../i18n.ts";
 import { Dialog } from "../shell/dialog.tsx";
 import { saveTyping, typing, type TypingPreferences } from "./autoformat.ts";

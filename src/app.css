@@ -4955,46 +4955,222 @@ input.switch:checked::before {
   user-select: none;
 }
 
-/* The keyboard shortcuts, each key beside what it does. */
-dialog.shortcuts {
-  width: min(560px, calc(100vw - 32px));
+/* The keyboard shortcuts: a search box, the groups as tabs down the side,
+   and one group at a time beside them. The dialog keeps its size as the
+   group changes, and only the list scrolls. */
+dialog.shortcuts[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(780px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - 32px));
+  padding-bottom: 0;
+  overflow: hidden;
 }
 
-dialog.shortcuts h3 {
-  margin: 16px 0 4px;
+dialog.shortcuts h2 {
+  padding-right: 40px;
+}
+
+dialog.shortcuts .dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+dialog.shortcuts .search {
+  flex: none;
+  max-width: none;
+  height: round(44px * var(--density), 1px);
+  margin-bottom: 12px;
+}
+
+/* On the dialog's own white, the box gets a ring rather than a shadow. */
+dialog.shortcuts .search:focus-within {
+  background: var(--surface);
+  box-shadow: none;
+  outline: 2px solid var(--focus);
+}
+
+.shortcuts-body {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 248px minmax(0, 1fr);
+  gap: 20px;
+  min-height: 0;
+}
+
+.shortcuts-body.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.shortcuts-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px 3px 16px;
+  overflow: auto;
+}
+
+.shortcuts-tabs button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: round(40px * var(--density), 1px);
+  padding: 4px 14px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: var(--radius-pill);
+}
+
+.shortcuts-tabs button:hover {
+  background: var(--surface);
+}
+
+.shortcuts-tabs button[aria-selected="true"] {
+  font-weight: 600;
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+}
+
+/* While searching, a group with nothing found fades. */
+.shortcuts-tabs button.empty {
+  opacity: 0.5;
+}
+
+.shortcuts-count {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.shortcuts-panel {
+  min-height: 0;
+  padding: 0 4px 20px 2px;
+  overflow: auto;
+}
+
+.shortcuts-panel h3 {
+  margin: 16px 0 2px;
   font-size: 1rem;
 }
 
-dialog.shortcuts dl {
+.shortcuts-panel section:first-child h3 {
+  margin-top: 2px;
+}
+
+.shortcuts-panel dl {
   margin: 0;
 }
 
-dialog.shortcuts dl > div {
-  display: grid;
-  grid-template-columns: 12rem 1fr;
-  gap: 12px;
-  padding: round(6px * var(--density), 1px) 0;
+/* What a shortcut does, then its keys at the end of the line. */
+.shortcuts-panel dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: round(7px * var(--density), 1px) 0;
   border-bottom: 1px solid var(--border);
 }
 
-dialog.shortcuts dt,
-dialog.shortcuts dd {
+.shortcuts-panel dl > div:last-child {
+  border-bottom: none;
+}
+
+.shortcuts-panel dt,
+.shortcuts-panel dd {
   margin: 0;
 }
 
-/* A two-key shortcut stays on one line, and wraps before "or". */
-dialog.shortcuts .keys {
+.shortcuts-panel dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.shortcuts-panel mark {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+  border-radius: 2px;
+}
+
+.keycaps {
+  display: inline-flex;
+  gap: 3px;
+}
+
+/* Two keys one after the other stay on one line; "or" can wrap. */
+.shortcuts-panel .keys {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   white-space: nowrap;
 }
 
-dialog.shortcuts kbd {
-  padding: 1px 6px;
+.keys-word {
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.shortcuts-panel kbd {
+  min-width: 26px;
+  padding: 4px 7px 3px;
   font-family: inherit;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
   white-space: nowrap;
   background: var(--surface);
   border: 1px solid var(--border);
+  border-bottom-width: 2px;
   border-radius: var(--radius-small);
+}
+
+.shortcuts-foot {
+  flex: none;
+  padding: 10px 0 16px;
+  border-top: 1px solid var(--border);
+}
+
+.shortcuts-foot .choice {
+  margin: 0;
+}
+
+/* On phones, the groups are a row of chips over the list. */
+@media (max-width: 680px) {
+  dialog.shortcuts[open] {
+    padding: 16px 16px 0;
+  }
+
+  .shortcuts-body {
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .shortcuts-tabs {
+    flex-direction: row;
+    padding: 3px 3px 6px;
+    overflow-x: auto;
+  }
+
+  .shortcuts-tabs button {
+    white-space: nowrap;
+    border: 1px solid var(--border);
+  }
+
+  .shortcuts-tabs button[aria-selected="true"] {
+    border-color: transparent;
+  }
 }
 
 /* The folder colors to pick from. */

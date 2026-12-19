@@ -36,7 +36,8 @@ import { TopBar } from "../shell/top-bar.tsx";
 import { typing } from "../shell/typing.ts";
 import { hasClipped, pasteInto, pastingClipped } from "./clipboard.ts";
 import { type DetailsTab, DetailsPanel } from "./details.tsx";
-import { ClashDialog, NameDialog, ShortcutsDialog } from "./dialogs.tsx";
+import { ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
+import { ClashDialog, driveShortcuts, NameDialog } from "./dialogs.tsx";
 import {
   type Child,
   type Folders,
@@ -844,7 +845,7 @@ export function DriveLayout({
           onClose={() => setOpen(null)}
         />
       )}
-      {open?.kind === "shortcuts" && <ShortcutsDialog onClose={() => setOpen(null)} />}
+      {open?.kind === "shortcuts" && <ShortcutsDialog groups={driveShortcuts()} onClose={() => setOpen(null)} />}
       {open?.kind === "clash" && (
         <ClashDialog
           clashes={open.clashes}

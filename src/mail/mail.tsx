@@ -14,7 +14,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { api, ApiError, modulesOn, type Session } from "../api.ts";
 import { BackIcon } from "../docs/icons.tsx";
-import { NameDialog, ShortcutsDialog } from "../drive/dialogs.tsx";
+import { NameDialog } from "../drive/dialogs.tsx";
+import { ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
 import { DownloadIcon, MoreIcon, PlusIcon, RestoreIcon, StarIcon, TrashIcon } from "../drive/icons.tsx";
 import { holdDrag, releaseDrag } from "../drive/move.ts";
 import { t, type MessageKey } from "../i18n.ts";

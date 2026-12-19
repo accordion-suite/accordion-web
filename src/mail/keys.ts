@@ -2,6 +2,7 @@
 // off, for anyone whose keys get pressed by speech or by accident.
 
 import { t, type MessageKey } from "../i18n.ts";
+import type { ShortcutGroup } from "../shell/keycaps.ts";
 
 /** What a key asks for. */
 export type MailKey =
@@ -170,14 +171,8 @@ const GROUPS: readonly [MessageKey, readonly [string | readonly [string, string]
   ],
 ];
 
-/** A group of shortcuts, as the dialog that lists them takes it. */
-interface KeyGroup {
-  title: string;
-  shortcuts: (readonly [string | { then: readonly [string, string] }, string])[];
-}
-
 /** The list of shortcuts, for its dialog. */
-export function keyGroups(): KeyGroup[] {
+export function keyGroups(): ShortcutGroup[] {
   return GROUPS.map(([title, keys]) => ({
     title: t(title),
     shortcuts: keys.map(([key, does]) => [typeof key === "string" ? key : { then: key }, t(does)] as const),

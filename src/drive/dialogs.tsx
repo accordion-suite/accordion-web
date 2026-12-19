@@ -10,6 +10,7 @@ import { formatDate, formatList, formatSize, type MessageKey, t } from "../i18n.
 import { GroupIcon } from "../settings/icons.tsx";
 import { Face } from "../shell/avatar.tsx";
 import { ConfirmDialog, Dialog, problemText as message } from "../shell/dialog.tsx";
+import type { Keys, ShortcutGroup } from "../shell/keycaps.ts";
 import type { Child } from "./folder-upload.ts";
 import {
   FOLDER_COLORS,
@@ -1196,16 +1197,6 @@ export function ShareDialog({ item, onClose }: { item: Item; onClose: (changed: 
   );
 }
 
-/** Keys pressed together, such as "Ctrl+A"; one after the other, such as
- * Alt+C then F; or either of two. */
-export type Keys = string | { then: readonly [string, string] } | { or: readonly [Keys, Keys] };
-
-/** A group of shortcuts with its heading, such as Docs' text formatting. */
-export interface ShortcutGroup {
-  title: string;
-  shortcuts: readonly (readonly [Keys, string])[];
-}
-
 /** Drive's keyboard shortcuts, by what they're for. They follow Google
  * Drive's, and file managers' where Drive has none. Ctrl is Cmd on a Mac,
  * and Alt is Option. */
@@ -1302,62 +1293,9 @@ const SHORTCUTS: readonly [MessageKey, readonly [Keys, MessageKey][]][] = [
   ],
 ];
 
-function KeysShown({ keys }: { keys: Keys }) {
-  if (typeof keys === "string") return <kbd>{keys}</kbd>;
-  if ("then" in keys) {
-    return (
-      <span class="keys">
-        <kbd>{keys.then[0]}</kbd> {t("shortcuts.then")} <kbd>{keys.then[1]}</kbd>
-      </span>
-    );
-  }
-  return (
-    <>
-      <KeysShown keys={keys.or[0]} /> {t("shortcuts.or")} <KeysShown keys={keys.or[1]} />
-    </>
-  );
-}
-
-/** Lists keyboard shortcuts: Drive's, or another app's `groups`. */
-export function ShortcutsDialog({
-  groups,
-  onClose,
-  children,
-}: {
-  groups?: readonly ShortcutGroup[];
-  onClose: () => void;
-  /** What stands over the list, such as a switch for the shortcuts. */
-  children?: ComponentChildren;
-}) {
-  const shown =
-    groups ??
-    SHORTCUTS.map(([title, keys]) => ({ title: t(title), shortcuts: keys.map(([key, does]) => [key, t(does)] as const) }));
-  return (
-    <Dialog title={t("shortcuts.title")} class="shortcuts" onClose={onClose}>
-      {children}
-      <p class="hint">{t("shortcuts.mac")}</p>
-      {shown.map(({ title, shortcuts }) => (
-        <section key={title}>
-          <h3>{title}</h3>
-          <dl>
-            {shortcuts.map(([key, does]) => (
-              <div key={does}>
-                <dt>
-                  <KeysShown keys={key} />
-                </dt>
-                <dd>{does}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-      <div class="dialog-buttons">
-        <button type="button" onClick={onClose}>
-          {t("dialog.close")}
-        </button>
-      </div>
-    </Dialog>
-  );
+/** Drive's shortcuts, for the shortcuts dialog. */
+export function driveShortcuts(): ShortcutGroup[] {
+  return SHORTCUTS.map(([title, keys]) => ({ title: t(title), shortcuts: keys.map(([key, does]) => [key, t(does)] as const) }));
 }
 
 /** Picks a folder's color, for the reader only, as in Google Drive. */
