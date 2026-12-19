@@ -5048,10 +5048,15 @@ dialog.shortcuts .search:focus-within {
   color: var(--muted);
 }
 
+/* The scrollbar sits out in the dialog's margin, clear of the keys, and its
+   room is kept when a group doesn't scroll, so the keys don't move between
+   groups. */
 .shortcuts-panel {
   min-height: 0;
-  padding: 0 4px 20px 2px;
+  margin-right: -16px;
+  padding: 0 16px 20px 2px;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 
 .shortcuts-panel h3 {
@@ -5149,6 +5154,11 @@ dialog.shortcuts .search:focus-within {
 @media (max-width: 680px) {
   dialog.shortcuts[open] {
     padding: 16px 16px 0;
+  }
+
+  .shortcuts-panel {
+    margin-right: -12px;
+    padding-right: 12px;
   }
 
   .shortcuts-body {
