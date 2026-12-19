@@ -27,6 +27,14 @@ export const AccountsIcon = () => (
   </Icon>
 );
 
+export const AddressesIcon = () => (
+  <Icon>
+    <rect x="3.5" y="5.5" width="17" height="13" rx="2" {...line} />
+    <circle cx="9" cy="11" r="2" {...line} />
+    <path d="M5.8 16c.5-1.4 1.7-2.2 3.2-2.2s2.7.8 3.2 2.2M14.5 10h3.5M14.5 13.5h3.5" {...line} />
+  </Icon>
+);
+
 export const InboxIcon = () => (
   <Icon>
     <path d="M4 13.5 6.2 5h11.6L20 13.5V19H4Zm0 0h4.5l1.2 2.5h4.6l1.2-2.5H20" {...line} />

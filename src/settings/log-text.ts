@@ -37,6 +37,9 @@ const MAIL_CHANGES: Record<string, MessageKey> = {
   removed: "log.mailRemoved",
   receiving: "log.mailReceiving",
   not_receiving: "log.mailNotReceiving",
+  aliases: "log.mailAliases",
+  catch_all: "log.mailCatchAll",
+  no_catch_all: "log.mailNoCatchAll",
 };
 
 /** What an event says happened, as the reader `me` sees it. */

@@ -84,7 +84,8 @@ export function startText(start: Start, directory: Directory, signAnswers = true
       const named = answerSubject(subject, how === "reply" ? "Re" : "Fwd");
       const answers: Answers = { message: message.id, how, intro: introOf(message, subject, how), quote: true };
       // An answer goes from the address the message came to.
-      return { ...people, bcc: [], subject: named, ...blank, answers, from: message.account ?? null, sign: signAnswers };
+      const from = message.account ?? message.answer_from ?? null;
+      return { ...people, bcc: [], subject: named, ...blank, answers, from, sign: signAnswers };
     }
   }
 }
@@ -123,7 +124,9 @@ export function ComposeWindow({
   const writing = useWriting();
   const [text, setText] = useState(() => startText(start, here, signAnswers));
   // Through an account elsewhere, mail goes to anyone.
-  const directory = text.from ? { ...here, outside: true } : here;
+  const elsewhere = !!text.from && accounts.includes(text.from);
+  const directory = elsewhere ? { ...here, outside: true } : here;
+  const ownAddresses = here.sends_from ?? [];
   const own = here.people.find((person) => person.me)?.address ?? "";
   const [first] = useState(() => ({ text, doc: letterFromHtml(text.html) }));
   /** Goes up when the text is taken from the server again, for a new
@@ -397,7 +400,8 @@ export function ComposeWindow({
   }
 
   const title = text.subject.trim() || (text.answers ? t("mail.answer") : t("mail.newMessage"));
-  const signature = signatureFor(writing, text.from);
+  // Every address here shares the person's own signature.
+  const signature = signatureFor(writing, elsewhere ? text.from : null);
   const attached = files.filter((file) => !file.inline);
   const { answers } = text;
   const small = size === "small";
@@ -491,7 +495,7 @@ export function ComposeWindow({
             )}
           </div>
         )}
-        {(accounts.length > 0 || text.from) && (
+        {(accounts.length > 0 || ownAddresses.length > 0 || text.from) && (
           <div class="mail-field mail-from">
             <label for="mail-from">{t("mail.from")}</label>
             <select
@@ -500,7 +504,7 @@ export function ComposeWindow({
               onChange={(event) => change({ from: event.currentTarget.value || null })}
             >
               <option value="">{own}</option>
-              {[...new Set([...accounts, ...(text.from ? [text.from] : [])])].map((address) => (
+              {[...new Set([...ownAddresses, ...accounts, ...(text.from ? [text.from] : [])])].map((address) => (
                 <option key={address} value={address}>
                   {address}
                 </option>

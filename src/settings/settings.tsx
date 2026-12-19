@@ -17,6 +17,7 @@ import { HealthPage } from "./health-page.tsx";
 import { ImportPage } from "./import-page.tsx";
 import { MailFilterPage } from "./mail-filter-page.tsx";
 import { MailAccountsPage } from "./mail-accounts-page.tsx";
+import { MailAddressesPage } from "./mail-addresses-page.tsx";
 import { MailTabsPage } from "./mail-tabs-page.tsx";
 import { MailWritingPage } from "./mail-writing-page.tsx";
 import { MailPage } from "./mail-page.tsx";
@@ -120,6 +121,8 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <MailTabsPage key={id} />;
     case "writing":
       return <MailWritingPage key={id} />;
+    case "addresses":
+      return <MailAddressesPage key={id} />;
     case "accounts":
       return <MailAccountsPage key={id} />;
     case "spam":

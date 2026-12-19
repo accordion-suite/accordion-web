@@ -110,6 +110,21 @@ test("reads the people someone types", () => {
   assert.equal(addressProblem("max@old.example.com", outside), "nobody");
   assert.equal(localPerson("K@Example.com", outside)?.name, "Kim Park");
   assert.equal(addressProblem("max@example.com", outside), null);
+  // Anything after a + reaches the same person, groups' addresses reach
+  // everyone in them, and a catch-all takes what nobody has.
+  assert.equal(addressProblem("kim+news@old.example.com", directory), null);
+  assert.equal(localPerson("Kim+News@home.example.com", directory)?.name, "Kim Park");
+  assert.equal(addressProblem("+x@home.example.com", directory), "nobody");
+  const more = { ...directory, groups: [{ address: "family@home.example.com", name: "Family" }], caught: ["old.example.com"] };
+  assert.equal(addressProblem("family@home.example.com", directory), "nobody");
+  assert.equal(addressProblem("family@home.example.com", more), null);
+  assert.equal(addressProblem("family+x@home.example.com", more), null);
+  assert.equal(addressProblem("max@old.example.com", more), null);
+  assert.equal(addressProblem("max@home.example.com", more), "nobody");
+  assert.deepEqual(
+    suggestions("fam", more, []).map((one) => one.name),
+    ["Family"],
+  );
   // Until everyone's loaded, the server decides.
   assert.equal(addressProblem("max@old.example.com", { people: [], hosts: [], outside: false, known: [] }), null);
 });

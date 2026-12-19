@@ -8,7 +8,7 @@ import { CloseIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
 import { MailFace } from "./conversation-list.tsx";
 import type { Person } from "./mail-api.ts";
-import { addressProblem, type Directory, localPerson, peopleIn, suggestions, withoutRepeats } from "./people.ts";
+import { addressProblem, type Directory, groupAt, localPerson, peopleIn, suggestions, withoutRepeats } from "./people.ts";
 
 const PROBLEMS = { invalid: "mail.notAnAddress", nobody: "mail.nobodyHere", elsewhere: "mail.notOnServer" } as const;
 
@@ -194,5 +194,6 @@ export function PeopleField({
 
 /** A person as they're kept in the message, with their name here. */
 function named(person: Person, directory: Directory): Person {
-  return { name: person.name || localPerson(person.address, directory)?.name || null, address: person.address };
+  const name = person.name || localPerson(person.address, directory)?.name || groupAt(person.address, directory)?.name;
+  return { name: name || null, address: person.address };
 }

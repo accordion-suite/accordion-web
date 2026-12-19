@@ -10964,6 +10964,23 @@ a.mail-file-open:focus-visible {
   border-radius: 0;
 }
 
+/* An alias's name, with its domain after it. */
+.mail-alias-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mail-alias-field input {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+.mail-alias-field > span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 /* Settings > Other accounts. */
 .mail-account {
   flex-wrap: wrap;

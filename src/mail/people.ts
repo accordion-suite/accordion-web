@@ -26,6 +26,13 @@ export interface Directory {
   /** People on other servers that the reader has written to, the latest
    * first. */
   known: Person[];
+  /** The reader's other addresses here they can send from, such as
+   * aliases. */
+  sends_from?: string[];
+  /** Groups' addresses, which reach everyone in them. */
+  groups?: { address: string; name: string }[];
+  /** Domains where an address nobody has still reaches someone. */
+  caught?: string[];
 }
 
 const NOBODY: Directory = { people: [], hosts: [], outside: false, known: [] };
@@ -59,7 +66,22 @@ export function loadDirectory(): Promise<void> {
 /** Who on this server has an address, or had it before. */
 export function localPerson(address: string, { people }: Directory): LocalPerson | undefined {
   const wanted = address.trim().toLowerCase();
-  return people.find((person) => person.all.includes(wanted));
+  const plain = withoutTag(wanted);
+  return people.find((person) => person.all.includes(wanted) || person.all.includes(plain));
+}
+
+/** An address without what's after a + in its name: `sam+shop@` reaches
+ * whoever has `sam@`. */
+export function withoutTag(address: string): string {
+  const at = address.lastIndexOf("@");
+  const plus = address.indexOf("+");
+  return plus > 0 && plus < at ? address.slice(0, plus) + address.slice(at) : address;
+}
+
+/** The group whose address this is, if it's one. */
+export function groupAt(address: string, directory: Directory): { address: string; name: string } | undefined {
+  const wanted = withoutTag(address.trim().toLowerCase());
+  return directory.groups?.find((group) => group.address === wanted);
 }
 
 /** Why mail can't go to an address: it isn't one, nobody here has it, or
@@ -67,8 +89,9 @@ export function localPerson(address: string, { people }: Directory): LocalPerson
  * until everyone's loaded. */
 export function addressProblem(address: string, directory: Directory): "invalid" | "nobody" | "elsewhere" | null {
   if (!isAddress(address)) return "invalid";
-  if (directory.hosts.length === 0 || localPerson(address, directory)) return null;
+  if (directory.hosts.length === 0 || localPerson(address, directory) || groupAt(address, directory)) return null;
   const host = address.trim().toLowerCase().split("@").pop()!;
+  if (directory.caught?.includes(host)) return null;
   if (directory.hosts.includes(host)) return "nobody";
   return directory.outside ? null : "elsewhere";
 }
@@ -100,12 +123,12 @@ export const MAX_SUGGESTED = 8;
 
 /** The people whose name, a word of it, or address starts with what's
  * typed, those whose name starts with it first. `taken` are left out. */
-export function suggestions(typed: string, { people, known }: Directory, taken: readonly Person[]): Person[] {
+export function suggestions(typed: string, { people, known, groups }: Directory, taken: readonly Person[]): Person[] {
   const wanted = typed.trim().toLocaleLowerCase();
   if (wanted === "") return [];
   const addresses = new Set(taken.map((person) => person.address.toLowerCase()));
   const scored: [number, Person][] = [];
-  for (const person of [...people, ...known]) {
+  for (const person of [...people, ...(groups ?? []), ...known]) {
     if (addresses.has(person.address.toLowerCase())) continue;
     const name = (person.name || person.address).toLocaleLowerCase();
     if (name.startsWith(wanted)) scored.push([0, person]);

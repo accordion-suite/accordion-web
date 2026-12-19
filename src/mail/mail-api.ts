@@ -133,6 +133,9 @@ export interface Message {
   /** The address of the account elsewhere it came through, which an answer
    * goes from. */
   account?: string;
+  /** Another of the reader's addresses here that it came to, such as an
+   * alias, which an answer goes from. */
+  answer_from?: string;
   /** For a draft waiting until a time its writer chose, when it goes. */
   send_at?: string;
 }
@@ -334,6 +337,28 @@ export function changeAccountPassword(id: string, password: string): Promise<voi
 
 export function removeAccount(id: string): Promise<void> {
   return api("DELETE", `/api/mail/accounts/${id}`);
+}
+
+/** The reader's own addresses here. */
+export interface Aliases {
+  /** What their messages come from. */
+  address: string;
+  aliases: string[];
+  /** The domains an alias can be at, the main one first. */
+  domains: string[];
+  /** Groups' addresses that reach them. */
+  groups: { address: string; name: string }[];
+  /** The domains whose mail for addresses nobody has reaches them. */
+  catch_all: string[];
+  limit: number;
+}
+
+export function addAlias(address: string): Promise<void> {
+  return api("POST", "/api/mail/aliases", { address });
+}
+
+export function removeAlias(address: string): Promise<void> {
+  return api("DELETE", `/api/mail/aliases/${encodeURIComponent(address)}`);
 }
 
 /** Has an account looked at now, rather than in a few minutes. */

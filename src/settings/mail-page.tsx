@@ -15,6 +15,7 @@ import { problemText } from "../shell/dialog.tsx";
 import { SettingsPage } from "./layout.tsx";
 import { at, Check, StepTitle } from "./mail-parts.tsx";
 import { ReportsCheck, ReportsStep } from "./mail-reports.tsx";
+import { AliasesStep } from "./mail-aliases.tsx";
 import { SendingStep } from "./mail-sending.tsx";
 import { copyText, FormDialog, type Loaded, LoadState, type Outcome, OutcomeLine, useLoad } from "./parts.tsx";
 
@@ -100,7 +101,8 @@ type Place =
   | { at: "domain" }
   | { at: "sending" | "records" | "addresses"; domain: string; setup: boolean }
   | { at: "receiving"; domain: string }
-  | { at: "reports"; domain: string };
+  | { at: "reports"; domain: string }
+  | { at: "aliases"; domain: string };
 
 const STEPS = ["domain", "sending", "records", "addresses"] as const;
 const STEP_NAMES: Record<(typeof STEPS)[number], MessageKey> = {
@@ -145,9 +147,11 @@ export function MailPage({ me }: { me: string }) {
     <SettingsPage title={t("settings.mail")}>
       <div ref={main}>
         {(place.at === "domain" ||
-          (place.at !== "domains" && place.at !== "receiving" && place.at !== "reports" && place.setup)) && (
-          <Steps on={place.at} />
-        )}
+          (place.at !== "domains" &&
+            place.at !== "receiving" &&
+            place.at !== "reports" &&
+            place.at !== "aliases" &&
+            place.setup)) && <Steps on={place.at} />}
         {data === null ? (
           <section class="settings-card">
             <LoadState error={domains.error} />
@@ -175,6 +179,8 @@ export function MailPage({ me }: { me: string }) {
           <ReceivingStep key={place.domain} domain={place.domain} onBack={back} />
         ) : place.at === "reports" ? (
           <ReportsStep key={place.domain} domain={place.domain} onBack={back} />
+        ) : place.at === "aliases" ? (
+          <AliasesStep key={place.domain} domain={place.domain} onBack={back} />
         ) : place.at === "records" ? (
           <RecordsStep
             key={place.domain}
@@ -323,6 +329,9 @@ function DomainCard({
           <div class="form-buttons">
             <button type="button" class="secondary" onClick={() => go({ at: "addresses", domain: name, setup: false })}>
               {t("mailSettings.addresses")}
+            </button>
+            <button type="button" class="secondary" onClick={() => go({ at: "aliases", domain: name })}>
+              {t("mailSettings.aliases")}
             </button>
             <button type="button" class="secondary" onClick={() => go({ at: "sending", domain: name, setup: false })}>
               {t("mailSettings.sendingButton")}
