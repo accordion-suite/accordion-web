@@ -234,6 +234,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
   const dragged = useRef<{ view: MailView; ids: string[] } | null>(null);
   const look = useLook();
   const wide = useWide();
+  const tabsRef = useTabsFit();
   /** Each message on its own row, in lists but not in a search or a list
    * narrowed by its filters, as the server lists them. */
   const single = !!look?.single && view !== null && !view.search && !anyFind(view.find);
@@ -770,7 +771,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             </SelectionBar>
           )}
           {here.tab && !narrowed && (
-            <nav class="mail-tabs" aria-label={t("mail.tabs")}>
+            <nav ref={tabsRef} class="mail-tabs" aria-label={t("mail.tabs")}>
               {(["primary", ...shownTabs] as Tab[]).map((tab) => {
                 const unread = tab === "primary" ? 0 : (mailboxes?.tabs.unread[tab] ?? 0);
                 return (
@@ -1313,6 +1314,45 @@ function Scroller({
       {children}
     </div>
   );
+}
+
+/** Draws the Inbox's tabs as on a phone, with only the open one named,
+ * wherever their names don't fit, such as beside the reading pane. Gives the
+ * ref for the tabs' strip. */
+function useTabsFit() {
+  const strip = useRef<HTMLElement | null>(null);
+  /** What the tabs were last measured with: their text and room. */
+  const measured = useRef("");
+  const [fit] = useState(() => (again = false) => {
+    const tabs = strip.current;
+    if (!tabs) return;
+    const now = `${tabs.clientWidth} ${tabs.textContent}`;
+    if (!again && now === measured.current) return;
+    measured.current = now;
+    // Measured with every name shown, so being drawn as on a phone can't
+    // make them fit again.
+    tabs.classList.remove("compact");
+    tabs.classList.toggle("compact", tabs.scrollWidth > tabs.clientWidth + 0.5);
+  });
+  const [watcher] = useState(() => new ResizeObserver(() => fit()));
+  // New mail or another tab open changes what they need.
+  useLayoutEffect(() => fit());
+  useEffect(() => () => watcher.disconnect(), []);
+  // Fonts that arrive late change it too.
+  useEffect(() => {
+    void document.fonts.ready.then(() => fit(true));
+  }, []);
+  const [ref] = useState(() => (element: HTMLElement | null) => {
+    if (element === strip.current) return;
+    if (strip.current) watcher.unobserve(strip.current);
+    strip.current = element;
+    measured.current = "";
+    if (element) {
+      watcher.observe(element);
+      fit();
+    }
+  });
+  return ref;
 }
 
 /** The rows of the list at `view`, as far as they've loaded, and which are

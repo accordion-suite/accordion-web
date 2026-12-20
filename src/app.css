@@ -10370,35 +10370,34 @@ dialog.welcome button.quiet:hover {
   border-radius: var(--radius-pill);
 }
 
-@media (max-width: 600px) {
-  .mail-tab {
-    flex: 1 0 auto;
-    justify-content: center;
-    gap: 6px;
-    padding: 0 10px;
-  }
+/* Where their names don't fit, such as on a phone or beside the reading
+   pane, only the one that's open shows its name, and the others a dot for
+   new mail. Both still read out. Mail measures them to decide. */
+.mail-tabs.compact .mail-tab {
+  flex: 1 0 auto;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+}
 
-  /* Only the one that's open shows its name on a phone, and the others a
-     dot for new mail. Both still read out. */
-  .mail-tab:not([aria-current="page"]) > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+.mail-tabs.compact .mail-tab:not([aria-current="page"]) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-  .mail-tab:not([aria-current="page"]) > .mail-tab-new {
-    position: static;
-    width: 8px;
-    height: 8px;
-    padding: 0;
-    overflow: visible;
-    color: transparent;
-    font-size: 0;
-    clip-path: none;
-  }
+.mail-tabs.compact .mail-tab:not([aria-current="page"]) > .mail-tab-new {
+  position: static;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  overflow: visible;
+  color: transparent;
+  font-size: 0;
+  clip-path: none;
 }
 
 /* Settings' list of tabs to turn on and off. */
@@ -10874,6 +10873,13 @@ button.mail-to {
   grid-row: 1;
   grid-column: 3;
   min-width: 0;
+}
+
+/* The open conversation in the pane has a page's room around it, as the
+   list does. */
+.frame-main.mail-split > section.page {
+  min-height: 100%;
+  padding: round(16px * var(--density), 1px) 24px 32px;
 }
 
 .mail-pane-empty {
