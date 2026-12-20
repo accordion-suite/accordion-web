@@ -18,6 +18,17 @@ export function navigate(path: string, options: { replace?: boolean; state?: unk
   window.dispatchEvent(new Event(CHANGED));
 }
 
+/** Calls `changed` whenever the address changes, by a link in the app or by
+ * the browser's Back and Forward. Returns what stops it. */
+export function onAddressChange(changed: () => void): () => void {
+  window.addEventListener("popstate", changed);
+  window.addEventListener(CHANGED, changed);
+  return () => {
+    window.removeEventListener("popstate", changed);
+    window.removeEventListener(CHANGED, changed);
+  };
+}
+
 /** The current path, such as "/drive/", updated as it changes. */
 export function usePath(): string {
   return useAddress(() => location.pathname);
@@ -39,16 +50,12 @@ function useAddress<T>(read: () => T): T {
   const [value, setValue] = useState(read);
   useEffect(() => {
     const update = () => setValue(read);
-    window.addEventListener("popstate", update);
-    window.addEventListener(CHANGED, update);
+    const stop = onAddressChange(update);
     // The address may have changed before this listened: a page's effects
     // run before the app's, so a redirect as the first page appears, such
     // as /settings/ to its first section, would go unseen.
     update();
-    return () => {
-      window.removeEventListener("popstate", update);
-      window.removeEventListener(CHANGED, update);
-    };
+    return stop;
   }, []);
   return value;
 }

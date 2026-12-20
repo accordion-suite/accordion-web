@@ -9,6 +9,7 @@
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { onAddressChange } from "./router.ts";
 
 export interface MenuAction {
   label: string;
@@ -167,7 +168,10 @@ export function Menu({
     document.addEventListener("pointerdown", outside, true);
     window.addEventListener("resize", onClose);
     window.addEventListener("blur", onClose);
+    // Back, Forward, or a link leaves what the menu was for.
+    const stopFollowing = onAddressChange(onClose);
     return () => {
+      stopFollowing();
       document.removeEventListener("pointerdown", outside, true);
       window.removeEventListener("resize", onClose);
       window.removeEventListener("blur", onClose);
