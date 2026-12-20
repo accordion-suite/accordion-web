@@ -1477,11 +1477,13 @@ dialog.search-options .dialog-close {
   overflow-y: auto;
 }
 
+/* Its icon has the same middle as the logo's and a folded sidebar's
+   icons, so it stays put when the sidebar folds or opens. */
 .new-button {
   align-self: flex-start;
   gap: 12px;
-  margin: 4px 0 16px 4px;
-  padding: round(14px * var(--density), 1px) 20px round(14px * var(--density), 1px) 16px;
+  margin: 4px 0 16px;
+  padding: round(14px * var(--density), 1px) 20px round(14px * var(--density), 1px) 14px;
   font-weight: 600;
   color: var(--text);
   background: var(--panel);
@@ -3371,6 +3373,108 @@ table.items .snippet {
 
   .update-shown .notice-area {
     bottom: 76px;
+  }
+}
+
+/* Wider screens: the button at the sidebar's bottom right folds it down
+   to a strip of its places' icons, for every app at once (sidebar.ts), as
+   Proton Drive's does. Names show on hover (sidebar-toggle.tsx), and
+   folders, labels, counts, and hints wait until it opens again. Phones
+   slide the sidebar in instead, so the button doesn't show there.
+   Settings' sidebar always stays open. */
+.sidebar-foot {
+  display: none;
+}
+
+@media (min-width: 801px) {
+  .sidebar-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: auto;
+    padding-top: 8px;
+    background: var(--page);
+    /* Covers the sidebar's padding under it too, where places scrolling
+       past would show. */
+    box-shadow: 0 16px 0 var(--page);
+  }
+
+  /* As wide as puts the icons' middle under the logo's, so the logo
+     stays where it is when the sidebar folds or opens. */
+  :root[data-sidebar="collapsed"] {
+    --rail-width: 64px;
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame).details-open {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) 340px;
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar {
+    padding-right: 8px;
+    padding-left: 8px;
+    overflow-x: hidden;
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar-foot {
+    justify-content: center;
+  }
+
+  /* The top bar follows: the logo alone over the strip, its names still
+     read out, and the search starting where the page does. */
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .brand {
+    min-width: calc(var(--rail-width) - 20px);
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) :is(.brand-name, .brand-module) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  :root[data-sidebar="collapsed"] .collapse-icon {
+    transform: scaleX(-1);
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar :is(.tree, .places .places, .places-heading),
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar :is(.storage-meter, .hint),
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar :is(.place-toggle, .place-count) {
+    display: none;
+  }
+
+  /* Each place is its icon in a square, its name pushed out of sight past
+     the right edge, where it's still read out. */
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .sidebar .place {
+    flex: none;
+    gap: 24px;
+    width: 48px;
+    padding: 0 14px;
+  }
+
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame) .new-button {
+    justify-content: flex-start;
+    gap: 24px;
+    width: 48px;
+    margin: 4px 0 16px;
+    padding-right: 14px;
+    padding-left: 14px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}
+
+/* Where the details panel slides over the page, it takes no column. */
+@media (min-width: 801px) and (max-width: 1100px) {
+  :root[data-sidebar="collapsed"] .frame:not(.settings-frame).details-open {
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
   }
 }
 

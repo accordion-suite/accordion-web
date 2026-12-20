@@ -24,6 +24,8 @@ export const en = {
   "shell.signedInAs": "Signed in as {name}",
   "shell.signOut": "Sign out",
   "shell.mainMenu": "Main menu",
+  "shell.collapseSidebar": "Collapse sidebar",
+  "shell.expandSidebar": "Expand sidebar",
   "shell.account": "Account: {name}",
   "apps.title": "Apps",
   "shell.noModules": "No apps are turned on",

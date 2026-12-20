@@ -164,6 +164,14 @@ export const MenuIcon = () => (
   </Icon>
 );
 
+/** Two arrows pointing left, for folding the sidebar away. Turned around,
+ * for bringing it back. */
+export const CollapseIcon = () => (
+  <Icon class="collapse-icon">
+    <path d="m17.6 7.4-4.6 4.6 4.6 4.6-1.4 1.4-6-6 6-6zm-6 0L7 12l4.6 4.6-1.4 1.4-6-6 6-6z" fill="currentColor" />
+  </Icon>
+);
+
 export const ChevronIcon = () => (
   <Icon class="chevron">
     <path d="m9.5 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6z" fill="currentColor" />

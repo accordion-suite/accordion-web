@@ -42,6 +42,8 @@ import {
 import { PlaceSearch } from "../shell/place-search.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
 import { ShortcutsDialog } from "../shell/shortcuts-dialog.tsx";
+import { expandSidebar } from "../shell/sidebar.ts";
+import { SidebarToggle } from "../shell/sidebar-toggle.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
 import { typing } from "../shell/typing.ts";
 import {
@@ -342,6 +344,7 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
         return true;
       case "sidebar": {
         setSidebarOpen(true);
+        expandSidebar();
         const places = window.document.querySelector("#sidebar");
         (places?.querySelector<HTMLElement>('.place[aria-current="page"]') ?? places?.querySelector<HTMLElement>(".place"))?.focus();
         return true;
@@ -667,6 +670,7 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
           )}
         </ul>
         <p class="hint notes-where">{t("docs.inDrive")}</p>
+        <SidebarToggle />
       </nav>
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       <div class="frame-main">{page}</div>

@@ -32,6 +32,8 @@ import { Menu, type MenuEntry, type MenuPlace } from "../shell/menu.tsx";
 import { followLink, navigate, usePath, useQueryString } from "../shell/router.ts";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { appIcon } from "../shell/apps.tsx";
+import { expandSidebar } from "../shell/sidebar.ts";
+import { SidebarToggle } from "../shell/sidebar-toggle.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
 import { typing } from "../shell/typing.ts";
 import { hasClipped, pasteInto, pastingClipped } from "./clipboard.ts";
@@ -388,6 +390,7 @@ export function DriveLayout({
       // Google Drive has both: N for the navigation panel, and F for the
       // folders in it.
       setSidebarOpen(true);
+      expandSidebar();
       const places = document.querySelector("#sidebar");
       const place =
         places?.querySelector<HTMLElement>('.place[aria-current="page"]') ?? places?.querySelector<HTMLElement>(".place");
@@ -739,6 +742,7 @@ export function DriveLayout({
             </Place>
             <StoragePlace current={path === "/drive/storage"} />
           </ul>
+          <SidebarToggle />
         </nav>
         {/* Closes the sidebar on a phone when the reader taps beside it. */}
         <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />

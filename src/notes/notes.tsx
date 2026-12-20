@@ -26,6 +26,7 @@ import { useLive } from "../shell/live.ts";
 import { Menu, type MenuEntry, type MenuPlace, SEPARATOR } from "../shell/menu.tsx";
 import { PageTitle } from "../shell/page.tsx";
 import { followLink, navigate, usePath, useQuery } from "../shell/router.ts";
+import { SidebarToggle } from "../shell/sidebar-toggle.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
 import { rememberAppPage } from "../shell/last-app.ts";
 import { stepFocus } from "../shell/arrow-keys.ts";
@@ -872,6 +873,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
           )}
         </ul>
         <p class="hint notes-where">{t("notes.inFolder")}</p>
+        <SidebarToggle />
       </nav>
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       <div class="frame-main">{page}</div>

@@ -28,6 +28,7 @@ import { type HomeNotice, HomeNoticeView, menuAt } from "../shell/notice.tsx";
 import { PageTitle, useTabTitle } from "../shell/page.tsx";
 import { PlaceSearch } from "../shell/place-search.tsx";
 import { followLink, navigate, usePath, useQueryString } from "../shell/router.ts";
+import { SidebarToggle } from "../shell/sidebar-toggle.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
 import { typing } from "../shell/typing.ts";
 import { hasOthers } from "./answering.ts";
@@ -1202,6 +1203,7 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
             )}
           </li>
         </ul>
+        <SidebarToggle />
       </nav>
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       <Scroller
