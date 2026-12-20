@@ -5,26 +5,17 @@
 // on the home network.
 
 import type { ComponentChildren, FunctionComponent } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 
 import { modulesOn, type Session } from "../api.ts";
 import { DriveIcon, TrashIcon } from "../drive/icons.tsx";
 import { t, type MessageKey } from "../i18n.ts";
 import { DocIcon } from "../docs/icons.tsx";
-import {
-  AccountsIcon,
-  AddressesIcon,
-  DraftsIcon,
-  InboxIcon,
-  LayoutIcon,
-  MailIcon,
-  RulesIcon,
-  SpamIcon,
-} from "../mail/icons.tsx";
+import { AccountsIcon, AddressesIcon, DraftsIcon, InboxIcon, LayoutIcon, MailIcon, RulesIcon, SpamIcon } from "../mail/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
 import { PageTitle } from "../shell/page.tsx";
-import { followLink, usePath } from "../shell/router.ts";
+import { followLink, onAddressChange, usePath } from "../shell/router.ts";
 import { AppsIcon } from "../shell/apps.tsx";
 import { TopBar } from "../shell/top-bar.tsx";
 import {
@@ -46,6 +37,8 @@ import {
   ServerIcon,
   UpdatesIcon,
 } from "./icons.tsx";
+import type { Page } from "./search.ts";
+import { type FindState, SettingsSearch } from "./settings-search.tsx";
 
 export interface Section {
   /** The last part of its address, such as "people" for /settings/people. */
@@ -138,9 +131,14 @@ export function SettingsLayout({
 
   const modules = modulesOn(session);
   // An app's group shows while the app is on. The server's are for admins.
-  const shown = (group: Group) =>
-    group === "server" ? session.admin_pages : group === "you" || modules.includes(group);
+  const shown = (group: Group) => (group === "server" ? session.admin_pages : group === "you" || modules.includes(group));
   const back = lastAppPage() ?? APP_STARTS.find((start) => modules.includes(start.app)) ?? APP_STARTS[0]!;
+  const sectionsOf = (group: Group) =>
+    SECTIONS.filter((section) => section.group === group && (!section.module || modules.includes(section.module)));
+  // The search finds what the sidebar shows.
+  const pages: Page[] = GROUPS.filter(([group]) => shown(group)).flatMap(([group, title]) =>
+    sectionsOf(group).map((section) => ({ id: section.id, name: t(section.label), group: t(title) })),
+  );
 
   return (
     <div class={sidebarOpen ? "frame settings-frame sidebar-open" : "frame settings-frame"}>
@@ -151,7 +149,9 @@ export function SettingsLayout({
         home="/settings/"
         menuOpen={sidebarOpen}
         onMenu={() => setSidebarOpen(!sidebarOpen)}
-      />
+      >
+        <SettingsSearch pages={pages} />
+      </TopBar>
       <nav id="sidebar" class="sidebar" aria-label={t("settings.sections")}>
         {/* Back to the app page the reader left, or the first app that's
             on if they came straight to Settings. */}
@@ -160,14 +160,7 @@ export function SettingsLayout({
           {t(BACK_TO[back.app])}
         </a>
         {GROUPS.filter(([group]) => shown(group)).map(([group, title]) => (
-          <GroupLinks
-            key={group}
-            title={t(title)}
-            sections={SECTIONS.filter(
-              (section) => section.group === group && (!section.module || modules.includes(section.module)),
-            )}
-            path={path}
-          />
+          <GroupLinks key={group} title={t(title)} sections={sectionsOf(group)} path={path} />
         ))}
       </nav>
       {/* Closes the sidebar on a phone when the reader taps beside it. */}
@@ -210,8 +203,10 @@ export function SettingsPage({
   intro?: ComponentChildren;
   children: ComponentChildren;
 }) {
+  const page = useRef<HTMLElement>(null);
+  useFoundCard(page);
   return (
-    <main class="page settings-page">
+    <main ref={page} class="page settings-page">
       <div class="page-head">
         <PageTitle tab={t("settings.tabTitle", { page: title })}>{title}</PageTitle>
       </div>
@@ -219,4 +214,57 @@ export function SettingsPage({
       {children}
     </main>
   );
+}
+
+/** Scrolls to the card the search opened the page for, once it's drawn,
+ * which can wait for what the page loads, and marks it for a moment. */
+function useFoundCard(page: { current: HTMLElement | null }) {
+  useEffect(() => {
+    let stop = () => {};
+    const look = () => {
+      stop();
+      const wanted = (history.state as FindState | null)?.find;
+      const main = page.current;
+      if (!wanted || !main) return;
+      const card = () =>
+        [...main.querySelectorAll<HTMLElement>(".settings-card")].find(
+          (each) => each.querySelector("h2")?.textContent?.trim() === wanted,
+        );
+      const show = (found: HTMLElement) => {
+        stop();
+        // Found once: going back to the page later doesn't scroll again.
+        history.replaceState(null, "");
+        found.scrollIntoView({
+          block: "center",
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        });
+        const heading = found.querySelector("h2")!;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        found.classList.remove("found");
+        void found.offsetWidth;
+        found.classList.add("found");
+        found.addEventListener("animationend", () => found.classList.remove("found"), { once: true });
+      };
+      const now = card();
+      if (now) return show(now);
+      const watcher = new MutationObserver(() => {
+        const later = card();
+        if (later) show(later);
+      });
+      watcher.observe(main, { childList: true, subtree: true, characterData: true });
+      const giveUp = setTimeout(() => stop(), 5000);
+      stop = () => {
+        watcher.disconnect();
+        clearTimeout(giveUp);
+      };
+    };
+    look();
+    // The search can open another card on the page that's open.
+    const stopFollowing = onAddressChange(look);
+    return () => {
+      stopFollowing();
+      stop();
+    };
+  }, []);
 }

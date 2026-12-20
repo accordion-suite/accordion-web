@@ -4622,6 +4622,95 @@ main.settings-page {
   border-radius: var(--radius);
 }
 
+/* The card Settings' search opened the page for, marked for a moment. */
+.settings-card.found {
+  animation: settings-found 2s ease-out;
+}
+
+@keyframes settings-found {
+  0%,
+  40% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-card.found {
+    animation-timing-function: steps(1, end);
+  }
+}
+
+/* Settings' search lists what it finds under the box as the reader types:
+   each card's title and where it is. */
+.settings-search {
+  position: relative;
+}
+
+.settings-search input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* As wide as the box, and on a phone, where the box is narrow, wider. */
+.settings-found {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: max(100%, min(340px, calc(100vw - 72px)));
+  z-index: 6;
+  max-height: min(400px, calc(100vh - 80px));
+  margin: 4px 0 0;
+  padding: 6px;
+  overflow-y: auto;
+  color: var(--text);
+  list-style: none;
+  background: var(--panel);
+  border-radius: var(--radius);
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--border);
+}
+
+.settings-found > li {
+  display: flex;
+  flex-direction: column;
+  padding: round(8px * var(--density), 1px) 12px;
+  line-height: 1.35;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.settings-found > li[aria-selected="true"] {
+  color: var(--on-accent-soft);
+  background: var(--accent-soft);
+}
+
+.settings-found b,
+.settings-found span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.settings-found b {
+  font-weight: 600;
+}
+
+.settings-found span {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.settings-found > li[aria-selected="true"] span {
+  color: inherit;
+}
+
+.settings-found > .settings-found-none {
+  color: var(--muted);
+  cursor: default;
+}
+
 .settings-card.highlight {
   background: var(--surface);
   border-color: transparent;
@@ -5010,14 +5099,6 @@ input.switch:checked::before {
 }
 
 @media (max-width: 800px) {
-  /* Settings has no search, so its name keeps its place. */
-  .settings-frame .brand {
-    display: flex;
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-
   .settings-card {
     padding: 16px;
   }
@@ -5498,8 +5579,7 @@ dialog.shortcuts .search:focus-within {
 }
 
 /* Phones: the search needs the room for its words. Settings stays in the
-   account menu, and Settings' own top bar shows its name without
-   Accordion's, beside the logo. */
+   account menu. */
 @media (max-width: 480px) {
   a.icon-button.settings-button {
     display: none;
@@ -5508,10 +5588,6 @@ dialog.shortcuts .search:focus-within {
   .search {
     gap: 4px;
     padding: 0 8px 0 12px;
-  }
-
-  .settings-frame .brand-name {
-    display: none;
   }
 }
 
