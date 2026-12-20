@@ -123,6 +123,11 @@ function useFiltersFit() {
     const chips = [...filters.children] as HTMLElement[];
     for (const chip of chips) chip.inert = false;
     const needs = filters.scrollWidth > filters.clientWidth + 0.5;
+    // Open, the first line goes where the filters are, however tall the
+    // fonts make them.
+    const row = filters.offsetParent ?? filters;
+    const top = (chips[0]?.getBoundingClientRect().top ?? 0) - row.getBoundingClientRect().top;
+    filters.style.setProperty("--filters-top", `${top}px`);
     if (button) button.style.display = "";
     if (needs) filters.classList.add("fits-not");
     if (needs && open) filters.classList.add("open");

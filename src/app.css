@@ -2343,9 +2343,12 @@ main.page:has(> .page-head > .page-tools) {
 
 /* Mail's filters don't scroll: the ones that don't fit wait behind More
    filters. Open, every filter shows over the list, the first line where the
-   row is and the button still beside it. */
-.mail-tools > .filters.fits-not {
-  overflow: hidden;
+   filters were and the button still beside it. Cut off only at the sides,
+   so fonts that make the chips taller than the row don't cut their
+   borders. */
+.mail-tools > .filters {
+  overflow-x: clip;
+  overflow-y: visible;
 }
 
 .mail-tools > .filters.fits-not > [inert] {
@@ -2354,26 +2357,21 @@ main.page:has(> .page-head > .page-tools) {
 
 .mail-tools > .filters.open {
   position: absolute;
-  top: 4px;
+  top: 0;
   right: 0;
   left: var(--filters-left);
   z-index: 1;
   margin: 0;
   flex-wrap: wrap;
+  align-items: flex-start;
   row-gap: 4px;
+  padding-top: var(--filters-top);
   padding-right: calc(round(40px * var(--density), 1px) + 8px);
   padding-bottom: 8px;
   overflow: visible;
   background: var(--panel);
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   box-shadow: 0 8px 12px -8px rgb(0 0 0 / 0.3);
-}
-
-/* The first line as tall as the row, so its filters stay where they were. */
-.mail-tools > .filters.open::before {
-  height: round(40px * var(--density), 1px);
-  margin-right: -8px;
-  content: "";
 }
 
 /* At the row's end, also while the filters it shows are out of the row. */
