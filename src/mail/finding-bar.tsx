@@ -2,10 +2,10 @@
 // any list, and on the search page, where to look, who it's from and to,
 // and when it came.
 
-import { useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import { Filter, named } from "../drive/filter-bar.tsx";
-import { CheckIcon } from "../drive/icons.tsx";
+import { CheckIcon, MoreIcon } from "../drive/icons.tsx";
 import { MODIFIED } from "../drive/search.ts";
 import { formatCalendarDay, formatCalendarDays, t } from "../i18n.ts";
 import { Face } from "../shell/avatar.tsx";
@@ -23,40 +23,68 @@ export function FindBar({ view, places }: { view: MailView; places: readonly [st
   const [dates, setDates] = useState(false);
   const { find } = view;
   const change = (next: Partial<Find>) => navigate(viewPath({ ...view, find: { ...find, ...next } }));
+  const { strip, more, over, open, setOpen } = useFiltersFit();
   return (
-    <div class="filters" role="group" aria-label={t("search.filters")}>
-      {view.search && (
-        <>
-          <Filter
-            label={t("mail.findIn")}
-            choices={places}
-            chosen={find.in}
-            any={t("mail.allMail")}
-            onChoose={(value) => change({ in: value })}
-          />
-          <PersonFilter label={t("mail.from")} people={people} chosen={find.from} onChoose={(from) => change({ from })} />
-          <PersonFilter label={t("mail.toField")} people={people} chosen={find.to} onChoose={(to) => change({ to })} />
-          <Filter
-            label={t("mail.date")}
-            choices={[
-              ...named(MODIFIED),
-              ...(find.date === "custom" ? [["custom", datesText(find)] as [string, string]] : []),
-              [CHOOSE, t("mail.chooseDates")],
-            ]}
-            chosen={find.date}
-            any={t("search.anyTime")}
-            onChoose={(date) => (date === CHOOSE ? setDates(true) : change({ date, start: "", end: "" }))}
-          />
-        </>
-      )}
-      <Switch label={t("mail.unread")} on={find.unread} onChange={(unread) => change({ unread })} />
-      {view.list !== "starred" && (
-        <Switch label={t("mail.starred")} on={find.starred} onChange={(starred) => change({ starred })} />
-      )}
-      <Switch label={t("mail.hasAttachment")} on={find.files} onChange={(files) => change({ files })} />
-      {(view.search ? anyFind({ ...find, q: "" }) || find.in !== "" : anyFind(find)) && (
-        <button type="button" class="link" onClick={() => navigate(viewPath({ ...view, find: { ...NOTHING, q: find.q } }))}>
-          {t("search.clearFilters")}
+    <>
+      <div
+        ref={strip}
+        class={over ? (open ? "filters fits-not open" : "filters fits-not") : "filters"}
+        role="group"
+        aria-label={t("search.filters")}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && open && !event.defaultPrevented) {
+            event.preventDefault();
+            setOpen(false);
+            more.current?.focus();
+          }
+        }}
+      >
+        {view.search && (
+          <>
+            <Filter
+              label={t("mail.findIn")}
+              choices={places}
+              chosen={find.in}
+              any={t("mail.allMail")}
+              onChoose={(value) => change({ in: value })}
+            />
+            <PersonFilter label={t("mail.from")} people={people} chosen={find.from} onChoose={(from) => change({ from })} />
+            <PersonFilter label={t("mail.toField")} people={people} chosen={find.to} onChoose={(to) => change({ to })} />
+            <Filter
+              label={t("mail.date")}
+              choices={[
+                ...named(MODIFIED),
+                ...(find.date === "custom" ? [["custom", datesText(find)] as [string, string]] : []),
+                [CHOOSE, t("mail.chooseDates")],
+              ]}
+              chosen={find.date}
+              any={t("search.anyTime")}
+              onChoose={(date) => (date === CHOOSE ? setDates(true) : change({ date, start: "", end: "" }))}
+            />
+          </>
+        )}
+        <Switch label={t("mail.unread")} on={find.unread} onChange={(unread) => change({ unread })} />
+        {view.list !== "starred" && (
+          <Switch label={t("mail.starred")} on={find.starred} onChange={(starred) => change({ starred })} />
+        )}
+        <Switch label={t("mail.hasAttachment")} on={find.files} onChange={(files) => change({ files })} />
+        {(view.search ? anyFind({ ...find, q: "" }) || find.in !== "" : anyFind(find)) && (
+          <button type="button" class="link" onClick={() => navigate(viewPath({ ...view, find: { ...NOTHING, q: find.q } }))}>
+            {t("search.clearFilters")}
+          </button>
+        )}
+      </div>
+      {over && (
+        <button
+          ref={more}
+          type="button"
+          class="icon-button mail-more-filters"
+          title={t("mail.moreFilters")}
+          aria-label={t("mail.moreFilters")}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+        >
+          <MoreIcon />
         </button>
       )}
       {dates && (
@@ -69,8 +97,69 @@ export function FindBar({ view, places }: { view: MailView; places: readonly [st
           onClose={() => setDates(false)}
         />
       )}
-    </div>
+    </>
   );
+}
+
+/** Keeps the filters on one line, as tall as the buttons for what's
+ * selected, so selecting doesn't move the list, and never scrolling, which
+ * a mouse can't do. The ones that don't fit,
+ * such as beside the reading pane, wait behind More filters, which shows
+ * every filter over the list, as Docs' More tools does. */
+function useFiltersFit() {
+  const strip = useRef<HTMLDivElement>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const [over, setOver] = useState(false);
+  const [open, setOpen] = useState(false);
+  const fit = useRef(() => {});
+  fit.current = () => {
+    const filters = strip.current;
+    if (!filters) return;
+    // Measured on one line with every filter shown and the button out of
+    // the way, so what they need decides, not where they wrap.
+    const button = more.current;
+    filters.classList.remove("fits-not", "open");
+    if (button) button.style.display = "none";
+    const chips = [...filters.children] as HTMLElement[];
+    for (const chip of chips) chip.inert = false;
+    const needs = filters.scrollWidth > filters.clientWidth + 0.5;
+    if (button) button.style.display = "";
+    if (needs) filters.classList.add("fits-not");
+    if (needs && open) filters.classList.add("open");
+    setOver(needs);
+    if (!needs) {
+      setOpen(false);
+      return;
+    }
+    // Put away, the ones that don't fit whole are hidden, so Tab skips
+    // them, and open, they all show over the list from where they start.
+    filters.style.setProperty("--filters-left", `${filters.offsetLeft}px`);
+    const end = filters.getBoundingClientRect().right - parseFloat(getComputedStyle(filters).paddingRight);
+    for (const chip of chips) chip.inert = !open && chip.getBoundingClientRect().right > end + 0.5;
+  };
+  // Filters come and go with the list and the search.
+  useLayoutEffect(() => fit.current());
+  useEffect(() => {
+    const filters = strip.current;
+    if (!filters) return;
+    const watcher = new ResizeObserver(() => fit.current());
+    // The row the filters are in, whose width doesn't depend on theirs.
+    watcher.observe(filters.parentElement ?? filters);
+    void document.fonts.ready.then(() => fit.current());
+    return () => watcher.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!open) return;
+    // A press outside the filters, their menus, and the button puts them
+    // away.
+    const press = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!target.closest(".filters, .mail-more-filters, .menu, dialog")) setOpen(false);
+    };
+    document.addEventListener("pointerdown", press);
+    return () => document.removeEventListener("pointerdown", press);
+  }, [open]);
+  return { strip, more, over, open, setOpen };
 }
 
 /** A chip that's on or off. */

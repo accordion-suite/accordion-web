@@ -120,6 +120,7 @@ export const mailEn = {
   "mail.doSnooze": "Snooze",
   "mail.doUnsnooze": "Unsnooze",
   "mail.more": "More",
+  "mail.moreFilters": "More filters",
 
   "mail.archived": { one: "Archived.", other: "Archived {count} conversations." },
   "mail.inboxed": { one: "Moved to Inbox.", other: "Moved {count} conversations to Inbox." },
