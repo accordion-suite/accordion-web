@@ -142,6 +142,8 @@ export function ComposeWindow({
   // The editor is the same one all along, so this draws its bar again.
   const [, setTyped] = useState(0);
   const [size, setSize] = useState<"usual" | "big" | "small">(full ? "big" : "usual");
+  // The size it opens to again once it's been put away.
+  const shown = useRef<"usual" | "big">(full ? "big" : "usual");
   const [copies, setCopies] = useState({ cc: text.cc.length > 0, bcc: text.bcc.length > 0 });
   const [showQuote, setShowQuote] = useState(start.kind === "answer" && start.how === "forward");
   const [dialog, setDialog] = useState<"link" | "drive" | "noSubject" | "schedule" | null>(null);
@@ -450,13 +452,23 @@ export function ComposeWindow({
     >
       <header
         onClick={(event) => {
-          // The bar of a window that's put away opens it again.
-          if (small && !(event.target as Element).closest("button")) setSize("usual");
+          // The bar of a window that's put away opens it again. The path is
+          // the one the click started with: a button's handler may already
+          // have redrawn it, taking the icon clicked out of the page, and a
+          // removed icon has no button around it.
+          const onButton = event.composedPath().some((node) => node instanceof HTMLButtonElement);
+          if (small && !onButton) setSize(shown.current);
         }}
       >
         <b>{title}</b>
         <span class="mail-window-size">
-          <Tool label={small ? t("mail.openWindow") : t("mail.minimize")} onClick={() => setSize(small ? "usual" : "small")}>
+          <Tool
+            label={small ? t("mail.openWindow") : t("mail.minimize")}
+            onClick={() => {
+              if (!small) shown.current = size;
+              setSize(small ? shown.current : "small");
+            }}
+          >
             {small ? <ExpandIcon /> : <MinimizeIcon />}
           </Tool>
           {!small && (
