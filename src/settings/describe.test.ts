@@ -51,7 +51,12 @@ test("lists every connection, with a switch where there is one", () => {
   const status: NetworkStatus = {
     updates: { host: "github.com", on: true, last: null },
     address: { host: "api.cloudflare.com", on: true, off_by_setting: true, last: null },
-    certificate: { authority_host: "acme-v02.api.letsencrypt.org", provider_host: "api.cloudflare.com", last: null, expires_at: null },
+    certificate: {
+      authority_host: "acme-v02.api.letsencrypt.org",
+      provider_host: "api.cloudflare.com",
+      last: null,
+      expires_at: null,
+    },
     backups: [{ id: "t1", name: "Blue USB disk", host: "nas.local", on: false, last: null }],
     backup_hour: 2,
     remote: {

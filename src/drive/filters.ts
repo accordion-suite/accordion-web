@@ -18,7 +18,6 @@ export interface Filters {
 
 export const FILTER_NAMES = ["type", "people", "modified", "source"] as const;
 
-
 /** The people filter's value for someone: the items they own, and the
  * reader's items shared with them. */
 export function withPerson(username: string): string {

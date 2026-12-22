@@ -88,11 +88,19 @@ const docsFonts: Plugin = {
           for (const [part, weights] of files) {
             for (const style of metadata.styles) {
               const file = join(folder, "files", `${metadata.id}-${subset}-${part}-${style}.woff2`);
-              if (!(await access(file).then(() => true, () => false))) continue;
+              if (
+                !(await access(file).then(
+                  () => true,
+                  () => false,
+                ))
+              )
+                continue;
               let at = ranges.indexOf(range);
               if (at < 0) at = ranges.push(range) - 1;
               imports.push(`import f${imports.length} from ${JSON.stringify(file)};`);
-              faces.push(`[${JSON.stringify(font.name)},${JSON.stringify(weights)},${style === "italic"},R[${at}],f${imports.length - 1}]`);
+              faces.push(
+                `[${JSON.stringify(font.name)},${JSON.stringify(weights)},${style === "italic"},R[${at}],f${imports.length - 1}]`,
+              );
               found++;
             }
           }
@@ -224,17 +232,16 @@ for (const entry of await readdir(OUT, { recursive: true, withFileTypes: true })
   const gzipped = gzipSync(content, { level: 9 });
   sizes.set(file, gzipped.length);
   await writeFile(`${file}.gz`, gzipped);
-  await writeFile(
-    `${file}.br`,
-    brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }),
-  );
+  await writeFile(`${file}.br`, brotliCompressSync(content, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }));
 }
 
 const hashes: Record<string, string> = {};
 const entries = await readdir(OUT, { recursive: true, withFileTypes: true });
 for (const entry of entries.filter((entry) => entry.isFile())) {
   const file = join(entry.parentPath, entry.name);
-  hashes[relative(OUT, file).split(sep).join("/")] = createHash("sha256").update(await readFile(file)).digest("hex");
+  hashes[relative(OUT, file).split(sep).join("/")] = createHash("sha256")
+    .update(await readFile(file))
+    .digest("hex");
 }
 const named = [
   ...[...page.matchAll(/(?:href|src)="\/([^"]+)"/g)].map((match) => match[1] ?? ""),

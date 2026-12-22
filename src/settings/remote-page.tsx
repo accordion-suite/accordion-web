@@ -234,16 +234,12 @@ function AddressCard({ data }: { data: Status }) {
   return (
     <section class="settings-card">
       <h2>{t("remote.addressTitle")}</h2>
-      {data.endpoint && (
-        <p>{t(data.named ? "remote.addressBody" : "remote.addressUnnamed", { endpoint: data.endpoint })}</p>
-      )}
+      {data.endpoint && <p>{t(data.named ? "remote.addressBody" : "remote.addressUnnamed", { endpoint: data.endpoint })}</p>}
       <dl class="facts">
         {record && (
           <>
             <dt>{t("remote.publicAddress")}</dt>
-            <dd>
-              {record.ipv4 ?? (record.ipv4_set_by_provider ? t("remote.setByProvider") : t("remote.unknown"))}
-            </dd>
+            <dd>{record.ipv4 ?? (record.ipv4_set_by_provider ? t("remote.setByProvider") : t("remote.unknown"))}</dd>
             {record.ipv6 && (
               <>
                 <dt>{t("remote.publicIpv6")}</dt>
@@ -375,7 +371,7 @@ function LinkSharingCard() {
               <dd>
                 {data.certificate.expires_at
                   ? t("linkSharing.certificateUntil", { day: formatDay(data.certificate.expires_at) })
-                  : data.certificate.problem ?? t("linkSharing.certificateGetting")}
+                  : (data.certificate.problem ?? t("linkSharing.certificateGetting"))}
               </dd>
             </>
           )}
@@ -400,10 +396,7 @@ function LinkSharingCard() {
           {data.record && (
             <>
               <dt>{t("remote.publicAddress")}</dt>
-              <dd>
-                {data.record.ipv4 ??
-                  (data.record.ipv4_set_by_provider ? t("remote.setByProvider") : t("remote.unknown"))}
-              </dd>
+              <dd>{data.record.ipv4 ?? (data.record.ipv4_set_by_provider ? t("remote.setByProvider") : t("remote.unknown"))}</dd>
             </>
           )}
         </dl>

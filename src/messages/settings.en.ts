@@ -516,7 +516,8 @@ export const settingsEn = {
   "network.linksCertificateWhere": "Connects to Let's Encrypt and {host}, your DNS provider, to prove the name is yours.",
   "network.mailTitle": "Sending mail",
   "network.mailPurpose": "Delivers mail to the people you write to, and looks up where their mail servers are.",
-  "network.mailWhere": "Connects to the mail servers of the people you write to, or to your domain's relay if you set one up, and to your domain's name servers to check its records. Checking whether mail gets out connects to Gmail's server.",
+  "network.mailWhere":
+    "Connects to the mail servers of the people you write to, or to your domain's relay if you set one up, and to your domain's name servers to check its records. Checking whether mail gets out connects to Gmail's server.",
   "network.mailOften": "When someone sends a message. One that can't be delivered is tried again for four days.",
   "network.mailFixed": "Remove your domains in Settings, under Mail, to stop this.",
   "network.mailRecordTitle": "Keeping the mail address current",
@@ -529,9 +530,12 @@ export const settingsEn = {
   "network.mailInLast": "A mail server last connected {when}.",
   "network.mailInProblem": "Mail can't get in.",
   "network.mailPolicyTitle": "Mail encryption policies",
-  "network.mailPolicyPurpose": "Reads which mail servers a domain uses and whether it asks for encryption Accordion can check (MTA-STS).",
-  "network.mailPolicyWhere": "Connects to mta-sts at the domain of each person you write to, such as mta-sts.gmail.com, when that domain has a policy.",
-  "network.mailPolicyOften": "When someone writes to a domain whose policy is new or has changed. A policy is kept for as long as the domain says.",
+  "network.mailPolicyPurpose":
+    "Reads which mail servers a domain uses and whether it asks for encryption Accordion can check (MTA-STS).",
+  "network.mailPolicyWhere":
+    "Connects to mta-sts at the domain of each person you write to, such as mta-sts.gmail.com, when that domain has a policy.",
+  "network.mailPolicyOften":
+    "When someone writes to a domain whose policy is new or has changed. A policy is kept for as long as the domain says.",
   "network.mailPicturesTitle": "Pictures in mail",
   "network.mailPicturesPurpose":
     "Fetches pictures from the internet in a message when someone asks to see them, so the sender sees this server's address and not theirs.",
@@ -546,7 +550,8 @@ export const settingsEn = {
   "network.modelsFailed": "The last download didn't work: {problem}",
   "network.modelsFixed": "Turn off transcripts in Settings, under Notes, to stop this.",
   "network.ocrTitle": "Languages for text in pictures",
-  "network.ocrPurpose": "Downloads the languages chosen for reading scans and pictures. English needs no download. Pictures never leave the server.",
+  "network.ocrPurpose":
+    "Downloads the languages chosen for reading scans and pictures. English needs no download. Pictures never leave the server.",
   "network.ocrOften": "When a language is added, or when an update brings newer ones.",
   "network.ocrReady": "The languages are downloaded and checked.",
   "network.ocrDownloading": "The languages are downloading.",
@@ -715,7 +720,8 @@ export const settingsEn = {
   "mailTabs.sortingTitle": "Sorting",
   "mailTabs.learned": { one: "Learned from 1 message.", other: "Learned from {count} messages." },
   "mailTabs.ready": "New mail goes where messages like it went.",
-  "mailTabs.notReady": "Until it learns more, new mail is sorted by how it was sent. It learns from Gmail and from what you move.",
+  "mailTabs.notReady":
+    "Until it learns more, new mail is sorted by how it was sent. It learns from Gmail and from what you move.",
   "mailTabs.startOver": "Start over",
   "mailTabs.startOverTitle": "Start sorting over?",
   "mailTabs.startOverBody": "Accordion forgets what it learned about your tabs. Your mail stays where it is.",
@@ -951,12 +957,14 @@ export const settingsEn = {
   "mailSettings.cantReachHint": "Some internet providers block port 25, which mail uses. Ask yours to open it for outgoing mail.",
   "mailSettings.pointsBack": "Your address has a name that points back to it",
   "mailSettings.noName": "Your address has no name that points back to it",
-  "mailSettings.noNameHint": "Many servers, Gmail's among them, refuse mail without one. Ask your internet provider to set the reverse DNS of {address} to {name}.",
+  "mailSettings.noNameHint":
+    "Many servers, Gmail's among them, refuse mail without one. Ask your internet provider to set the reverse DNS of {address} to {name}.",
   "mailSettings.noAddress": "Accordion doesn't know this connection's public address yet",
   "mailSettings.noAddressHint": "It's looking it up. Check again in a minute.",
   "mailSettings.providerName": "The name is your provider's",
   "mailSettings.providerNameHint": "Some servers may refuse mail from {name}. If your provider can, have it changed to {wanted}.",
-  "mailSettings.spamhaus": "Many servers refuse mail from home addresses on Spamhaus's list. With a static address, you can ask to be taken off.",
+  "mailSettings.spamhaus":
+    "Many servers refuse mail from home addresses on Spamhaus's list. With a static address, you can ask to be taken off.",
   "mailSettings.spamhausLink": "Look up your address",
   "mailSettings.checkAgain": "Check again",
   "mailSettings.recordsTitle": "Change the domain's records?",
@@ -997,7 +1005,8 @@ export const settingsEn = {
   "mailSettings.direct": "Directly (suggested)",
   "mailSettings.directHint": "No company in between. Some servers may refuse mail from a home address.",
   "mailSettings.throughRelay": "Through a relay",
-  "mailSettings.throughRelayHint": "A mail company passes your mail on to servers that refuse it from here. It can read what passes through it.",
+  "mailSettings.throughRelayHint":
+    "A mail company passes your mail on to servers that refuse it from here. It can read what passes through it.",
   "mailSettings.relay": "Relay",
   "mailSettings.anotherRelay": "Another one",
   "mailSettings.relayHost": "Server",
@@ -1072,7 +1081,8 @@ export const settingsEn = {
   "mailReports.sourcePassed": "{count} messages, all passed.",
   "mailReports.sourceFailed": "{count} messages, {failed} failed.",
   "mailReports.reportedBy": "Seen by {reporters}.",
-  "mailReports.failedMeans": "Mail that failed and didn't come from here is someone pretending to be you, or a service that sends for you and isn't in your records yet.",
+  "mailReports.failedMeans":
+    "Mail that failed and didn't come from here is someone pretending to be you, or a service that sends for you and isn't in your records yet.",
   "mailReports.address": "Reports go to {address}, which nobody else can have.",
   "mailSettings.receivingHere": "Mail for {domain} comes here",
   "mailSettings.receivingHereHint": "Since {when}.",
@@ -1082,7 +1092,8 @@ export const settingsEn = {
   "mailSettings.receive": "Receive mail here",
   "mailSettings.receiveButton": "Receiving",
   "mailSettings.receiveTitle": "Receive mail for {domain} here",
-  "mailSettings.receiveIntro": "Other mail servers deliver to the server in your domain's MX records. Send a test message first, then change them.",
+  "mailSettings.receiveIntro":
+    "Other mail servers deliver to the server in your domain's MX records. Send a test message first, then change them.",
   "mailSettings.listening": "Accordion listens for mail",
   "mailSettings.listeningOn": "Other servers reach it at {name}, on port 25.",
   "mailSettings.notListening": "Accordion can't listen for mail",
@@ -1104,7 +1115,8 @@ export const settingsEn = {
   "mailSettings.recordsNowTitle": "MX records",
   "mailSettings.recordsNow": "Mail for {domain} goes to {servers} now.",
   "mailSettings.recordsNone": "{domain} has no MX records now.",
-  "mailSettings.refusedAfter": "Once mail comes here, mail for addresses nobody here has is refused. Check that everyone at {domain} has an account here.",
+  "mailSettings.refusedAfter":
+    "Once mail comes here, mail for addresses nobody here has is refused. Check that everyone at {domain} has an account here.",
   "mailSettings.mxByHand": "At {domain}'s DNS host, make this its only MX record, then select Check records:",
   "mailSettings.mxValue": "Priority 10, mail server {name}",
   "mailSettings.testFirst": "Send the test message first.",

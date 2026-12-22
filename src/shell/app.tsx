@@ -183,7 +183,15 @@ function SignedIn({
           {page}
         </DriveLayout>
       ) : path === "/" || path === "/drive" || path === "/drive/start" ? (
-        modules.includes("drive") ? <StartPage /> : notesOn ? <Redirect to="/notes/" /> : mailOn ? <Redirect to="/mail/" /> : <NoModules session={session} onSignOut={signOut} />
+        modules.includes("drive") ? (
+          <StartPage />
+        ) : notesOn ? (
+          <Redirect to="/notes/" />
+        ) : mailOn ? (
+          <Redirect to="/mail/" />
+        ) : (
+          <NoModules session={session} onSignOut={signOut} />
+        )
       ) : notesOn && (path === "/notes" || path.startsWith("/notes/")) ? (
         <LazyNotes session={session} onSignOut={signOut} />
       ) : docsOn && (path === "/docs" || path.startsWith("/docs/")) ? (

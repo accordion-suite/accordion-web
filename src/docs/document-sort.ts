@@ -29,7 +29,11 @@ export function nextDocumentSort(current: DocumentSort, key: DocumentSortKey): D
 export function readDocumentSort(text: string | null): DocumentSort {
   try {
     const sort = JSON.parse(text ?? "null") as Partial<DocumentSort> | null;
-    if (sort && typeof sort.descending === "boolean" && (sort.key === "modified" || sort.key === "name" || sort.key === "owner")) {
+    if (
+      sort &&
+      typeof sort.descending === "boolean" &&
+      (sort.key === "modified" || sort.key === "name" || sort.key === "owner")
+    ) {
       return { key: sort.key, descending: sort.descending };
     }
   } catch {
@@ -56,7 +60,5 @@ export function sortDocuments(documents: readonly DocumentInfo[], sort: Document
         return names.compare(a.owner ?? "", b.owner ?? "");
     }
   };
-  return [...documents].sort(
-    (a, b) => direction * compare(a, b) || changed(b) - changed(a) || names.compare(a.name, b.name),
-  );
+  return [...documents].sort((a, b) => direction * compare(a, b) || changed(b) - changed(a) || names.compare(a.name, b.name));
 }

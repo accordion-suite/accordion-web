@@ -333,7 +333,12 @@ function AddTargetDialog({ onAdded, onClose }: { onAdded: () => Promise<void>; o
   }, [kind]);
 
   const field = (id: string) => fields[id] ?? "";
-  const input = (id: string, label: string, hint: string, options: { secret?: boolean; optional?: boolean; url?: boolean } = {}) => {
+  const input = (
+    id: string,
+    label: string,
+    hint: string,
+    options: { secret?: boolean; optional?: boolean; url?: boolean } = {},
+  ) => {
     const shared = {
       id: `target-${id}`,
       autocomplete: "off",
@@ -351,13 +356,7 @@ function AddTargetDialog({ onAdded, onClose }: { onAdded: () => Promise<void>; o
         {options.secret ? (
           <input type="password" {...shared} />
         ) : (
-          <input
-            type="text"
-            inputMode={options.url ? "url" : undefined}
-            autocapitalize="none"
-            spellcheck={false}
-            {...shared}
-          />
+          <input type="text" inputMode={options.url ? "url" : undefined} autocapitalize="none" spellcheck={false} {...shared} />
         )}
       </>
     );
@@ -368,7 +367,13 @@ function AddTargetDialog({ onAdded, onClose }: { onAdded: () => Promise<void>; o
       case "folder":
         return { kind, path: field("path") };
       case "s3":
-        return { kind, endpoint: field("endpoint"), bucket: field("bucket"), key_id: field("keyId"), secret_key: field("secret") };
+        return {
+          kind,
+          endpoint: field("endpoint"),
+          bucket: field("bucket"),
+          key_id: field("keyId"),
+          secret_key: field("secret"),
+        };
       case "sftp":
         return { kind, server: field("server"), username: field("username"), folder: field("folder") };
       case "rest":
@@ -392,7 +397,14 @@ function AddTargetDialog({ onAdded, onClose }: { onAdded: () => Promise<void>; o
     <FormDialog title={t("backups.addTitle")} submit={t("backups.addButton")} onSubmit={add} onClose={onClose}>
       <label for="target-name">{t("account.name")}</label>
       <p class="hint">{t("backups.nameHint")}</p>
-      <input id="target-name" maxLength={100} required autofocus value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      <input
+        id="target-name"
+        maxLength={100}
+        required
+        autofocus
+        value={name}
+        onInput={(event) => setName(event.currentTarget.value)}
+      />
       <fieldset class="choices">
         <legend>{t("backups.where")}</legend>
         {KINDS.map((choice) => (

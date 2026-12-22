@@ -31,13 +31,7 @@ export interface Transport {
   progress(id: string): Promise<number>;
   /** Sends `piece`, starting at `offset`, and returns how much has arrived
    * since the start of the file. Calls `onSent` as bytes go out. */
-  send(
-    id: string,
-    offset: number,
-    piece: Blob,
-    onSent: (bytes: number) => void,
-    signal: AbortSignal,
-  ): Promise<number>;
+  send(id: string, offset: number, piece: Blob, onSent: (bytes: number) => void, signal: AbortSignal): Promise<number>;
   /** Saves the upload as the file `name` in `folder`. */
   finish(id: string, folder: string, name: string): Promise<Item>;
   cancel(id: string): Promise<void>;

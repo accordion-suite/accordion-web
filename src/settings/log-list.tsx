@@ -70,12 +70,7 @@ export function LogList({ path, me }: { path: string; me: string }) {
       )}
       {more && (
         <div class="form-buttons">
-          <button
-            type="button"
-            class="secondary"
-            disabled={loading}
-            onClick={() => void load(events[events.length - 1]?.id)}
-          >
+          <button type="button" class="secondary" disabled={loading} onClick={() => void load(events[events.length - 1]?.id)}>
             {t("log.more")}
           </button>
         </div>

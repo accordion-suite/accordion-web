@@ -35,16 +35,34 @@ test("reads emphasis, code, and strikethrough", () => {
 });
 
 test("links only to web pages and email addresses", () => {
-  assert.deepEqual(inlines("[Map](https://example.com/a_(b) \"Title\") [bad](javascript:alert(1))"), [
-    { type: "link", href: "https://example.com/a_(b)", target: "https://example.com/a_(b)", form: "inline", children: [text("Map")] },
+  assert.deepEqual(inlines('[Map](https://example.com/a_(b) "Title") [bad](javascript:alert(1))'), [
+    {
+      type: "link",
+      href: "https://example.com/a_(b)",
+      target: "https://example.com/a_(b)",
+      form: "inline",
+      children: [text("Map")],
+    },
     text(" "),
     { type: "link", href: null, target: "javascript:alert(1)", form: "inline", children: [text("bad")] },
   ]);
   assert.deepEqual(inlines("See www.example.com, or <mailto:sam@example.com>."), [
     text("See "),
-    { type: "link", href: "https://www.example.com", target: "www.example.com", form: "bare", children: [text("www.example.com")] },
+    {
+      type: "link",
+      href: "https://www.example.com",
+      target: "www.example.com",
+      form: "bare",
+      children: [text("www.example.com")],
+    },
     text(", or "),
-    { type: "link", href: "mailto:sam@example.com", target: "mailto:sam@example.com", form: "auto", children: [text("mailto:sam@example.com")] },
+    {
+      type: "link",
+      href: "mailto:sam@example.com",
+      target: "mailto:sam@example.com",
+      form: "auto",
+      children: [text("mailto:sam@example.com")],
+    },
     text("."),
   ]);
   assert.deepEqual(inlines("![A cat](https://example.com/cat.jpg)"), [
@@ -74,7 +92,13 @@ test("keeps HTML as text", () => {
 });
 
 test("breaks a line that ends in two spaces", () => {
-  assert.deepEqual(inlines("one  \ntwo\\\nthree"), [text("one"), { type: "break" }, text("two"), { type: "break" }, text("three")]);
+  assert.deepEqual(inlines("one  \ntwo\\\nthree"), [
+    text("one"),
+    { type: "break" },
+    text("two"),
+    { type: "break" },
+    text("three"),
+  ]);
 });
 
 test("reads lists, nested lists, and tasks", () => {

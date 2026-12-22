@@ -51,12 +51,7 @@ export function AdminLogPage({ me }: { me: string }) {
           <fieldset class="choices" aria-labelledby="keep-title">
             {CHOICES.map(([days, label]) => (
               <label key={String(days)} class="choice">
-                <input
-                  type="radio"
-                  name="keep"
-                  checked={settings.data!.keep_days === days}
-                  onChange={() => void choose(days)}
-                />
+                <input type="radio" name="keep" checked={settings.data!.keep_days === days} onChange={() => void choose(days)} />
                 <span>
                   <strong>{t(label)}</strong>
                 </span>

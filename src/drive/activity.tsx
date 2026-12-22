@@ -7,7 +7,18 @@ import { useEffect, useRef, useState } from "preact/hooks";
 
 import { api } from "../api.ts";
 import { formatDay, type MessageKey, t } from "../i18n.ts";
-import { detail, type EventItem, type EventPage, itemName, type LoggedEvent, personName, sharedWithName, viaText, when, who } from "../shell/events.ts";
+import {
+  detail,
+  type EventItem,
+  type EventPage,
+  itemName,
+  type LoggedEvent,
+  personName,
+  sharedWithName,
+  viaText,
+  when,
+  who,
+} from "../shell/events.ts";
 import { useLive } from "../shell/live.ts";
 import { ItemIcon } from "./icons.tsx";
 import type { Item } from "./item.ts";
@@ -72,8 +83,7 @@ export function sentence(group: Group, me: string): string {
   if (first.action === "added") {
     const how = detail(first, "how");
     if (how === "link") return t("events.sentThroughLink", { ...values, who: detail(first, "sender") });
-    const key: MessageKey =
-      how === "created" ? "events.created" : how === "copied" ? "events.copied" : "events.uploaded";
+    const key: MessageKey = how === "created" ? "events.created" : how === "copied" ? "events.copied" : "events.uploaded";
     return t(key, values);
   }
   return t(SENTENCES[first.action] ?? "events.changed", values);

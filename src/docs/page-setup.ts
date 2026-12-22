@@ -82,8 +82,8 @@ export function pagePoints(setup: PageSetup): [number, number] {
  * below zero or above 4 inches, rounded to a hundredth of a point, and at
  * least an inch of room for text each way. */
 export function normalized(setup: PageSetup): PageSetup {
-  const margins = setup.margins.map((margin) =>
-    Math.round((Number.isFinite(margin) ? Math.min(Math.max(margin, 0), MAX_MARGIN) : DEFAULT_MARGIN) * 100) / 100,
+  const margins = setup.margins.map(
+    (margin) => Math.round((Number.isFinite(margin) ? Math.min(Math.max(margin, 0), MAX_MARGIN) : DEFAULT_MARGIN) * 100) / 100,
   ) as PageSetup["margins"];
   const [width, height] = pagePoints(setup);
   const shrink = (a: number, b: number, room: number) => {

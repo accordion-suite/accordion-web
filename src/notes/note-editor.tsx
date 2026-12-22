@@ -30,11 +30,46 @@ import { FormatBar, RichText } from "./rich-editor.tsx";
 import { type LiveStatus, LiveNote, type Visitor, caretPaint } from "./live.ts";
 import { shiftCaret, withAddedAtEnd } from "./text-change.ts";
 import { useListSettings, useNotesSettings } from "./preferences.ts";
-import { ArchiveIcon, ChecklistIcon, DragIcon, FormatIcon, ImageIcon, LabelIcon, MicIcon, NoColorIcon, PaletteIcon, PinIcon, ReminderIcon, TranscribeIcon } from "./icons.tsx";
+import {
+  ArchiveIcon,
+  ChecklistIcon,
+  DragIcon,
+  FormatIcon,
+  ImageIcon,
+  LabelIcon,
+  MicIcon,
+  NoColorIcon,
+  PaletteIcon,
+  PinIcon,
+  ReminderIcon,
+  TranscribeIcon,
+} from "./icons.tsx";
 import { MAX_MEMO_MS, Recording, RecordingError } from "./memo-recorder.ts";
 import { TrashIcon } from "../drive/icons.tsx";
-import { addImage, addMemo, changeNote, createNote, NOTE_COLORS, type Note, type NoteChange, type NoteColor, openNote, removeImage, transcriptsOn } from "./notes-api.ts";
-import { IMAGE_TYPES, imageTarget, imageUrl, isImageName, isSoundName, joinImages, MAX_IMAGE_BYTES, restOffset, splitImages } from "./note-images.ts";
+import {
+  addImage,
+  addMemo,
+  changeNote,
+  createNote,
+  NOTE_COLORS,
+  type Note,
+  type NoteChange,
+  type NoteColor,
+  openNote,
+  removeImage,
+  transcriptsOn,
+} from "./notes-api.ts";
+import {
+  IMAGE_TYPES,
+  imageTarget,
+  imageUrl,
+  isImageName,
+  isSoundName,
+  joinImages,
+  MAX_IMAGE_BYTES,
+  restOffset,
+  splitImages,
+} from "./note-images.ts";
 import { applyReminder, askToNotify, type ReminderAction, ReminderChip, ReminderDialog, ReminderMenu } from "./reminder-menu.tsx";
 import { deviceZone, localText, type Reminder, type Repeat } from "./reminders.ts";
 
@@ -70,7 +105,10 @@ function draftOf(note: Pick<Note, "title" | "titled" | "body">): Draft {
 }
 
 function bodyOf(draft: Draft): string {
-  return joinImages(draft.images, draft.items ? writeChecklist(draft.items.filter((item) => item.text.trim() !== "")) : draft.text);
+  return joinImages(
+    draft.images,
+    draft.items ? writeChecklist(draft.items.filter((item) => item.text.trim() !== "")) : draft.text,
+  );
 }
 
 /** The menu of colors, for a card or the editor. */
@@ -125,10 +163,27 @@ function caretPoint(field: HTMLTextAreaElement | HTMLInputElement, index: number
   const style = getComputedStyle(field);
   const mirror = document.createElement("div");
   for (const name of [
-    "boxSizing", "width", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
-    "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "borderStyle",
-    "fontFamily", "fontSize", "fontWeight", "fontStyle", "letterSpacing", "lineHeight",
-    "textTransform", "wordSpacing", "tabSize", "textIndent",
+    "boxSizing",
+    "width",
+    "paddingTop",
+    "paddingRight",
+    "paddingBottom",
+    "paddingLeft",
+    "borderTopWidth",
+    "borderRightWidth",
+    "borderBottomWidth",
+    "borderLeftWidth",
+    "borderStyle",
+    "fontFamily",
+    "fontSize",
+    "fontWeight",
+    "fontStyle",
+    "letterSpacing",
+    "lineHeight",
+    "textTransform",
+    "wordSpacing",
+    "tabSize",
+    "textIndent",
   ] as const) {
     mirror.style[name] = style[name];
   }
@@ -188,7 +243,12 @@ function Carets({
           key={point.key}
           class="remote-caret"
           aria-hidden="true"
-          style={{ left: `${point.left}px`, top: `${point.top}px`, height: `${point.height}px`, "--caret": caretPaint(point.color) }}
+          style={{
+            left: `${point.left}px`,
+            top: `${point.top}px`,
+            height: `${point.height}px`,
+            "--caret": caretPaint(point.color),
+          }}
         >
           {/* Keyed by where it is, so the name shows again each time the
               caret moves, then fades so it doesn't cover the text. */}
@@ -567,7 +627,13 @@ function ChecklistEditor({
           }}
         />
         {!readOnly && (
-          <button type="button" class="icon-button" title={t("notes.removeItem")} aria-label={t("notes.removeItem")} onClick={() => remove(index)}>
+          <button
+            type="button"
+            class="icon-button"
+            title={t("notes.removeItem")}
+            aria-label={t("notes.removeItem")}
+            onClick={() => remove(index)}
+          >
             <CloseIcon />
           </button>
         )}
@@ -873,7 +939,13 @@ export function Composer({
           <LabelIcon />
         </button>
         {onShare && (
-          <button type="button" class="icon-button" title={t("notes.share")} aria-label={t("notes.share")} onClick={() => void takeThen(onShare)}>
+          <button
+            type="button"
+            class="icon-button"
+            title={t("notes.share")}
+            aria-label={t("notes.share")}
+            onClick={() => void takeThen(onShare)}
+          >
             <PeopleIcon />
           </button>
         )}
@@ -897,9 +969,7 @@ export function Composer({
           onClose={() => setColors(null)}
         />
       )}
-      {picking && (
-        <LabelPicker labels={labels} chosen={chosenTags} onChoose={setTags} onClose={() => setPicking(false)} />
-      )}
+      {picking && <LabelPicker labels={labels} chosen={chosenTags} onChoose={setTags} onClose={() => setPicking(false)} />}
       {reminding && (
         <ReminderMenu
           note={{ reminder: held }}
@@ -1131,7 +1201,14 @@ function NoteMemo({
       {missing ? (
         <p class="note-image-missing hint">{t("notes.memoMissing")}</p>
       ) : (
-        <audio controls preload="metadata" src={imageUrl(note, target, "large")} aria-label={name} title={name} onError={() => setMissing(true)} />
+        <audio
+          controls
+          preload="metadata"
+          src={imageUrl(note, target, "large")}
+          aria-label={name}
+          title={name}
+          onError={() => setMissing(true)}
+        />
       )}
       {transcribing && !missing && (
         <span class="note-memo-transcribing hint" role="status">
@@ -1139,7 +1216,13 @@ function NoteMemo({
         </span>
       )}
       {onRemove && (
-        <button type="button" class="icon-button" title={t("notes.removeMemo")} aria-label={t("notes.removeMemo")} onClick={() => onRemove(line)}>
+        <button
+          type="button"
+          class="icon-button"
+          title={t("notes.removeMemo")}
+          aria-label={t("notes.removeMemo")}
+          onClick={() => onRemove(line)}
+        >
           <TrashIcon />
         </button>
       )}
@@ -1158,7 +1241,17 @@ function clock(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function NoteImage({ note, line, number, onRemove }: { note: string; line: string; number: number; onRemove?: (line: string) => void }) {
+function NoteImage({
+  note,
+  line,
+  number,
+  onRemove,
+}: {
+  note: string;
+  line: string;
+  number: number;
+  onRemove?: (line: string) => void;
+}) {
   const [missing, setMissing] = useState(false);
   const target = imageTarget(line) ?? "";
   return (
@@ -1721,12 +1814,22 @@ export function NoteEditor({
                   onRemove={mayAdd ? (line) => void removePicture(line) : undefined}
                 />
               )}
-              {adding > 0 && <p class="hint note-adding" role="status">{t("notes.addingImages")}</p>}
-              {savingMemos > 0 && <p class="hint note-adding" role="status">{t("notes.savingMemo")}</p>}
+              {adding > 0 && (
+                <p class="hint note-adding" role="status">
+                  {t("notes.addingImages")}
+                </p>
+              )}
+              {savingMemos > 0 && (
+                <p class="hint note-adding" role="status">
+                  {t("notes.savingMemo")}
+                </p>
+              )}
               {recording && (
                 <div class="note-recording" role="status">
                   <span class="note-recording-dot" aria-hidden="true" />
-                  <span>{t(recording.transcribe ? "notes.recordingTranscribed" : "notes.recording", { time: clock(elapsed) })}</span>
+                  <span>
+                    {t(recording.transcribe ? "notes.recordingTranscribed" : "notes.recording", { time: clock(elapsed) })}
+                  </span>
                   <span class="spacer" />
                   <button type="button" class="secondary" onClick={discardRecording}>
                     {t("notes.discardRecording")}
@@ -1737,14 +1840,14 @@ export function NoteEditor({
                 </div>
               )}
               {dropping && <p class="note-drop-hint">{t("notes.dropImages")}</p>}
-            <NoteFields
-              draft={draft}
-              onDraft={edit}
-              readOnly={readOnly || liveStatus === "gone" || liveStatus === "signedOut"}
-              carets={carets}
-              onCaret={live.current ? sendCaret : undefined}
-              formatting={formatting}
-            />
+              <NoteFields
+                draft={draft}
+                onDraft={edit}
+                readOnly={readOnly || liveStatus === "gone" || liveStatus === "signedOut"}
+                carets={carets}
+                onCaret={live.current ? sendCaret : undefined}
+                formatting={formatting}
+              />
             </>
           )}
           {note.tags.length > 0 && (
@@ -1780,12 +1883,10 @@ export function NoteEditor({
                   : t("notes.edited", { when: formatMoment(note.modified_at) })}
           </p>
           {visitors.length > 0 && (
-            <p class="note-visitors hint">
-              {t("notes.alsoHere", { names: visitors.map((visitor) => visitor.name).join(", ") })}
-            </p>
+            <p class="note-visitors hint">{t("notes.alsoHere", { names: visitors.map((visitor) => visitor.name).join(", ") })}</p>
           )}
           <div class="note-toolbar">
-                        <button
+            <button
               type="button"
               class="icon-button"
               title={t(note.reminder ? "notes.changeReminder" : "notes.remindMe")}
@@ -1807,7 +1908,13 @@ export function NoteEditor({
                 <PaletteIcon />
               </button>
             )}
-            <button type="button" class="icon-button" title={t("notes.addLabel")} aria-label={t("notes.addLabel")} onClick={() => setPicking(true)}>
+            <button
+              type="button"
+              class="icon-button"
+              title={t("notes.addLabel")}
+              aria-label={t("notes.addLabel")}
+              onClick={() => setPicking(true)}
+            >
               <LabelIcon />
             </button>
             {own && (

@@ -105,9 +105,7 @@ export function formatLength(seconds: number): string {
 /** A date and time, such as "Oct 28, 2026, 3:04 PM", in the reader's time
  * zone. */
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(iso),
-  );
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }
 
 /** A date, such as "October 22, 2026", from an ISO time or milliseconds.

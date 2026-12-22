@@ -116,7 +116,11 @@ export function NoteCard({
       {(note.owner || note.shared) && (
         <p class="note-sharing">
           {note.owner ? (
-            <span class="avatar tiny" title={t("notes.sharedBy", { name: ownerName })} aria-label={t("notes.sharedBy", { name: ownerName })}>
+            <span
+              class="avatar tiny"
+              title={t("notes.sharedBy", { name: ownerName })}
+              aria-label={t("notes.sharedBy", { name: ownerName })}
+            >
               <Face user={note.owner?.id} name={ownerName} />
             </span>
           ) : (
@@ -280,7 +284,11 @@ export function NoteBody({ body: whole, note, onToggle }: { body: string; note?:
   if (!isChecklist(body)) {
     return body.trim() ? (
       <div class="note-body">
-        <MarkdownView breaks source={body} pictures={note ? (target) => imageUrl(note, decodeTarget(target), "small") : undefined} />
+        <MarkdownView
+          breaks
+          source={body}
+          pictures={note ? (target) => imageUrl(note, decodeTarget(target), "small") : undefined}
+        />
       </div>
     ) : null;
   }

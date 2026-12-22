@@ -22,7 +22,9 @@ const NAMES = ["header", "footer", "first_header", "first_footer"] as const;
 
 /** Whether a fragment has nothing in it but empty paragraphs. */
 export function blank(fragment: Y.XmlFragment): boolean {
-  return fragment.toArray().every((child) => child instanceof Y.XmlElement && child.nodeName === "paragraph" && child.length === 0);
+  return fragment
+    .toArray()
+    .every((child) => child instanceof Y.XmlElement && child.nodeName === "paragraph" && child.length === 0);
 }
 
 export function differentFirst(doc: Y.Doc): boolean {

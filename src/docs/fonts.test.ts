@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fitSize, FONTS, fontNamed, fontStack, nearestWeight, resolveFont, safeFontName, shownWeight, STAND_INS, stepSize } from "./fonts.ts";
+import {
+  fitSize,
+  FONTS,
+  fontNamed,
+  fontStack,
+  nearestWeight,
+  resolveFont,
+  safeFontName,
+  shownWeight,
+  STAND_INS,
+  stepSize,
+} from "./fonts.ts";
 
 test("sizes stay within limits, to the half point", () => {
   assert.equal(fitSize(10.26), 10.5);
@@ -80,13 +91,19 @@ test("every stand-in is a font Docs has, and every font has regular", () => {
   }
   for (const font of FONTS) {
     assert.ok(font.weights.includes(400), font.name);
-    assert.deepEqual([...font.weights], [...font.weights].sort((a, b) => a - b));
+    assert.deepEqual(
+      [...font.weights],
+      [...font.weights].sort((a, b) => a - b),
+    );
   }
 });
 
 test("the menu is in order", () => {
   const names = FONTS.map((font) => font.name);
-  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
+  assert.deepEqual(
+    names,
+    [...names].sort((a, b) => a.localeCompare(b)),
+  );
 });
 
 test("pack fonts keep their names, and show in a font of their kind while away", async () => {
@@ -96,9 +113,30 @@ test("pack fonts keep their names, and show in a font of their kind while away",
     ready,
     version: 1,
     fonts: [
-      { name: "Poppins", id: "poppins", kind: "sans-serif" as const, weights: [300, 400, 700], italic: true, parts: ["latin", "devanagari"] },
-      { name: "Noto Serif JP", id: "noto-serif-jp", kind: "serif" as const, weights: [400], italic: false, parts: ["latin", "japanese"] },
-      { name: "Ma Shan Zheng", id: "ma-shan-zheng", kind: "handwriting" as const, weights: [400], italic: false, parts: ["chinese"] },
+      {
+        name: "Poppins",
+        id: "poppins",
+        kind: "sans-serif" as const,
+        weights: [300, 400, 700],
+        italic: true,
+        parts: ["latin", "devanagari"],
+      },
+      {
+        name: "Noto Serif JP",
+        id: "noto-serif-jp",
+        kind: "serif" as const,
+        weights: [400],
+        italic: false,
+        parts: ["latin", "japanese"],
+      },
+      {
+        name: "Ma Shan Zheng",
+        id: "ma-shan-zheng",
+        kind: "handwriting" as const,
+        weights: [400],
+        italic: false,
+        parts: ["chinese"],
+      },
     ],
   });
   const told: string[] = [];

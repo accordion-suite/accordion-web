@@ -242,9 +242,13 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
       // Viewers can copy too: the copy is theirs, in their own Docs.
       { label: t("docs.copyMenu"), onSelect: () => setOpen({ kind: "copy", document }) },
     ];
-    if (canChange(document.access)) entries.push({ label: t("drive.rename"), onSelect: () => setOpen({ kind: "rename", document }) });
+    if (canChange(document.access))
+      entries.push({ label: t("drive.rename"), onSelect: () => setOpen({ kind: "rename", document }) });
     if (own && top) {
-      entries.push({ label: t("docs.moveToFolder"), onSelect: () => setOpen({ kind: "move", things: [movableDocument(document, top)] }) });
+      entries.push({
+        label: t("docs.moveToFolder"),
+        onSelect: () => setOpen({ kind: "move", things: [movableDocument(document, top)] }),
+      });
       if (document.folder && document.folder !== top) {
         entries.push({ label: t("docs.removeFromFolder"), onSelect: () => void move([movableDocument(document, top)], top) });
       }
@@ -346,7 +350,9 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
         setSidebarOpen(true);
         expandSidebar();
         const places = window.document.querySelector("#sidebar");
-        (places?.querySelector<HTMLElement>('.place[aria-current="page"]') ?? places?.querySelector<HTMLElement>(".place"))?.focus();
+        (
+          places?.querySelector<HTMLElement>('.place[aria-current="page"]') ?? places?.querySelector<HTMLElement>(".place")
+        )?.focus();
         return true;
       }
       case "documents":
@@ -541,7 +547,9 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
   } else if (open?.kind === "deleteFolder") {
     const folder = open.folder;
     const within = inside(folders, folder.id);
-    const count = (documents ?? []).filter((document) => document.access === "owner" && document.folder !== null && within.has(document.folder)).length;
+    const count = (documents ?? []).filter(
+      (document) => document.access === "owner" && document.folder !== null && within.has(document.folder),
+    ).length;
     dialog = (
       <ConfirmDialog
         title={t("docs.deleteFolderTitle", { name: folder.name })}
@@ -664,7 +672,13 @@ export function DocsHome({ session, onSignOut }: { session: Session; onSignOut: 
                 ])
               }
               onMenu={(event, folder) =>
-                openMenu(event, event.currentTarget, folder.id, t("drive.actionsFor", { name: folder.name }), folderEntries(folder))
+                openMenu(
+                  event,
+                  event.currentTarget,
+                  folder.id,
+                  t("drive.actionsFor", { name: folder.name }),
+                  folderEntries(folder),
+                )
               }
             />
           )}

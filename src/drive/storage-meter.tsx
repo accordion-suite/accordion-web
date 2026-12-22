@@ -92,9 +92,7 @@ export function TypeLegend({ usage, types }: { usage: Usage; types: readonly Typ
             style={{ backgroundColor: `var(--kind-${kindOf(each.type)})` }}
             aria-hidden="true"
           />
-          <span class="storage-legend-name">
-            {(each.type && names.get(each.type)) || t("storage.otherFiles")}
-          </span>
+          <span class="storage-legend-name">{(each.type && names.get(each.type)) || t("storage.otherFiles")}</span>
           <span class="storage-legend-size">{formatSize(each.bytes)}</span>
           <span class="storage-legend-share">{formatPercent(each.bytes / whole)}</span>
         </li>

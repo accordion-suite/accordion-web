@@ -122,8 +122,7 @@ export function OAuthPage({ session, onSignOut }: { session: Session; onSignOut:
  * page's card, so moving between them doesn't jump. */
 export function OAuthDone() {
   const result = new URLSearchParams(location.search).get("result");
-  const message =
-    result === "canceled" ? t("oauth.canceled") : result === "failed" ? t("oauth.failed") : t("oauth.done");
+  const message = result === "canceled" ? t("oauth.canceled") : result === "failed" ? t("oauth.failed") : t("oauth.done");
   return (
     <main class="sign-in">
       <div class="sign-in-card">

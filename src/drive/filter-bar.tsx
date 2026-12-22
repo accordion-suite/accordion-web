@@ -11,16 +11,7 @@ import { Face } from "../shell/avatar.tsx";
 import { Menu, type MenuPlace } from "../shell/menu.tsx";
 import { navigate, useQuery } from "../shell/router.ts";
 import type { Person } from "./dialogs.tsx";
-import {
-  FILTER_NAMES,
-  type Filters,
-  ownedBy,
-  owners,
-  type PersonIndex,
-  sharedWith,
-  sharees,
-  withPerson,
-} from "./filters.ts";
+import { FILTER_NAMES, type Filters, ownedBy, owners, type PersonIndex, sharedWith, sharees, withPerson } from "./filters.ts";
 import { CheckIcon, DriveIcon, DropdownIcon, ItemIcon, SharedOutIcon } from "./icons.tsx";
 import { MODIFIED } from "./search.ts";
 import type { Item, SharedOut } from "./item.ts";

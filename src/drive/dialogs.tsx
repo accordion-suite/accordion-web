@@ -327,8 +327,7 @@ export function MoveDialog({
     location.current?.focus();
   }
 
-  const title =
-    items.length === 1 ? t("drive.moveOne", { name: items[0]!.name }) : t("drive.moveMany", { count: items.length });
+  const title = items.length === 1 ? t("drive.moveOne", { name: items[0]!.name }) : t("drive.moveMany", { count: items.length });
 
   return (
     <Dialog title={title} onClose={onClose}>
@@ -404,13 +403,7 @@ function FolderBrowser({
 
 /** Lets the reader browse to one of their folders, for a search to look
  * in it and the folders inside it. */
-export function ChooseFolderDialog({
-  onChosen,
-  onClose,
-}: {
-  onChosen: (id: string, name: string) => void;
-  onClose: () => void;
-}) {
+export function ChooseFolderDialog({ onChosen, onClose }: { onChosen: (id: string, name: string) => void; onClose: () => void }) {
   const [at, setAt] = useState<string | null>(null);
   const [shown, setShown] = useState<Place | null>(null);
   const [error, setError] = useState("");
@@ -551,9 +544,7 @@ export function VersionsDialog({
   const [naming, setNaming] = useState<{ id: string; name: string } | null>(null);
 
   useEffect(() => {
-    api<Version[]>("GET", `/api/drive/items/${item.id}/versions`).then(setVersions, (problem) =>
-      setError(message(problem)),
-    );
+    api<Version[]>("GET", `/api/drive/items/${item.id}/versions`).then(setVersions, (problem) => setError(message(problem)));
   }, [item.id]);
 
   async function saveName(event: TargetedSubmitEvent<HTMLFormElement>) {

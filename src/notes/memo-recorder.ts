@@ -79,7 +79,11 @@ export class Recording {
       throw new RecordingError("notes.cantRecord");
     }
     try {
-      return new Recording(new MediaRecorder(stream, { mimeType: format.type, audioBitsPerSecond: BITS_PER_SECOND }), stream, format);
+      return new Recording(
+        new MediaRecorder(stream, { mimeType: format.type, audioBitsPerSecond: BITS_PER_SECOND }),
+        stream,
+        format,
+      );
     } catch {
       stream.getTracks().forEach((track) => track.stop());
       throw new RecordingError("notes.cantRecord");
@@ -196,7 +200,7 @@ export function webmWithDuration(head: Uint8Array, ms: number): Uint8Array | nul
     }
     if (end > head.length) return null;
     let scale = 1_000_000;
-    for (let child = element.start; child < end; ) {
+    for (let child = element.start; child < end;) {
       const inner = header(head, child);
       if (!inner || inner.size === null) return null;
       if (inner.id === DURATION) return null;

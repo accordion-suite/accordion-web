@@ -184,7 +184,9 @@ export function pagesPlugin(
       apply(tr: Transaction, before: PagesState, _old: EditorState, state: EditorState): PagesState {
         const meta = tr.getMeta(key) as Meta | undefined;
         if (meta && "geometry" in meta) {
-          return meta.geometry ? { ...before, geometry: meta.geometry } : { ...before, geometry: null, breaks: [], decorations: DecorationSet.empty };
+          return meta.geometry
+            ? { ...before, geometry: meta.geometry }
+            : { ...before, geometry: null, breaks: [], decorations: DecorationSet.empty };
         }
         if (meta && "parts" in meta) return { ...before, parts: meta.parts };
         if (meta && "editing" in meta) return { ...before, editing: meta.editing };
@@ -589,7 +591,13 @@ class PagesView {
       return;
     }
     const rule = (this.endnotes.firstElementChild as HTMLElement | null) ?? noteRule(this.mount.ownerDocument);
-    setChildren(this.endnotes, [rule, ...this.rows(footnotes, footnotes.map((_, index) => index))]);
+    setChildren(this.endnotes, [
+      rule,
+      ...this.rows(
+        footnotes,
+        footnotes.map((_, index) => index),
+      ),
+    ]);
   }
 
   private clear() {
@@ -654,7 +662,15 @@ class PagesView {
       (["header", "footer"] as const).forEach((kind, side) => {
         const margin = side === 0 ? zone.head : zone.foot;
         const first = parts?.differentFirst && sheet === 0;
-        const node = !parts ? null : kind === "header" ? (first ? parts.firstHeader : parts.header) : first ? parts.firstFooter : parts.footer;
+        const node = !parts
+          ? null
+          : kind === "header"
+            ? first
+              ? parts.firstHeader
+              : parts.header
+            : first
+              ? parts.firstFooter
+              : parts.footer;
         const open = editing?.kind === kind && editing.sheet === sheet;
         margin.classList.toggle("editing", open);
         margin.style.setProperty("--docs-part-left", `${geometry.margins[3]}px`);
@@ -680,7 +696,12 @@ class PagesView {
     };
     const measured = {
       first: [size(this.zones[0], 0), size(this.zones[0], 1)],
-      other: this.zones.length > 1 ? [size(this.zones[1], 0), size(this.zones[1], 1)] : parts?.differentFirst ? this.measured.other : [size(this.zones[0], 0), size(this.zones[0], 1)],
+      other:
+        this.zones.length > 1
+          ? [size(this.zones[1], 0), size(this.zones[1], 1)]
+          : parts?.differentFirst
+            ? this.measured.other
+            : [size(this.zones[0], 0), size(this.zones[0], 1)],
     };
     const moved = [...measured.first, ...measured.other].some(
       (value, index) => Math.abs(value - [...this.measured.first, ...this.measured.other][index]!) > 0.5,
@@ -1001,7 +1022,10 @@ function paginate(view: EditorView, geometry: Geometry, frame: Frame, footnotes:
       lines.forEach((line, index) => {
         unit(
           line.bottom,
-          () => (index === 0 ? { anchors: [hoist(doc, pos)], top } : { anchors: [{ kind: "inline", pos: lineStart(view, line) }], top: line.top }),
+          () =>
+            index === 0
+              ? { anchors: [hoist(doc, pos)], top }
+              : { anchors: [{ kind: "inline", pos: lineStart(view, line) }], top: line.top },
           lineNotes[index],
         );
       });
@@ -1095,7 +1119,11 @@ function paginate(view: EditorView, geometry: Geometry, frame: Frame, footnotes:
     if (forced || (placed && firstBottom + reserve(firstNotes) > limit + 0.5)) {
       const starts = cells.map((flow) => (tableStart ? tableStart.top : flow.units[0]!.top - flow.padding));
       if (tableStart) newPage(tableStart.anchors, tableStart.top);
-      else newPage(cells.map((flow) => flow.units[0]!.anchor), Math.min(...starts));
+      else
+        newPage(
+          cells.map((flow) => flow.units[0]!.anchor),
+          Math.min(...starts),
+        );
       // A heading kept with the table moves the page's start up to it.
       const shift = limit - room(breaks.length) - Math.min(...starts);
       starts.forEach((start, index) => {
@@ -1161,7 +1189,10 @@ function paginate(view: EditorView, geometry: Geometry, frame: Frame, footnotes:
 }
 
 function isHeading(node: Node): boolean {
-  return node.type.name === "heading" || (node.type.name === "paragraph" && (node.attrs["kind"] === "title" || node.attrs["kind"] === "subtitle"));
+  return (
+    node.type.name === "heading" ||
+    (node.type.name === "paragraph" && (node.attrs["kind"] === "title" || node.attrs["kind"] === "subtitle"))
+  );
 }
 
 function marginTop(element: HTMLElement): number {
@@ -1293,7 +1324,8 @@ function textLines(element: HTMLElement, free: (y: number) => number): Line[] {
       if (node.nodeType === 1) {
         const child = node as HTMLElement;
         // Spacers, others' carets, and widgets aren't the text.
-        const skip = child.classList.contains("docs-spacer") || child.classList.contains("docs-caret") || child.contentEditable === "false";
+        const skip =
+          child.classList.contains("docs-spacer") || child.classList.contains("docs-caret") || child.contentEditable === "false";
         if (skip) return 2; // rejected, with what's in it
         return 1;
       }

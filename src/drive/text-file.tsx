@@ -36,8 +36,7 @@ const shownAsText = new Set<string>();
 export function isText(file: Item): boolean {
   const named = TEXT_NAME.test(file.name) || languageOfName(file.name) !== null;
   const text =
-    shownAsText.has(file.id) ||
-    (file.preview === null && (file.thumbnail === "text" || (named && file.thumbnail !== "picture")));
+    shownAsText.has(file.id) || (file.preview === null && (file.thumbnail === "text" || (named && file.thumbnail !== "picture")));
   if (text) shownAsText.add(file.id);
   return text;
 }
@@ -153,21 +152,16 @@ export function TextFile({
     );
   }
   if (editing && loaded.utf8 && !loaded.cut) {
-    return (
-      <Editor
-        file={file}
-        loaded={loaded}
-        markdown={markdown}
-        onSaved={setLoaded}
-        onStop={onStop}
-        onDirty={onDirty}
-      />
-    );
+    return <Editor file={file} loaded={loaded} markdown={markdown} onSaved={setLoaded} onStop={onStop} onDirty={onDirty} />;
   }
   return (
     <div class="viewer-body">
       <div class="viewer-text">
-        {editing && <p class="viewer-text-cut" role="alert">{t("editor.notUtf8", { name: file.name })}</p>}
+        {editing && (
+          <p class="viewer-text-cut" role="alert">
+            {t("editor.notUtf8", { name: file.name })}
+          </p>
+        )}
         {loaded.cut && <p class="viewer-text-cut">{t("viewer.textCut", { size: formatSize(TEXT_LIMIT) })}</p>}
         {markdown ? (
           <div class="text-page">
@@ -183,7 +177,8 @@ export function TextFile({
   );
 }
 
-type Status = { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "changed" } | { kind: "failed"; message: string };
+type Status =
+  { kind: "idle" } | { kind: "saving" } | { kind: "saved" } | { kind: "changed" } | { kind: "failed"; message: string };
 
 function Editor({
   file,

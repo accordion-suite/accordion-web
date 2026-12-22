@@ -94,12 +94,7 @@ test("numbers an upload that meets an item of the other kind, even when replacin
 
 test("replacing adds to the folder that's there", async () => {
   const folders = new FakeFolders();
-  const placed = await placeTree(
-    TOP,
-    tree([["Photos", "Beach.jpg"], ["Photos", "2026", "c.jpg"], ["Notes.txt"]]),
-    true,
-    folders,
-  );
+  const placed = await placeTree(TOP, tree([["Photos", "Beach.jpg"], ["Photos", "2026", "c.jpg"], ["Notes.txt"]]), true, folders);
   // "2026" in Photos is a file, so the folder takes a free name.
   assert.deepEqual(folders.made, ["photos/2026 (1)"]);
   assert.deepEqual(names(placed), ["photos/Beach.jpg", "id-1/c.jpg", "top/Notes.txt"]);

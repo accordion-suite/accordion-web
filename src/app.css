@@ -917,13 +917,15 @@
 
 /* Crosshatch. */
 :root[data-vision="friendly"] :is(.note-green, .storage-design) {
-  --pattern: repeating-linear-gradient(45deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px),
+  --pattern:
+    repeating-linear-gradient(45deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px),
     repeating-linear-gradient(-45deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px);
 }
 
 /* Grid. */
 :root[data-vision="friendly"] :is(.note-dark-blue, .storage-spreadsheet) {
-  --pattern: repeating-linear-gradient(0deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px),
+  --pattern:
+    repeating-linear-gradient(0deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px),
     repeating-linear-gradient(90deg, var(--pattern-ink) 0 1.5px, transparent 1.5px 7px);
 }
 
@@ -947,7 +949,8 @@
 
 /* Zigzag. */
 :root[data-vision="friendly"] :is(.note-brown, .storage-archive) {
-  --pattern: linear-gradient(135deg, var(--pattern-ink) 25%, transparent 25%),
+  --pattern:
+    linear-gradient(135deg, var(--pattern-ink) 25%, transparent 25%),
     linear-gradient(225deg, var(--pattern-ink) 25%, transparent 25%);
   --pattern-size: 8px 8px;
   --pattern-position: -4px 0;
@@ -1017,7 +1020,9 @@
 
 body {
   margin: 0;
-  font: 15px/1.5 system-ui, sans-serif;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
   color: var(--text);
   background: var(--page);
 }
@@ -3056,7 +3061,9 @@ table.items .more-cell {
   justify-self: stretch;
   padding: 10px 12px;
   overflow: hidden;
-  font: 0.625rem/1.4 system-ui, sans-serif;
+  font:
+    0.625rem/1.4 system-ui,
+    sans-serif;
   color: var(--text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -5594,17 +5601,39 @@ dialog.shortcuts .search:focus-within {
 /* Notes (decision 31): cards in columns, as in Google Keep, the box that
    takes a note, and the dialog that edits one. Each color sets --note-bg,
    which cards, the box, the dialog, and the color menu's swatches use. */
-.note-red { --note-bg: var(--note-red); }
-.note-orange { --note-bg: var(--note-orange); }
-.note-yellow { --note-bg: var(--note-yellow); }
-.note-green { --note-bg: var(--note-green); }
-.note-teal { --note-bg: var(--note-teal); }
-.note-blue { --note-bg: var(--note-blue); }
-.note-dark-blue { --note-bg: var(--note-dark-blue); }
-.note-purple { --note-bg: var(--note-purple); }
-.note-pink { --note-bg: var(--note-pink); }
-.note-brown { --note-bg: var(--note-brown); }
-.note-gray { --note-bg: var(--note-gray); }
+.note-red {
+  --note-bg: var(--note-red);
+}
+.note-orange {
+  --note-bg: var(--note-orange);
+}
+.note-yellow {
+  --note-bg: var(--note-yellow);
+}
+.note-green {
+  --note-bg: var(--note-green);
+}
+.note-teal {
+  --note-bg: var(--note-teal);
+}
+.note-blue {
+  --note-bg: var(--note-blue);
+}
+.note-dark-blue {
+  --note-bg: var(--note-dark-blue);
+}
+.note-purple {
+  --note-bg: var(--note-purple);
+}
+.note-pink {
+  --note-bg: var(--note-pink);
+}
+.note-brown {
+  --note-bg: var(--note-brown);
+}
+.note-gray {
+  --note-bg: var(--note-gray);
+}
 
 .note-swatch {
   display: block;
@@ -7979,10 +8008,18 @@ table.docs-list tbody tr.menu-open {
   color: var(--text);
 }
 
-.docs-outline .level-3 { padding-left: 12px; }
-.docs-outline .level-4 { padding-left: 24px; }
-.docs-outline .level-5 { padding-left: 36px; }
-.docs-outline .level-6 { padding-left: 48px; }
+.docs-outline .level-3 {
+  padding-left: 12px;
+}
+.docs-outline .level-4 {
+  padding-left: 24px;
+}
+.docs-outline .level-5 {
+  padding-left: 36px;
+}
+.docs-outline .level-6 {
+  padding-left: 48px;
+}
 
 /* Headings land under the toolbar when the outline scrolls to them. */
 .docs-text > h1,
@@ -8326,7 +8363,9 @@ table.docs-list tbody tr.menu-open {
 }
 
 .docs-sheet {
-  box-shadow: 0 0 0 1px var(--border), var(--shadow);
+  box-shadow:
+    0 0 0 1px var(--border),
+    var(--shadow);
 }
 
 .docs-sheet-gap {
@@ -8412,7 +8451,9 @@ table.docs-list tbody tr.menu-open {
   display: flex;
   align-items: center;
   gap: 16px;
-  font: 13px/1.4 system-ui, sans-serif;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
   color: #444746;
   white-space: nowrap;
 }
@@ -8484,7 +8525,9 @@ table.docs-list tbody tr.menu-open {
   position: absolute;
   padding-top: 10px;
   color: #1f1f1f;
-  font: 10pt/1.15 "Arimo", sans-serif;
+  font:
+    10pt/1.15 "Arimo",
+    sans-serif;
   white-space: pre-wrap;
   word-wrap: break-word;
   pointer-events: auto;
@@ -8543,7 +8586,9 @@ table.docs-list tbody tr.menu-open {
 .docs-text {
   min-height: 600px;
   outline: none;
-  font: 11pt/1.3225 "Arimo", sans-serif;
+  font:
+    11pt/1.3225 "Arimo",
+    sans-serif;
   white-space: pre-wrap;
   word-wrap: break-word;
   /* Pages break where the editor breaks them (pages.ts), so printing
@@ -8625,7 +8670,9 @@ table.docs-list tbody tr.menu-open {
   position: relative;
   top: -0.75em;
   padding: 0 8px;
-  font: 12px/1.5 system-ui, sans-serif;
+  font:
+    12px/1.5 system-ui,
+    sans-serif;
   color: #5f6368;
   background: #fff;
 }
@@ -9174,14 +9221,30 @@ strong [data-weight="600"] {
   animation: remote-caret-name 3s forwards;
 }
 
-.docs-color-0 { background: color-mix(in srgb, var(--caret-0) 20%, transparent); }
-.docs-color-1 { background: color-mix(in srgb, var(--caret-1) 20%, transparent); }
-.docs-color-2 { background: color-mix(in srgb, var(--caret-2) 20%, transparent); }
-.docs-color-3 { background: color-mix(in srgb, var(--caret-3) 20%, transparent); }
-.docs-color-4 { background: color-mix(in srgb, var(--caret-4) 20%, transparent); }
-.docs-color-5 { background: color-mix(in srgb, var(--caret-5) 20%, transparent); }
-.docs-color-6 { background: color-mix(in srgb, var(--caret-6) 20%, transparent); }
-.docs-color-7 { background: color-mix(in srgb, var(--caret-7) 20%, transparent); }
+.docs-color-0 {
+  background: color-mix(in srgb, var(--caret-0) 20%, transparent);
+}
+.docs-color-1 {
+  background: color-mix(in srgb, var(--caret-1) 20%, transparent);
+}
+.docs-color-2 {
+  background: color-mix(in srgb, var(--caret-2) 20%, transparent);
+}
+.docs-color-3 {
+  background: color-mix(in srgb, var(--caret-3) 20%, transparent);
+}
+.docs-color-4 {
+  background: color-mix(in srgb, var(--caret-4) 20%, transparent);
+}
+.docs-color-5 {
+  background: color-mix(in srgb, var(--caret-5) 20%, transparent);
+}
+.docs-color-6 {
+  background: color-mix(in srgb, var(--caret-6) 20%, transparent);
+}
+.docs-color-7 {
+  background: color-mix(in srgb, var(--caret-7) 20%, transparent);
+}
 
 /* A caret's name fades so it doesn't cover the text; pointing at the caret
    shows it again, so its color is never the only way to tell whose it is
@@ -10028,7 +10091,6 @@ label.choice.docs-history-named {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-
 
 /* Pictures (decision 37): the reader's own on Account, and someone's in
    People's Change picture. */

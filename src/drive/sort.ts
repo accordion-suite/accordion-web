@@ -69,10 +69,7 @@ export function sortItems<T extends Item | Found>(items: readonly T[], sort: Sor
     }
   };
   return [...items].sort(
-    (a, b) =>
-      Number(a.kind === "file") - Number(b.kind === "file") ||
-      direction * compare(a, b) ||
-      names.compare(a.name, b.name),
+    (a, b) => Number(a.kind === "file") - Number(b.kind === "file") || direction * compare(a, b) || names.compare(a.name, b.name),
   );
 }
 

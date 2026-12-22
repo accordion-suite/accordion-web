@@ -39,31 +39,31 @@ export function SignIn({ onSignedIn }: { onSignedIn: (session: Session) => void 
         <PageTitle bare>{t("signIn.title", { server })}</PageTitle>
         <p class="hint">{t("signIn.intro")}</p>
         <form onSubmit={submit}>
-        <label for="username">{t("signIn.username")}</label>
-        <input
-          id="username"
-          autocomplete="username"
-          autocapitalize="none"
-          spellcheck={false}
-          required
-          value={username}
-          onInput={(event) => setUsername(event.currentTarget.value)}
-        />
-        <label for="password">{t("signIn.password")}</label>
-        <input
-          id="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          value={password}
-          onInput={(event) => setPassword(event.currentTarget.value)}
-        />
-        <p class="error" role="alert">
-          {error}
-        </p>
-        <button type="submit" class="wide" disabled={busy}>
-          {t("signIn.submit")}
-        </button>
+          <label for="username">{t("signIn.username")}</label>
+          <input
+            id="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck={false}
+            required
+            value={username}
+            onInput={(event) => setUsername(event.currentTarget.value)}
+          />
+          <label for="password">{t("signIn.password")}</label>
+          <input
+            id="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            value={password}
+            onInput={(event) => setPassword(event.currentTarget.value)}
+          />
+          <p class="error" role="alert">
+            {error}
+          </p>
+          <button type="submit" class="wide" disabled={busy}>
+            {t("signIn.submit")}
+          </button>
         </form>
       </div>
     </main>

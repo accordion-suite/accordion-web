@@ -87,7 +87,11 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <DocsPage key={id} />;
     case "devices":
       return (
-        <DevicesPage key={id} username={session.user.username} admin={(session.user.role === "owner" || session.user.role === "admin") && session.admin_pages} />
+        <DevicesPage
+          key={id}
+          username={session.user.username}
+          admin={(session.user.role === "owner" || session.user.role === "admin") && session.admin_pages}
+        />
       );
     case "import":
       return <ImportPage key={id} />;

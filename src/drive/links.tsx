@@ -64,9 +64,7 @@ const EXPIRES_NAMES = {
 export function linkFacts(link: Link): string {
   const facts = [
     t(link.kind === "upload" ? "links.takesFiles" : link.kind === "both" ? "links.viewsAndTakesFiles" : "links.viewOnly"),
-    link.expires_at
-      ? t("links.expiresOn", { day: formatDay(link.expires_at) })
-      : t("links.neverExpires"),
+    link.expires_at ? t("links.expiresOn", { day: formatDay(link.expires_at) }) : t("links.neverExpires"),
   ];
   if (link.password) facts.push(t("links.hasPassword"));
   if (link.review) facts.push(t("links.reviewsFiles"));
@@ -168,33 +166,31 @@ export function LinksSection({ item, onChanged }: { item: Item; onChanged: () =>
       <h3 class="share-heading">{t("links.title")}</h3>
       <p class="hint">{t(item.kind === "folder" ? "links.helpFolder" : "links.help")}</p>
       {made && <MadeLink url={made} />}
-      {links === null ? (
-        !error && <p class="loading">{t("shell.loading")}</p>
-      ) : (
-        links.length > 0 && (
-          <ul class="share-people">
-            {links.map((link) => (
-              <li key={link.id}>
-                <span class="share-name">
-                  <span>{link.note || t("links.unnamed", { name: link.made_by_name })}</span>
-                  <span class="share-username">{linkFacts(link)}</span>
-                </span>
-                {link.removable && (
-                  <button
-                    type="button"
-                    class="secondary"
-                    disabled={busy}
-                    aria-label={t("links.removeNamed", { name: link.note || t("links.thisLink") })}
-                    onClick={() => void remove(link)}
-                  >
-                    {t("share.remove")}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )
-      )}
+      {links === null
+        ? !error && <p class="loading">{t("shell.loading")}</p>
+        : links.length > 0 && (
+            <ul class="share-people">
+              {links.map((link) => (
+                <li key={link.id}>
+                  <span class="share-name">
+                    <span>{link.note || t("links.unnamed", { name: link.made_by_name })}</span>
+                    <span class="share-username">{linkFacts(link)}</span>
+                  </span>
+                  {link.removable && (
+                    <button
+                      type="button"
+                      class="secondary"
+                      disabled={busy}
+                      aria-label={t("links.removeNamed", { name: link.note || t("links.thisLink") })}
+                      onClick={() => void remove(link)}
+                    >
+                      {t("share.remove")}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
       {making ? (
         <form class="link-form" onSubmit={make} noValidate>
           {folder && (

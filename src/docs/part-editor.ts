@@ -45,7 +45,9 @@ export class PartEditor {
     bar.className = "docs-part-bar";
     const label = document.createElement("span");
     label.className = "docs-part-label";
-    label.textContent = t(first ? (kind === "header" ? "docs.firstHeader" : "docs.firstFooter") : kind === "header" ? "docs.header" : "docs.footer");
+    label.textContent = t(
+      first ? (kind === "header" ? "docs.firstHeader" : "docs.firstFooter") : kind === "header" ? "docs.header" : "docs.footer",
+    );
     const choice = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";

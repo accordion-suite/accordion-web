@@ -286,7 +286,7 @@ const runLength = (text: string, at: number, char: string) => {
 /** Where the code span opened by the backticks at `at` ends, or -1. */
 function codeEnd(text: string, at: number): number {
   const run = runLength(text, at, "`");
-  for (let i = at + run; i < text.length; ) {
+  for (let i = at + run; i < text.length;) {
     if (text[i] !== "`") {
       i++;
       continue;
@@ -458,7 +458,7 @@ function emphasis(source: string, at: number): { node: Inline; end: number } | n
   // An opener comes before a word, and an underscore not inside one, so
   // names like snake_case stay as they are.
   if (space(source[at + run]) || (char === "_" && wordy(source[at - 1]))) return null;
-  for (let i = at + run; i < source.length; ) {
+  for (let i = at + run; i < source.length;) {
     const current = source[i]!;
     if (current === "\\") {
       i += 2;
@@ -474,8 +474,7 @@ function emphasis(source: string, at: number): { node: Inline; end: number } | n
       continue;
     }
     const length = runLength(source, i, char);
-    const closes =
-      length === run && !space(source[i - 1]) && !(char === "_" && wordy(source[i + length])) && i > at + run;
+    const closes = length === run && !space(source[i - 1]) && !(char === "_" && wordy(source[i + length])) && i > at + run;
     if (closes) {
       const children = inlines(source.slice(at + run, i));
       const node: Inline =
@@ -512,9 +511,10 @@ function linkAt(source: string, at: number): { label: string; href: string; end:
   }
   if (close < 0 || source[close + 1] !== "(") return null;
   const rest = source.slice(close + 2);
-  const found = /^[ \t\n]*(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*))(?:[ \t\n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t\n]*\)/.exec(
-    rest,
-  );
+  const found =
+    /^[ \t\n]*(?:<([^<>\n]*)>|((?:[^\s()\\]|\\.|\((?:[^\s()\\]|\\.)*\))*))(?:[ \t\n]+(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\((?:[^()\\]|\\.)*\)))?[ \t\n]*\)/.exec(
+      rest,
+    );
   if (!found) return null;
   const href = (found[1] ?? found[2] ?? "").replace(/\\([!-/:-@[-`{-~])/g, "$1");
   return { label: source.slice(at + 1, close), href, end: close + 2 + found[0].length };

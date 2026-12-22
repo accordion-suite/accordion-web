@@ -16,13 +16,7 @@
 // folder that is with `useTarget`. Files dropped on a folder's page, or on
 // Home, upload there too.
 
-import type {
-  ComponentChildren,
-  TargetedDragEvent,
-  TargetedEvent,
-  TargetedKeyboardEvent,
-  TargetedMouseEvent,
-} from "preact";
+import type { ComponentChildren, TargetedDragEvent, TargetedEvent, TargetedKeyboardEvent, TargetedMouseEvent } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 
@@ -267,9 +261,7 @@ export function DriveLayout({
   }, [modules]);
 
   useEffect(() => {
-    api<Item>("GET", "/api/drive/top").then(setTop, (problem: Error) =>
-      notify({ message: problem.message, problem: true }),
-    );
+    api<Item>("GET", "/api/drive/top").then(setTop, (problem: Error) => notify({ message: problem.message, problem: true }));
     // Lists show a file as soon as its upload finishes.
     return uploads.onFinished(() => announceChange());
   }, []);
@@ -397,8 +389,7 @@ export function DriveLayout({
       place?.focus();
     } else if (shortcut === "g i") {
       const list = document.querySelector(".item-list");
-      const item =
-        list?.querySelector<HTMLElement>(".selected [data-open]") ?? list?.querySelector<HTMLElement>("[data-open]");
+      const item = list?.querySelector<HTMLElement>(".selected [data-open]") ?? list?.querySelector<HTMLElement>("[data-open]");
       item?.focus();
     } else if (shortcut === "g d") {
       if (!detailsOffered) return false;
@@ -648,8 +639,7 @@ export function DriveLayout({
     select: setSelection,
     setPageItem,
     offerDetails: setDetailsOffered,
-    folderMenu: (folder, event) =>
-      folder.parent === null ? openNewMenu(folder, event) : openFolderMenu(folder, event),
+    folderMenu: (folder, event) => (folder.parent === null ? openNewMenu(folder, event) : openFolderMenu(folder, event)),
     menuOn: folderMenu?.folder.id ?? menu?.into?.id ?? null,
     modules: modulesOn(session),
   };
@@ -673,9 +663,7 @@ export function DriveLayout({
             class="new-button"
             aria-haspopup="menu"
             aria-expanded={menu !== null && !menu.into}
-            onClick={(event) =>
-              setMenu({ place: { under: event.currentTarget }, byKeyboard: event.detail === 0 })
-            }
+            onClick={(event) => setMenu({ place: { under: event.currentTarget }, byKeyboard: event.detail === 0 })}
           >
             <PlusIcon />
             {t("drive.new")}
@@ -726,12 +714,7 @@ export function DriveLayout({
             >
               {t("sharedByMe.title")}
             </Place>
-            <Place
-              href="/drive/shared"
-              current={path === "/drive/shared"}
-              icon={<PeopleIcon />}
-              count={sharedCounts.withMe}
-            >
+            <Place href="/drive/shared" current={path === "/drive/shared"} icon={<PeopleIcon />} count={sharedCounts.withMe}>
               {t("shared.title")}
             </Place>
             <Place href="/drive/starred" current={path === "/drive/starred"} icon={<StarIcon />}>
@@ -780,14 +763,7 @@ export function DriveLayout({
           onChange={(event) => chosen(event, true)}
         />
         <div class="notice-area" role="status">
-          {notice && !notice.problem && (
-            <NoticeBar
-              notice={notice}
-              onUndo={undo}
-              onRedo={redo}
-              onClose={() => notify(null)}
-            />
-          )}
+          {notice && !notice.problem && <NoticeBar notice={notice} onUndo={undo} onRedo={redo} onClose={() => notify(null)} />}
         </div>
         <div class="notice-area" role="alert">
           {notice?.problem && <NoticeBar notice={notice} onClose={() => notify(null)} />}
@@ -1038,9 +1014,7 @@ function FolderTree({
     api<Item[]>("GET", `/api/drive/items/${parent}/children`).then(
       (children) => {
         const collator = new Intl.Collator(undefined, { numeric: true });
-        setFolders(
-          children.filter((child) => child.kind === "folder").sort((a, b) => collator.compare(a.name, b.name)),
-        );
+        setFolders(children.filter((child) => child.kind === "folder").sort((a, b) => collator.compare(a.name, b.name)));
       },
       // The sidebar does without what it can't load. The page says what
       // went wrong.
@@ -1098,14 +1072,7 @@ function FolderTree({
               </a>
             </div>
             {open && (
-              <FolderTree
-                parent={folder.id}
-                trail={trail}
-                current={current}
-                depth={depth + 1}
-                menuOn={menuOn}
-                onMenu={onMenu}
-              />
+              <FolderTree parent={folder.id} trail={trail} current={current} depth={depth + 1} menuOn={menuOn} onMenu={onMenu} />
             )}
           </li>
         );
@@ -1122,8 +1089,14 @@ function useSharedCounts(): { byMe: number | null; withMe: number | null } {
   const [withMe, setWithMe] = useState<number | null>(null);
   const load = () => {
     // A count that doesn't load is left out. The page says what went wrong.
-    api<unknown[]>("GET", "/api/drive/shared-by-me").then((items) => setByMe(items.length), () => undefined);
-    api<unknown[]>("GET", "/api/drive/shared").then((items) => setWithMe(items.length), () => undefined);
+    api<unknown[]>("GET", "/api/drive/shared-by-me").then(
+      (items) => setByMe(items.length),
+      () => undefined,
+    );
+    api<unknown[]>("GET", "/api/drive/shared").then(
+      (items) => setWithMe(items.length),
+      () => undefined,
+    );
   };
   useEffect(load, []);
   useChanges(load);

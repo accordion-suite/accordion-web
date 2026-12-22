@@ -7,7 +7,10 @@ test("records in the first format the browser has", () => {
   assert.equal(recordingFormat(() => true)?.extension, "webm");
   assert.equal(recordingFormat((type) => type === "audio/mp4")?.extension, "m4a");
   assert.equal(recordingFormat((type) => type.startsWith("audio/ogg"))?.extension, "ogg");
-  assert.equal(recordingFormat(() => false), null);
+  assert.equal(
+    recordingFormat(() => false),
+    null,
+  );
 });
 
 /** The start of a WebM file laid out as Chrome records one: the EBML

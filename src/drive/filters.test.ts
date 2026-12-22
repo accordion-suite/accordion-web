@@ -78,10 +78,22 @@ test("Shared by me filters by who an item is shared with", () => {
     shared_with: people.map(([username, display_name]) => ({ user: username, username, display_name, level: "viewer" as const })),
     shared_at: "2026-10-01T09:00:00Z",
   });
-  const items = [out("a.txt", [["sam", "Sam Rivera"]]), out("b.txt", [["kim", "Kim Lee"], ["sam", "Sam Rivera"]])];
+  const items = [
+    out("a.txt", [["sam", "Sam Rivera"]]),
+    out("b.txt", [
+      ["kim", "Kim Lee"],
+      ["sam", "Sam Rivera"],
+    ]),
+  ];
   const filters = { type: "", people: sharedWith("kim"), modified: "", source: "" };
-  assert.deepEqual(items.filter((one) => matches(one, filters)).map((one) => one.name), ["b.txt"]);
-  assert.deepEqual(sharees(items), [["kim", "Kim Lee"], ["sam", "Sam Rivera"]]);
+  assert.deepEqual(
+    items.filter((one) => matches(one, filters)).map((one) => one.name),
+    ["b.txt"],
+  );
+  assert.deepEqual(sharees(items), [
+    ["kim", "Kim Lee"],
+    ["sam", "Sam Rivera"],
+  ]);
 });
 
 test("a person keeps what they own and what the reader shared with them", () => {
@@ -94,7 +106,10 @@ test("a person keeps what they own and what the reader shared with them", () => 
   // Until who they are has loaded, nothing matches, rather than everything.
   assert.deepEqual(kept({ people: withPerson("sam") }), []);
   const kim = { username: "kim", name: "Kim Lee", shared: new Set<string>() };
-  assert.deepEqual(ALL.filter((one) => matches(one, filters, NOW, "modified", kim)), []);
+  assert.deepEqual(
+    ALL.filter((one) => matches(one, filters, NOW, "modified", kim)),
+    [],
+  );
 });
 
 test("in the trash, the date is when an item was deleted", () => {

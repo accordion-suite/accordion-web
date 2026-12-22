@@ -32,8 +32,7 @@ export function TrashPage() {
         setItems(found);
         setError("");
       },
-      (failure: Error) =>
-        items ? drive.notify({ message: failure.message, problem: true }) : setError(failure.message),
+      (failure: Error) => (items ? drive.notify({ message: failure.message, problem: true }) : setError(failure.message)),
     );
   }
 
@@ -69,11 +68,7 @@ export function TrashPage() {
   const summary = (retention || (items && items.length > 0)) && (
     <div class="banner action-banner">
       {retention && (
-        <p>
-          {retention === "unknown"
-            ? t("trash.explainUnknown")
-            : t("trash.explain", { time: keptFor(retention.trash_days) })}
-        </p>
+        <p>{retention === "unknown" ? t("trash.explainUnknown") : t("trash.explain", { time: keptFor(retention.trash_days) })}</p>
       )}
       {items && items.length > 0 && (
         <button type="button" class="secondary" onClick={() => setConfirming({ kind: "all" })}>
@@ -113,16 +108,10 @@ export function TrashPage() {
       {confirming?.kind === "items" && (
         <ConfirmDialog
           title={
-            only
-              ? t("trash.deleteTitle", { name: only.name })
-              : t("trash.deleteManyTitle", { count: confirming.items.length })
+            only ? t("trash.deleteTitle", { name: only.name }) : t("trash.deleteManyTitle", { count: confirming.items.length })
           }
           body={
-            !only
-              ? t("trash.deleteManyBody")
-              : only.kind === "folder"
-                ? t("trash.deleteFolderBody")
-                : t("trash.deleteFileBody")
+            !only ? t("trash.deleteManyBody") : only.kind === "folder" ? t("trash.deleteFolderBody") : t("trash.deleteFileBody")
           }
           confirm={t("trash.delete")}
           onConfirm={async () => {

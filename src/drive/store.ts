@@ -219,7 +219,7 @@ async function folder(id: string): Promise<Item> {
 export async function pathTo(item: Item): Promise<Item[]> {
   folders.set(item.id, item);
   const path = [item];
-  for (let at = item; at.parent !== null; ) {
+  for (let at = item; at.parent !== null;) {
     try {
       at = await folder(at.parent);
     } catch (problem) {

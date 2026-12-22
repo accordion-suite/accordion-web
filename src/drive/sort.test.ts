@@ -122,7 +122,12 @@ test("someone else's items sort by their owner first", () => {
 test("Shared by me sorts by who has each item and when it was shared", () => {
   const shared = (name: string, people: string[], at: string) => ({
     ...item(name, "file", "2026-10-01T09:00:00Z", 1),
-    shared_with: people.map((display_name) => ({ user: display_name, username: display_name, display_name, level: "viewer" as const })),
+    shared_with: people.map((display_name) => ({
+      user: display_name,
+      username: display_name,
+      display_name,
+      level: "viewer" as const,
+    })),
     shared_at: at,
   });
   const items = [

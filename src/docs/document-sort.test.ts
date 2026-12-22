@@ -14,7 +14,8 @@ const DOCUMENTS = [
   document("Agenda.html", "2026-12-04T09:00:00Z", "Sam"),
 ];
 
-const order = (sort: Parameters<typeof sortDocuments>[1]) => sortDocuments(DOCUMENTS, sort).map((one) => one.name.replace(".html", ""));
+const order = (sort: Parameters<typeof sortDocuments>[1]) =>
+  sortDocuments(DOCUMENTS, sort).map((one) => one.name.replace(".html", ""));
 
 test("documents sort by when they changed, newest first at first", () => {
   assert.deepEqual(order(NEWEST_FIRST), ["Agenda", "Plan 10", "Plan 2", "budget"]);

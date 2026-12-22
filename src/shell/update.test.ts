@@ -17,10 +17,7 @@ function page(script: string, style: string): string {
 }
 
 test("reads the script and styles a page loads", () => {
-  assert.equal(
-    assetsOf(page("/app/main-2A54ABZ7.js", "/app/main-ORCARX5M.css")),
-    "/app/main-2A54ABZ7.js /app/main-ORCARX5M.css",
-  );
+  assert.equal(assetsOf(page("/app/main-2A54ABZ7.js", "/app/main-ORCARX5M.css")), "/app/main-2A54ABZ7.js /app/main-ORCARX5M.css");
 });
 
 test("tells pages with new code apart", () => {

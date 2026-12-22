@@ -4,7 +4,15 @@
 // server doesn't know is left out of the file, and one the editor doesn't
 // know is dropped from the document.
 
-import { type Attrs, type DOMOutputSpec, type MarkSpec, type Node, type NodeSpec, Schema, type TagParseRule } from "prosemirror-model";
+import {
+  type Attrs,
+  type DOMOutputSpec,
+  type MarkSpec,
+  type Node,
+  type NodeSpec,
+  Schema,
+  type TagParseRule,
+} from "prosemirror-model";
 import { tableNodes } from "prosemirror-tables";
 
 import { safeLink } from "../shell/links.ts";
@@ -152,7 +160,10 @@ const nodes: Record<string, NodeSpec> = {
     content: "check_item+",
     group: "block",
     // Ahead of bullet_list's rule, which would take every <ul>.
-    parseDOM: [{ tag: "ul.checklist", priority: 60 }, { tag: "ul[data-type=checklist]", priority: 60 }],
+    parseDOM: [
+      { tag: "ul.checklist", priority: 60 },
+      { tag: "ul[data-type=checklist]", priority: 60 },
+    ],
     toDOM: () => ["ul", { class: "checklist" }, 0],
   },
   check_item: {
@@ -497,9 +508,7 @@ function styled(
   attrs: (value: string, dom: HTMLElement) => Attrs | false | null,
   tags?: readonly string[],
 ): TagParseRule {
-  const selector = (tags ?? [""])
-    .flatMap((tag) => [`${tag}[style*="${name}" i]`, `${tag}[data-style*="${name}" i]`])
-    .join(",");
+  const selector = (tags ?? [""]).flatMap((tag) => [`${tag}[style*="${name}" i]`, `${tag}[data-style*="${name}" i]`]).join(",");
   return {
     tag: selector,
     consuming: false,
@@ -615,10 +624,17 @@ export function sizeFromCss(text: string): number | null {
   const match = /^([0-9]*\.?[0-9]+)\s*(pt|px|em|rem|%|in|cm|mm|pc)$/.exec(value);
   if (!match) return null;
   const number = Number(match[1]);
-  const points =
-    { pt: number, px: number * 0.75, em: number * 11, rem: number * 11, "%": (number / 100) * 11, in: number * 72, cm: (number * 72) / 2.54, mm: (number * 72) / 25.4, pc: number * 12 }[
-      match[2] as "pt"
-    ];
+  const points = {
+    pt: number,
+    px: number * 0.75,
+    em: number * 11,
+    rem: number * 11,
+    "%": (number / 100) * 11,
+    in: number * 72,
+    cm: (number * 72) / 2.54,
+    mm: (number * 72) / 25.4,
+    pc: number * 12,
+  }[match[2] as "pt"];
   if (!(points >= 1 && points <= 400)) return null;
   return fitSize(points);
 }

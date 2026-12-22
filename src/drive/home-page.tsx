@@ -45,13 +45,7 @@ export function HomePage() {
       </div>
       {/* Home only lists files, so the grid's heading over them says what
           they are, in place of a heading over the whole list. */}
-      <FoundList
-        items={items}
-        error={error}
-        label={t("home.recent")}
-        empty={t("home.empty")}
-        filesTitle={t("home.recent")}
-      />
+      <FoundList items={items} error={error} label={t("home.recent")} empty={t("home.empty")} filesTitle={t("home.recent")} />
     </main>
   );
 }

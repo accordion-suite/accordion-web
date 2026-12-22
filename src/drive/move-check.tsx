@@ -154,9 +154,7 @@ function ShareQuestion({
   return (
     <Dialog title={title} onClose={() => onAnswer(false)}>
       {people.length > 0 && <p>{t("move.people", { folder: folderName, people: formatList(people), name: what })}</p>}
-      {widening.links > 0 && (
-        <p>{t(people.length > 0 ? "move.linksToo" : "move.links", { folder: folderName, name: what })}</p>
-      )}
+      {widening.links > 0 && <p>{t(people.length > 0 ? "move.linksToo" : "move.links", { folder: folderName, name: what })}</p>}
       <div class="dialog-buttons">
         <button type="button" onClick={() => onAnswer(true)}>
           {t("move.moveAndShare")}

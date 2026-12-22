@@ -31,24 +31,12 @@ export function usePasswordCheck(): [<T>(change: () => Promise<T>) => Promise<T 
   }
 
   const dialog = asking && (
-    <PasswordDialog
-      message={asking.message}
-      onConfirmed={() => asking.answer(true)}
-      onClose={() => asking.answer(false)}
-    />
+    <PasswordDialog message={asking.message} onConfirmed={() => asking.answer(true)} onClose={() => asking.answer(false)} />
   );
   return [run, dialog];
 }
 
-function PasswordDialog({
-  message,
-  onConfirmed,
-  onClose,
-}: {
-  message: string;
-  onConfirmed: () => void;
-  onClose: () => void;
-}) {
+function PasswordDialog({ message, onConfirmed, onClose }: { message: string; onConfirmed: () => void; onClose: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);

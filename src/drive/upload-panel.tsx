@@ -94,9 +94,7 @@ export function UploadPanel() {
         if (before !== upload.state.kind && upload.state.kind === "done") {
           setAnnouncement(t("uploads.announceDone", { name: upload.name }));
         } else if (before !== upload.state.kind && upload.state.kind === "failed") {
-          setAnnouncement(
-            t("uploads.announceFailed", { name: upload.name, problem: upload.state.message }),
-          );
+          setAnnouncement(t("uploads.announceFailed", { name: upload.name, problem: upload.state.message }));
         }
       }
       last = new Map(uploads.uploads.map((upload) => [upload.key, upload.state.kind]));
@@ -127,12 +125,7 @@ export function UploadPanel() {
                   {t("uploads.clear")}
                 </button>
               )}
-              <button
-                type="button"
-                class="secondary"
-                aria-controls="upload-list"
-                onClick={() => setOpen(!open)}
-              >
+              <button type="button" class="secondary" aria-controls="upload-list" onClick={() => setOpen(!open)}>
                 {open ? t("uploads.hide") : t("uploads.show")}
               </button>
             </div>
@@ -155,9 +148,7 @@ export function UploadPanel() {
                       aria-label={t("uploads.progressOf", { name: upload.name })}
                     />
                   )}
-                  <span class={upload.state.kind === "failed" ? "upload-status error" : "upload-status"}>
-                    {status(upload)}
-                  </span>
+                  <span class={upload.state.kind === "failed" ? "upload-status error" : "upload-status"}>{status(upload)}</span>
                   {upload.state.kind === "done" && (
                     <a
                       class="button secondary"

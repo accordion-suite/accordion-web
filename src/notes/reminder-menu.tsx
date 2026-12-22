@@ -27,10 +27,7 @@ import {
 } from "./reminders.ts";
 
 export type ReminderAction =
-  | { kind: "set"; local: string; repeat: Repeat | null }
-  | { kind: "snooze"; until: Date }
-  | { kind: "done" }
-  | { kind: "remove" };
+  { kind: "set"; local: string; repeat: Repeat | null } | { kind: "snooze"; until: Date } | { kind: "done" } | { kind: "remove" };
 
 /** Asks once whether reminders may show as the device's own notifications.
  * Browsers only ask while someone is acting, so this runs as they set one. */
@@ -42,10 +39,7 @@ export function askToNotify() {
 
 /** Does `action` to the reader's reminder on note `id`, and says what
  * happened. */
-export async function applyReminder(
-  id: string,
-  action: ReminderAction,
-): Promise<{ reminder: Reminder | null; text: string }> {
+export async function applyReminder(id: string, action: ReminderAction): Promise<{ reminder: Reminder | null; text: string }> {
   switch (action.kind) {
     case "set": {
       askToNotify();
@@ -182,10 +176,7 @@ export function ReminderDialog({
         </div>
         <label>
           {t("notes.reminderRepeat")}
-          <select
-            value={repeat ?? ""}
-            onChange={(event) => setRepeat((event.currentTarget.value || null) as Repeat | null)}
-          >
+          <select value={repeat ?? ""} onChange={(event) => setRepeat((event.currentTarget.value || null) as Repeat | null)}>
             <option value="">{t("notes.repeatNone")}</option>
             {REPEATS.map((each) => (
               <option key={each} value={each}>

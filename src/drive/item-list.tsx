@@ -27,15 +27,7 @@ import { clip, clippable, clipText, useClipped } from "./clipboard.ts";
 import { languageOfName } from "./highlight.ts";
 import { Highlighted } from "./highlight-view.tsx";
 import { HoverCard } from "./hover-card.tsx";
-import {
-  OPENED_HERE,
-  download,
-  filePath,
-  folderPath,
-  located,
-  locationPath,
-  useItemActions,
-} from "./item-actions.tsx";
+import { OPENED_HERE, download, filePath, folderPath, located, locationPath, useItemActions } from "./item-actions.tsx";
 import {
   CloseIcon,
   DownloadIcon,
@@ -51,16 +43,7 @@ import {
   StarIcon,
   TrashIcon,
 } from "./icons.tsx";
-import {
-  type Found,
-  type Hit,
-  type Item,
-  type Shared,
-  type SharedOut,
-  canChange,
-  canEdit,
-  thumbnailAddress,
-} from "./item.ts";
+import { type Found, type Hit, type Item, type Shared, type SharedOut, canChange, canEdit, thumbnailAddress } from "./item.ts";
 import { placeName } from "./places.ts";
 import { useDrive } from "./layout.tsx";
 import { changeable, isLost, isShortcut } from "./shortcuts.ts";
@@ -84,21 +67,14 @@ import { Viewer } from "./viewer.tsx";
 
 /** The people and groups an item is shared with, by name. */
 function sharedWithNames(item: SharedOut): string[] {
-  return [
-    ...item.shared_with.map((share) => share.display_name),
-    ...(item.shared_with_groups ?? []).map((share) => share.name),
-  ];
+  return [...item.shared_with.map((share) => share.display_name), ...(item.shared_with_groups ?? []).map((share) => share.name)];
 }
 
 /** Who an item is shared with, as short as fits a column: the first
  * person's or group's name, and how many more. */
 function sharedWithText(item: SharedOut): string {
   const [first, ...more] = sharedWithNames(item);
-  const people = !first
-    ? ""
-    : more.length === 0
-      ? first
-      : t("sharedByMe.withMore", { name: first, count: more.length });
+  const people = !first ? "" : more.length === 0 ? first : t("sharedByMe.withMore", { name: first, count: more.length });
   if (item.links === 0) return people;
   const links = t("sharedByMe.links", { count: item.links });
   return people ? t("sharedByMe.withLinks", { people, links }) : links;
@@ -110,7 +86,6 @@ function sharedWithTitle(item: SharedOut): string {
   if (item.links > 0) names.push(t("sharedByMe.links", { count: item.links }));
   return names.join(", ");
 }
-
 
 const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
@@ -195,10 +170,7 @@ export function ItemList({
   // The same list until the items or the filters change, since effects
   // below run when it does.
   const items = useMemo(
-    () =>
-      toolbar
-        ? all
-        : all.filter((item) => matches(item, filters, new Date(), trash ? "deleted" : "modified", person)),
+    () => (toolbar ? all : all.filter((item) => matches(item, filters, new Date(), trash ? "deleted" : "modified", person))),
     [all, filters.type, filters.people, filters.modified, filters.source, person],
   );
   const [mode] = useViewMode();
@@ -313,8 +285,7 @@ export function ItemList({
     else if (item.kind === "folder") {
       if (byKeyboard) focusNextList();
       navigate(folderPath(item));
-    }
-    else navigate(filePath(item), { state: OPENED_HERE });
+    } else navigate(filePath(item), { state: OPENED_HERE });
   }
 
   /** What a click does when it doesn't select: download a file, if the
@@ -460,8 +431,7 @@ export function ItemList({
           chosen,
           chosen.some((item) => !item.starred),
         );
-      }
-      else return;
+      } else return;
     } else if (command && event.shiftKey && !event.altKey && letter === "c") {
       if (chosen.length === 0) return;
       const names = chosen.map((item) => item.name).join("\n");
@@ -799,11 +769,7 @@ export function ItemList({
   function header(key: SortKey, name: string, className?: string) {
     const active = sort?.key === key ? sort : null;
     return (
-      <th
-        scope="col"
-        class={className}
-        aria-sort={active ? (active.descending ? "descending" : "ascending") : undefined}
-      >
+      <th scope="col" class={className} aria-sort={active ? (active.descending ? "descending" : "ascending") : undefined}>
         <button type="button" class="sort-button" onClick={() => setSort(nextSort(sort, key))}>
           {name}
           {active && <SortIcon descending={active.descending} />}
@@ -824,16 +790,18 @@ export function ItemList({
           the items under the pointer. */}
       <div class="list-toolbar">
         {chosenItems.length === 0 ? (
-          (toolbar ?? <FilterBar
-            items={all}
-            people={people}
-            filters={filters}
-            // The storage page lists only the reader's own files.
-            source={showLocation && !owners && !shares && sortScope !== "storage"}
-            mine={!owners}
-            shares={shares}
-            deleted={!!trash}
-          />)
+          (toolbar ?? (
+            <FilterBar
+              items={all}
+              people={people}
+              filters={filters}
+              // The storage page lists only the reader's own files.
+              source={showLocation && !owners && !shares && sortScope !== "storage"}
+              mine={!owners}
+              shares={shares}
+              deleted={!!trash}
+            />
+          ))
         ) : (
           <div class="selection-bar" role="group" aria-label={t("drive.selection")}>
             <button
@@ -955,13 +923,7 @@ export function ItemList({
               <h2 class="section-title">{t("drive.folders")}</h2>
               <ul class="tiles">
                 {folders.map((item) => (
-                  <li
-                    key={item.id}
-                    data-id={item.id}
-                    class={classes(item, "tile")}
-                    {...dragging(item)}
-                    {...choosing(item)}
-                  >
+                  <li key={item.id} data-id={item.id} class={classes(item, "tile")} {...dragging(item)} {...choosing(item)}>
                     {icon(item)}
                     {nameLink(item, "tile-name")}
                     {starMark(item)}
@@ -976,13 +938,7 @@ export function ItemList({
               <h2 class="section-title">{filesTitle ?? t("drive.files")}</h2>
               <ul class="cards">
                 {files.map((item) => (
-                  <li
-                    key={item.id}
-                    data-id={item.id}
-                    class={classes(item, "card")}
-                    {...dragging(item)}
-                    {...choosing(item)}
-                  >
+                  <li key={item.id} data-id={item.id} class={classes(item, "card")} {...dragging(item)} {...choosing(item)}>
                     <div class="card-top">
                       {icon(item)}
                       {nameLink(item, "tile-name")}
@@ -991,9 +947,7 @@ export function ItemList({
                     </div>
                     <CardPreview item={item} thumbnail={thumbnails} />
                     <Snippet item={item} />
-                    <p class="card-meta">
-                      {located(item) ? where(item) : formatDate(when(item))}
-                    </p>
+                    <p class="card-meta">{located(item) ? where(item) : formatDate(when(item))}</p>
                   </li>
                 ))}
               </ul>
@@ -1062,13 +1016,7 @@ export function CardPreview({ item, thumbnail = true }: { item: Item; thumbnail?
   return (
     <div class={kind ? `card-preview has-thumbnail has-${kind}${page}` : "card-preview"} aria-hidden="true">
       {kind === "picture" ? (
-        <img
-          src={src}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          onError={() => setFailed(true)}
-        />
+        <img src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />
       ) : kind === "text" ? (
         <TextPreview src={src} language={languageOfName(item.name)} onError={() => setFailed(true)} />
       ) : kind === "page" ? (

@@ -400,10 +400,7 @@ function typingShortcuts() {
         const $start = state.doc.resolve(start);
         if ($start.parent.type !== nodes["paragraph"] || $start.depth < 1) return null;
         const before = $start.before();
-        return state.tr
-          .delete(start, end)
-          .insert(before, nodes["horizontal_rule"]!.create())
-          .scrollIntoView();
+        return state.tr.delete(start, end).insert(before, nodes["horizontal_rule"]!.create()).scrollIntoView();
       }),
       ...smartQuotes,
       // Last, since the shortcuts above also end with a space.
@@ -492,7 +489,11 @@ class ImageView implements NodeView {
 
   update(node: Node): boolean {
     if (node.type !== this.node.type) return false;
-    if (node.attrs["src"] !== this.node.attrs["src"] || node.attrs["alt"] !== this.node.attrs["alt"] || node.attrs["width"] !== this.node.attrs["width"]) {
+    if (
+      node.attrs["src"] !== this.node.attrs["src"] ||
+      node.attrs["alt"] !== this.node.attrs["alt"] ||
+      node.attrs["width"] !== this.node.attrs["width"]
+    ) {
       this.show(node);
     }
     return true;
@@ -918,7 +919,9 @@ export function toggleList(kind: "bullets" | "numbers" | "checks"): Command {
 
 export function toggleQuote(): Command {
   return (state, dispatch, view) =>
-    ancestor(state.selection.$from, nodes["blockquote"]!) ? lift(state, dispatch, view) : wrapIn(nodes["blockquote"]!)(state, dispatch, view);
+    ancestor(state.selection.$from, nodes["blockquote"]!)
+      ? lift(state, dispatch, view)
+      : wrapIn(nodes["blockquote"]!)(state, dispatch, view);
 }
 
 /** A horizontal line, with the caret after it, on an empty line if

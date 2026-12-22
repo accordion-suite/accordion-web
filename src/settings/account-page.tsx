@@ -69,13 +69,7 @@ function NameForm({ session, onChanged }: { session: Session; onChanged: () => P
       <form onSubmit={submit} onInput={() => setOutcome(null)}>
         <label for="display-name">{t("account.name")}</label>
         <p class="hint">{t("account.nameHint")}</p>
-        <input
-          id="display-name"
-          maxLength={100}
-          required
-          value={name}
-          onInput={(event) => setName(event.currentTarget.value)}
-        />
+        <input id="display-name" maxLength={100} required value={name} onInput={(event) => setName(event.currentTarget.value)} />
         <label for="username">{t("account.username")}</label>
         <p class="hint">{t("account.usernameHint")}</p>
         <input

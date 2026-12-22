@@ -121,7 +121,7 @@ export function useSelectionBand(root: RefObject<HTMLElement | null>, handlers: 
       // A drag from above the items, beside them too, draws no box, as the
       // box can't go there. A click there still clears the selection.
       const fromAbove = event.clientY < listTop(panel);
-      const start ={ x: event.clientX + panel.scrollLeft, y: event.clientY + panel.scrollTop };
+      const start = { x: event.clientX + panel.scrollLeft, y: event.clientY + panel.scrollTop };
       let pointer = { x: event.clientX, y: event.clientY };
       let moved = false;
       let frame = 0;
@@ -160,8 +160,7 @@ export function useSelectionBand(root: RefObject<HTMLElement | null>, handlers: 
       // pinned above it), or near the bottom of the panel.
       const scroll = () => {
         const view = panel.getBoundingClientRect();
-        const step =
-          pointer.y < listTop(panel) + EDGE ? -SPEED : pointer.y > view.top + panel.clientHeight - EDGE ? SPEED : 0;
+        const step = pointer.y < listTop(panel) + EDGE ? -SPEED : pointer.y > view.top + panel.clientHeight - EDGE ? SPEED : 0;
         if (step !== 0) {
           const before = panel.scrollTop;
           panel.scrollTop += step;

@@ -94,7 +94,9 @@ export function setStyle(style: string): Command {
     if (style === "code") return setBlockType(nodes["code_block"]!)(state, dispatch);
     const heading = /^heading-(\d)$/.exec(style);
     const type = heading ? nodes["heading"]! : nodes["paragraph"]!;
-    const own: Attrs = heading ? { level: Number(heading[1]) } : { kind: style === "title" || style === "subtitle" ? style : null };
+    const own: Attrs = heading
+      ? { level: Number(heading[1]) }
+      : { kind: style === "title" || style === "subtitle" ? style : null };
     const { from, to } = state.selection;
     const found: { node: Node; pos: number }[] = [];
     state.doc.nodesBetween(from, to, (node, pos) => {
@@ -226,7 +228,8 @@ export function setIndents(indents: Indents): Command {
 function bulletOrNumbers($pos: ResolvedPos): { node: Node; pos: number; depth: number } | null {
   for (let depth = $pos.depth; depth > 0; depth--) {
     const node = $pos.node(depth);
-    if (node.type === nodes["bullet_list"] || node.type === nodes["ordered_list"]) return { node, pos: $pos.before(depth), depth };
+    if (node.type === nodes["bullet_list"] || node.type === nodes["ordered_list"])
+      return { node, pos: $pos.before(depth), depth };
     if (node.type === nodes["check_list"]) return null;
   }
   return null;

@@ -72,10 +72,7 @@ test("keeps a search in the page's address and reads it back", () => {
     shared_with: "sam",
   };
   const path = searchPath(filters);
-  assert.equal(
-    path,
-    "/drive/search?q=lake&name=plan&modified=custom&from=2026-01-01&to=2026-01-31&shared_with=sam&trash=true",
-  );
+  assert.equal(path, "/drive/search?q=lake&name=plan&modified=custom&from=2026-01-01&to=2026-01-31&shared_with=sam&trash=true");
   assert.deepEqual(readSearch(new URL(path, "http://x").searchParams), filters);
   assert.equal(searchPath(NO_FILTERS), "/drive/search");
   // Dates are kept only between two dates.

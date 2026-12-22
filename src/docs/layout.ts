@@ -186,9 +186,16 @@ export function lengthFromCss(text: string): number | null {
   const match = /^([-+]?[0-9]*\.?[0-9]+)\s*(pt|px|em|rem|in|cm|mm|pc)$/.exec(value);
   if (!match) return null;
   const number = Number(match[1]);
-  const points = { pt: number, px: number * 0.75, em: number * 11, rem: number * 11, in: number * 72, cm: (number * 72) / 2.54, mm: (number * 72) / 25.4, pc: number * 12 }[
-    match[2] as "pt"
-  ];
+  const points = {
+    pt: number,
+    px: number * 0.75,
+    em: number * 11,
+    rem: number * 11,
+    in: number * 72,
+    cm: (number * 72) / 2.54,
+    mm: (number * 72) / 25.4,
+    pc: number * 12,
+  }[match[2] as "pt"];
   return Number.isFinite(points) ? points : null;
 }
 
@@ -255,7 +262,13 @@ export function listStyleFromDom(
   }
   const type = dom.getAttribute("type");
   if (type === null) return null;
-  const byType: Record<string, string> = { "1": "decimal", a: "lower-alpha", A: "upper-alpha", i: "lower-roman", I: "upper-roman" };
+  const byType: Record<string, string> = {
+    "1": "decimal",
+    a: "lower-alpha",
+    A: "upper-alpha",
+    i: "lower-roman",
+    I: "upper-roman",
+  };
   const style = byType[type.trim()] ?? fromCss(type);
   return style && known.includes(style) ? style : null;
 }

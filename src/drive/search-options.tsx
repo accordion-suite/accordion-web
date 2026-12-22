@@ -307,7 +307,10 @@ export function SearchChips({ filters }: { filters: SearchFilters }) {
       />
       <Filter
         label={t("search.modified")}
-        choices={[...named(MODIFIED), ...(filters.modified === "custom" ? [["custom", rangeText(filters)] as [string, string]] : [])]}
+        choices={[
+          ...named(MODIFIED),
+          ...(filters.modified === "custom" ? [["custom", rangeText(filters)] as [string, string]] : []),
+        ]}
         chosen={filters.modified}
         any={t("search.anyTime")}
         onChoose={(modified) => change({ modified })}

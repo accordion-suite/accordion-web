@@ -139,9 +139,7 @@ export function DetailsPanel({
           </div>
         </>
       ) : (
-        <p class="details-empty hint">
-          {items.length === 0 ? t("details.none") : t("details.many", { count: items.length })}
-        </p>
+        <p class="details-empty hint">{items.length === 0 ? t("details.none") : t("details.many", { count: items.length })}</p>
       )}
     </aside>
   );

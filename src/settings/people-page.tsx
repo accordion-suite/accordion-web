@@ -200,15 +200,11 @@ export function PeoplePage() {
                   <Face user={person.id} name={person.display_name} />
                 </span>
                 <div class="row-text">
-                  <strong>
-                    {person.id === data.you ? t("people.you", { name: person.display_name }) : person.display_name}
-                  </strong>
+                  <strong>{person.id === data.you ? t("people.you", { name: person.display_name }) : person.display_name}</strong>
                   <span class="hint">
                     {person.username} · {t(ROLES[person.role])}
                   </span>
-                  {person.storage && (
-                    <span class="hint">{usedText(person.storage.used, person.storage.limit)}</span>
-                  )}
+                  {person.storage && <span class="hint">{usedText(person.storage.used, person.storage.limit)}</span>}
                   {describe(person) && <span>{describe(person)}</span>}
                   {person.device_setup && (
                     <span>{t("people.setupWaiting", { until: formatMoment(person.device_setup.expires_at) })}</span>
@@ -430,7 +426,14 @@ function AddDialog({
       <p class="hint">{t("people.addIntro")}</p>
       <label for="person-name">{t("account.name")}</label>
       <p class="hint">{t("people.nameHint")}</p>
-      <input id="person-name" maxLength={100} required autofocus value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      <input
+        id="person-name"
+        maxLength={100}
+        required
+        autofocus
+        value={name}
+        onInput={(event) => setName(event.currentTarget.value)}
+      />
       <label for="person-username">{t("account.username")}</label>
       <p class="hint">{t("people.usernameHint")}</p>
       <input
@@ -568,7 +571,14 @@ function RenameDialog({
     >
       <label for="rename-name">{t("account.name")}</label>
       <p class="hint">{t("people.renameNameHint")}</p>
-      <input id="rename-name" maxLength={100} required autofocus value={name} onInput={(event) => setName(event.currentTarget.value)} />
+      <input
+        id="rename-name"
+        maxLength={100}
+        required
+        autofocus
+        value={name}
+        onInput={(event) => setName(event.currentTarget.value)}
+      />
       <label for="rename-username">{t("account.username")}</label>
       <p class="hint">{t("people.renameUsernameHint")}</p>
       <input

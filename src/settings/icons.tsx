@@ -4,7 +4,13 @@
 
 import { Icon } from "../drive/icons.tsx";
 
-const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+const line = {
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": "1.8",
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+} as const;
 
 export const SettingsIcon = () => (
   <Icon>
@@ -26,7 +32,10 @@ export const PreviewsIcon = () => (
 /** Lines of text inside a scanner's corners, for reading words in pictures. */
 export const OcrIcon = () => (
   <Icon>
-    <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8m8 0h2.5A1.5 1.5 0 0 1 20 5.5V8m0 8v2.5a1.5 1.5 0 0 1-1.5 1.5H16m-8 0H5.5A1.5 1.5 0 0 1 4 18.5V16" {...line} />
+    <path
+      d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8m8 0h2.5A1.5 1.5 0 0 1 20 5.5V8m0 8v2.5a1.5 1.5 0 0 1-1.5 1.5H16m-8 0H5.5A1.5 1.5 0 0 1 4 18.5V16"
+      {...line}
+    />
     <path d="M8 9h8M8 12h8M8 15h5" {...line} />
   </Icon>
 );
@@ -118,7 +127,10 @@ export const RemoteIcon = () => (
 
 export const PaletteIcon = () => (
   <Icon>
-    <path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.4-1.8-.4-1.2.4-2.2 1.6-2.2h1.8a3.7 3.7 0 0 0 3.7-3.8C20.5 7.6 16.7 3.5 12 3.5" {...line} />
+    <path
+      d="M12 3.5a8.5 8.5 0 1 0 0 17c1.1 0 1.7-.8 1.4-1.8-.4-1.2.4-2.2 1.6-2.2h1.8a3.7 3.7 0 0 0 3.7-3.8C20.5 7.6 16.7 3.5 12 3.5"
+      {...line}
+    />
     <circle cx="7.6" cy="11.4" r="1.2" fill="currentColor" />
     <circle cx="10.4" cy="7.6" r="1.2" fill="currentColor" />
     <circle cx="15" cy="8" r="1.2" fill="currentColor" />

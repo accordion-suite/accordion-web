@@ -82,9 +82,7 @@ function ReviewDialog({ held, onChanged, onClose }: { held: Held[]; onChanged: (
       announceChange();
       onChanged();
       drive.notify({
-        message: accept
-          ? t("held.accepted", { count: done })
-          : t("held.deleted", { count: done }),
+        message: accept ? t("held.accepted", { count: done }) : t("held.deleted", { count: done }),
       });
     }
     if (done === held.length) onClose();
@@ -99,7 +97,11 @@ function ReviewDialog({ held, onChanged, onClose }: { held: Held[]; onChanged: (
           {held.map((file) => (
             <li key={file.id}>
               <span class="held-name">
-                <a href={`/api/drive/held/${file.id}/content`} download={file.name} title={t("held.download", { name: file.name })}>
+                <a
+                  href={`/api/drive/held/${file.id}/content`}
+                  download={file.name}
+                  title={t("held.download", { name: file.name })}
+                >
                   {file.name}
                 </a>
                 <span class="hint">
@@ -107,7 +109,12 @@ function ReviewDialog({ held, onChanged, onClose }: { held: Held[]; onChanged: (
                 </span>
               </span>
               <span class="held-buttons">
-                <button type="button" disabled={busy} onClick={() => void each([file], true)} aria-label={t("held.acceptNamed", { name: file.name })}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void each([file], true)}
+                  aria-label={t("held.acceptNamed", { name: file.name })}
+                >
                   {t("held.accept")}
                 </button>
                 <button

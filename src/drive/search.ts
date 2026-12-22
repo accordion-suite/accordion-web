@@ -12,9 +12,9 @@ export interface SearchFilters {
   /** One of `TYPE_KINDS`' names. */
   type: string;
   /** The People filter: "me", "shared" for what the reader shared,
-  * "person:" and a username for what they own and what the reader shared
-  * with them, or from older addresses, "others" or a username for what
-  * they own. */
+   * "person:" and a username for what they own and what the reader shared
+   * with them, or from older addresses, "others" or a username for what
+   * they own. */
   owner: string;
   /** "my-drive", "shared", or a folder's ID. */
   in: string;
@@ -84,12 +84,7 @@ export function anyFilter(filters: SearchFilters): boolean {
 
 /** The times a modified filter covers, worked out in the reader's own time
  * zone. `from` and `to` are dates for "custom", and `to` is included. */
-export function modifiedRange(
-  choice: string,
-  now = new Date(),
-  from = "",
-  to = "",
-): { after?: string; before?: string } {
+export function modifiedRange(choice: string, now = new Date(), from = "", to = ""): { after?: string; before?: string } {
   const day = 24 * 60 * 60 * 1000;
   switch (choice) {
     case "today":

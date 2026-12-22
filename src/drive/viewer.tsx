@@ -224,9 +224,7 @@ export function Viewer({
       <div class="viewer-actions">
         {files.length > 1 && !editing && (
           <>
-            <span class="viewer-position">
-              {t("viewer.position", { position: position + 1, count: files.length })}
-            </span>
+            <span class="viewer-position">{t("viewer.position", { position: position + 1, count: files.length })}</span>
             <button type="button" class="secondary" onClick={() => step(-1)}>
               {t("viewer.previous")}
             </button>
@@ -309,11 +307,7 @@ function Shown({
       <div class="viewer-body">
         <div class="viewer-note">
           {file.thumbnail === "picture" && file.sha256 ? (
-            <img
-              class="viewer-thumbnail"
-              src={thumbnailAddress(file)}
-              alt=""
-            />
+            <img class="viewer-thumbnail" src={thumbnailAddress(file)} alt="" />
           ) : (
             <ItemIcon item={file} />
           )}
@@ -375,11 +369,7 @@ function Shown({
           // sound right away.
           <video
             src={address}
-            poster={
-              file.thumbnail === "picture" && file.sha256
-                ? thumbnailAddress(file)
-                : undefined
-            }
+            poster={file.thumbnail === "picture" && file.sha256 ? thumbnailAddress(file) : undefined}
             controls
             autoplay
             // Focused, so Space plays and pauses it, and the arrows skip.
@@ -560,18 +550,16 @@ function Book({ file, address }: { file: Item; address: string }) {
       <div class="viewer-book">
         <div class="viewer-book-page">
           <div class="viewer-book-cover">
-            {file.thumbnail === "picture" && file.sha256 ? (
-              <img src={thumbnailAddress(file)} alt="" />
-            ) : (
-              <ItemIcon item={file} />
-            )}
+            {file.thumbnail === "picture" && file.sha256 ? <img src={thumbnailAddress(file)} alt="" /> : <ItemIcon item={file} />}
           </div>
           <div class="viewer-book-details">
             <h2>{details.title ?? file.name}</h2>
             {details.authors.length > 0 && (
               <p class="viewer-book-authors">{t("viewer.bookBy", { authors: formatList(details.authors) })}</p>
             )}
-            {details.description?.split("\n").map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            {details.description?.split("\n").map((paragraph, index) => (
+              <p key={index}>{paragraph}</p>
+            ))}
             <p class="viewer-book-read">{t("viewer.bookRead")}</p>
             {download}
             {details.contents.length > 0 && (

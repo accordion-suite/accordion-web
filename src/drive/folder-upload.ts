@@ -52,9 +52,7 @@ async function readTree(entries: readonly FileSystemEntry[]): Promise<Tree> {
   const folders: string[][] = [];
   async function visit(entry: FileSystemEntry, path: string[]) {
     if (entry.isFile) {
-      const file = await new Promise<File>((resolve, reject) =>
-        (entry as FileSystemFileEntry).file(resolve, reject),
-      );
+      const file = await new Promise<File>((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject));
       files.push({ file, path });
       return;
     }
@@ -63,9 +61,7 @@ async function readTree(entries: readonly FileSystemEntry[]): Promise<Tree> {
     const reader = (entry as FileSystemDirectoryEntry).createReader();
     // Each read returns some of the entries, and an empty list at the end.
     for (;;) {
-      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
-        reader.readEntries(resolve, reject),
-      );
+      const batch = await new Promise<FileSystemEntry[]>((resolve, reject) => reader.readEntries(resolve, reject));
       if (batch.length === 0) break;
       for (const child of batch) await visit(child, inside);
     }
@@ -190,8 +186,7 @@ export async function placeTree(
 
   return tree.files.map(({ file, path }) => {
     const place = places.get(key(path))!;
-    const name =
-      replace && place.there.get(file.name)?.kind === "file" ? file.name : freeName(file.name, place.taken);
+    const name = replace && place.there.get(file.name)?.kind === "file" ? file.name : freeName(file.name, place.taken);
     place.taken.add(name);
     return { file, name, folder: { id: place.id, name: place.name } };
   });

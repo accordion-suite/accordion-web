@@ -43,13 +43,7 @@ class FakeServer implements Transport {
     return this.received(id);
   }
 
-  async send(
-    id: string,
-    offset: number,
-    piece: Blob,
-    onSent: (bytes: number) => void,
-    signal: AbortSignal,
-  ): Promise<number> {
+  async send(id: string, offset: number, piece: Blob, onSent: (bytes: number) => void, signal: AbortSignal): Promise<number> {
     this.calls.push(`send ${offset} ${piece.size}`);
     if (offset !== this.received(id)) throw new ApiError(409, "That piece starts in the wrong place.");
     const bytes = new Uint8Array(await piece.arrayBuffer());

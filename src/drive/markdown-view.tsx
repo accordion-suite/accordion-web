@@ -20,7 +20,11 @@ export function MarkdownView({ source, pictures, breaks = false }: { source: str
   const blocks = useMemo(() => parseMarkdown(source, { breaks }), [source, breaks]);
   return (
     <PicturesContext.Provider value={pictures ?? null}>
-      <div class="markdown">{blocks.map((block, index) => <BlockView key={index} block={block} />)}</div>
+      <div class="markdown">
+        {blocks.map((block, index) => (
+          <BlockView key={index} block={block} />
+        ))}
+      </div>
     </PicturesContext.Provider>
   );
 }

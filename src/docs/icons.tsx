@@ -4,7 +4,13 @@
 
 import { Icon } from "../drive/icons.tsx";
 
-const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+const line = {
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": "1.8",
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+} as const;
 
 /** A page with lines of text: Docs, and a document. */
 export const DocIcon = () => (
@@ -54,7 +60,10 @@ export const UnderlineIcon = () => (
 
 export const StrikeIcon = () => (
   <Icon>
-    <path d="M16.5 7.5c-.6-1.8-2.3-3-4.5-3-2.6 0-4.5 1.5-4.5 3.5 0 1.4.8 2.4 2.5 3M4.5 12h15M8 16.5c.6 1.8 2.3 3 4.5 3 2.6 0 4.5-1.5 4.5-3.5 0-.8-.3-1.5-.8-2" {...line} />
+    <path
+      d="M16.5 7.5c-.6-1.8-2.3-3-4.5-3-2.6 0-4.5 1.5-4.5 3.5 0 1.4.8 2.4 2.5 3M4.5 12h15M8 16.5c.6 1.8 2.3 3 4.5 3 2.6 0 4.5-1.5 4.5-3.5 0-.8-.3-1.5-.8-2"
+      {...line}
+    />
   </Icon>
 );
 
@@ -66,7 +75,10 @@ export const CodeIcon = () => (
 
 export const LinkIcon = () => (
   <Icon>
-    <path d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M13.5 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1" {...line} />
+    <path
+      d="M10.5 13.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M13.5 10.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"
+      {...line}
+    />
   </Icon>
 );
 
@@ -81,7 +93,11 @@ export const BulletsIcon = () => (
 
 export const NumbersIcon = () => (
   <Icon>
-    <path d="M10 6.5h10M10 12h10M10 17.5h10M4.5 5l1.5-1v5M4.5 11.5c.4-.6 1-.9 1.6-.9.8 0 1.4.5 1.4 1.2 0 1.1-3 2.2-3 3.7h3" {...line} stroke-width="1.5" />
+    <path
+      d="M10 6.5h10M10 12h10M10 17.5h10M4.5 5l1.5-1v5M4.5 11.5c.4-.6 1-.9 1.6-.9.8 0 1.4.5 1.4 1.2 0 1.1-3 2.2-3 3.7h3"
+      {...line}
+      stroke-width="1.5"
+    />
   </Icon>
 );
 
@@ -216,7 +232,8 @@ export const OutlineIcon = () => (
   </Icon>
 );
 
-const bubble = "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8.5l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z";
+const bubble =
+  "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-8.5l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z";
 
 /** A speech bubble with a plus: add a comment. */
 export const CommentIcon = () => (

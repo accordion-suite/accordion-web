@@ -9,7 +9,15 @@ import type { ComponentChildren, HTMLAttributes, TargetedMouseEvent } from "prea
 import { useEffect, useRef, useState } from "preact/hooks";
 
 import { ApiError, api } from "../api.ts";
-import { type Consent, type Person, askToMove, consentFor, everyone, movedNotice, moveWithConsent } from "../drive/move-check.tsx";
+import {
+  type Consent,
+  type Person,
+  askToMove,
+  consentFor,
+  everyone,
+  movedNotice,
+  moveWithConsent,
+} from "../drive/move-check.tsx";
 import { ItemIcon, PlusIcon } from "../drive/icons.tsx";
 import { holdDrag, releaseDrag } from "../drive/move.ts";
 import { freeName } from "../drive/names.ts";
@@ -160,7 +168,11 @@ export function treeOrder(folders: readonly PlaceFolder[]): { folder: PlaceFolde
 
 /** Dragging things and folders onto folders in the sidebar. `onMove` moves
  * what was dropped into the folder. */
-export function useFolderDrop(folders: readonly PlaceFolder[], top: string | null, onMove: (things: Movable[], into: string) => void) {
+export function useFolderDrop(
+  folders: readonly PlaceFolder[],
+  top: string | null,
+  onMove: (things: Movable[], into: string) => void,
+) {
   const [dropOn, setDropOn] = useState<string | null>(null);
   const dragged = useRef<{ thing: Movable; folder: boolean } | null>(null);
 
@@ -270,7 +282,13 @@ export function FolderTree({
     <li>
       <div class="places-heading folders-heading" onContextMenu={onHeadingMenu}>
         <span id="place-folders">{t("folders.folders")}</span>
-        <button type="button" class="icon-button" title={t("folders.newFolder")} aria-label={t("folders.newFolder")} onClick={onNew}>
+        <button
+          type="button"
+          class="icon-button"
+          title={t("folders.newFolder")}
+          aria-label={t("folders.newFolder")}
+          onClick={onNew}
+        >
           <PlusIcon />
         </button>
       </div>
@@ -339,10 +357,13 @@ export function FolderPicker({
     if (isNaming) nameBox.current?.focus();
   }, [isNaming]);
   const barred = new Set<string>();
-  for (const thing of things) if (folders.some((folder) => folder.id === thing.id)) for (const id of inside(folders, thing.id)) barred.add(id);
+  for (const thing of things)
+    if (folders.some((folder) => folder.id === thing.id)) for (const id of inside(folders, thing.id)) barred.add(id);
   const rows = treeOrder(folders).filter(({ folder }) => !barred.has(folder.id));
   const title =
-    things.length === 1 ? t("folders.moveTitleOne", { name: things[0]!.name }) : t("folders.moveTitleMany", { count: things.length });
+    things.length === 1
+      ? t("folders.moveTitleOne", { name: things[0]!.name })
+      : t("folders.moveTitleMany", { count: things.length });
   const nameOf = (id: string) => placeName(folders, id, top, topName);
 
   async function move() {

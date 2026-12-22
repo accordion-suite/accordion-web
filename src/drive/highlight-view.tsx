@@ -7,10 +7,7 @@ import { HIGHLIGHT_LIMIT, highlight } from "./highlight.ts";
 /** `text` colored as `language`, or plain when there's no language or the
  * text is too long to color quickly. */
 export function Highlighted({ text, language }: { text: string; language: string | null }) {
-  const tokens = useMemo(
-    () => (language && text.length <= HIGHLIGHT_LIMIT ? highlight(text, language) : null),
-    [text, language],
-  );
+  const tokens = useMemo(() => (language && text.length <= HIGHLIGHT_LIMIT ? highlight(text, language) : null), [text, language]);
   if (!tokens) return <>{text}</>;
   return (
     <>

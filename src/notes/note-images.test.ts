@@ -5,7 +5,7 @@ import { imageTarget, imageUrl, isImageName, isSoundName, joinImages, restOffset
 
 test("reads the picture a line shows", () => {
   assert.equal(imageTarget("![](Garden/Groceries%201.jpg)"), "Garden/Groceries 1.jpg");
-  assert.equal(imageTarget("  ![A photo](<With space.png> \"Title\")  "), "With space.png");
+  assert.equal(imageTarget('  ![A photo](<With space.png> "Title")  '), "With space.png");
   assert.equal(imageTarget("![[photo.webp|200]]"), "photo.webp");
   assert.equal(imageTarget("Text and ![](a.jpg)"), null);
   assert.equal(imageTarget("[a link](a.jpg)"), null);

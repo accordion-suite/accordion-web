@@ -35,19 +35,13 @@ interface Loaded {
  * language. */
 export function sortChildren(children: Item[]): Item[] {
   const collator = new Intl.Collator(undefined, { numeric: true });
-  return children.sort(
-    (a, b) => Number(b.kind === "folder") - Number(a.kind === "folder") || collator.compare(a.name, b.name),
-  );
+  return children.sort((a, b) => Number(b.kind === "folder") - Number(a.kind === "folder") || collator.compare(a.name, b.name));
 }
 
 async function load(id: string | null, place: string | undefined): Promise<Loaded> {
-  const address =
-    id !== null ? `/api/drive/items/${id}` : place ? `/api/drive/places/${place}` : "/api/drive/top";
+  const address = id !== null ? `/api/drive/items/${id}` : place ? `/api/drive/places/${place}` : "/api/drive/top";
   const folder = await api<Item>("GET", address);
-  const [path, children] = await Promise.all([
-    pathTo(folder),
-    api<Item[]>("GET", `/api/drive/items/${folder.id}/children`),
-  ]);
+  const [path, children] = await Promise.all([pathTo(folder), api<Item[]>("GET", `/api/drive/items/${folder.id}/children`)]);
   remember(children);
   // The reader's shortcuts here, shown among the folder's own items.
   const shortcuts = await loadShortcuts(folder.id, children);

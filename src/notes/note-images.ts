@@ -8,7 +8,8 @@
 export const MAX_IMAGE_BYTES = 50 * 1024 * 1024;
 
 /** The kinds of pictures Notes takes, for the file picker. */
-export const IMAGE_TYPES = ".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.heif,image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,image/heif";
+export const IMAGE_TYPES =
+  ".jpg,.jpeg,.png,.gif,.webp,.avif,.heic,.heif,image/jpeg,image/png,image/gif,image/webp,image/avif,image/heic,image/heif";
 
 const EXTENSIONS = ["jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif"];
 

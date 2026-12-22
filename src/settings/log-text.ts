@@ -97,9 +97,7 @@ export function logText(event: LoggedEvent, me: string): string {
       if (change === "role") return t(detail(event, "role") === "admin" ? "log.roleAdmin" : "log.roleUser", values);
       if (change === "default_quota") {
         const bytes = event.details?.bytes;
-        return typeof bytes === "number"
-          ? t("log.defaultQuota", { size: formatSize(bytes) })
-          : t("log.defaultQuotaNone");
+        return typeof bytes === "number" ? t("log.defaultQuota", { size: formatSize(bytes) }) : t("log.defaultQuotaNone");
       }
       if (change === "device_setup_canceled" && event.details?.someone_else === true) {
         return t("log.deviceSetupSomeoneElse", values);
@@ -119,9 +117,7 @@ export function logText(event: LoggedEvent, me: string): string {
       return t("log.previewsChanged");
     case "ocr_changed": {
       const codes = Array.isArray(event.details?.languages) ? (event.details.languages as string[]) : [];
-      return event.details?.on === false
-        ? t("log.ocrOff")
-        : t("log.ocrOn", { languages: formatList(codes.map(languageName)) });
+      return event.details?.on === false ? t("log.ocrOff") : t("log.ocrOn", { languages: formatList(codes.map(languageName)) });
     }
     case "pack_changed": {
       const parts = Array.isArray(event.details?.parts) ? (event.details.parts as string[]) : [];
@@ -150,7 +146,9 @@ export function logText(event: LoggedEvent, me: string): string {
     case "group_left":
       return t("log.groupLeft", values);
     case "module_changed":
-      return t(event.details?.on === true ? "log.moduleOn" : "log.moduleOff", { module: moduleName(String(event.details?.module ?? "")) });
+      return t(event.details?.on === true ? "log.moduleOn" : "log.moduleOff", {
+        module: moduleName(String(event.details?.module ?? "")),
+      });
     default:
       return t("log.other");
   }

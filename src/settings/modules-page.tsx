@@ -43,7 +43,8 @@ export function ModulesPage() {
 
   const byId = (id: string) => data?.modules.find((module) => module.id === id);
   /** The running modules that need `module`. */
-  const neededBy = (module: ModuleView) => (data?.modules ?? []).filter((other) => other.on && other.requires.includes(module.id));
+  const neededBy = (module: ModuleView) =>
+    (data?.modules ?? []).filter((other) => other.on && other.requires.includes(module.id));
 
   async function send(module: ModuleView, on: boolean, withRequired: boolean) {
     setError("");
@@ -70,7 +71,9 @@ export function ModulesPage() {
                       {module.size !== null && t("modules.size", { size: formatSize(module.size) })}
                     </p>
                     {module.on && needing.length > 0 && (
-                      <p class="hint">{t("modules.neededBy", { names: formatList(needing.map((other) => other.name)), name: module.name })}</p>
+                      <p class="hint">
+                        {t("modules.neededBy", { names: formatList(needing.map((other) => other.name)), name: module.name })}
+                      </p>
                     )}
                   </div>
                   <input
@@ -107,14 +110,20 @@ export function ModulesPage() {
           title={
             asking.on
               ? asking.needs.length > 0
-                ? t("modules.onWithTitle", { name: asking.module.name, needs: formatList(asking.needs.map((other) => other.name)) })
+                ? t("modules.onWithTitle", {
+                    name: asking.module.name,
+                    needs: formatList(asking.needs.map((other) => other.name)),
+                  })
                 : t("modules.onTitle", { name: asking.module.name })
               : t("modules.offTitle", { name: asking.module.name })
           }
           body={
             asking.on
               ? asking.needs.length > 0
-                ? t("modules.onWithBody", { name: asking.module.name, needs: formatList(asking.needs.map((other) => other.name)) })
+                ? t("modules.onWithBody", {
+                    name: asking.module.name,
+                    needs: formatList(asking.needs.map((other) => other.name)),
+                  })
                 : t("modules.onBody", { name: asking.module.name })
               : t("modules.offBody", { name: asking.module.name })
           }

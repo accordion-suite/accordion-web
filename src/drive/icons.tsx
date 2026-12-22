@@ -154,7 +154,10 @@ export const PlusIcon = () => (
 
 export const MoreIcon = () => (
   <Icon>
-    <path d="M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4m0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4m0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4" fill="currentColor" />
+    <path
+      d="M12 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4m0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4m0 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4"
+      fill="currentColor"
+    />
   </Icon>
 );
 
@@ -251,19 +254,28 @@ export const CloudIcon = () => (
 
 export const UploadFileIcon = () => (
   <Icon>
-    <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m7 1.5V9h5.5zM11 19h2v-5h3l-4-4-4 4h3z" fill="currentColor" />
+    <path
+      d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m7 1.5V9h5.5zM11 19h2v-5h3l-4-4-4 4h3z"
+      fill="currentColor"
+    />
   </Icon>
 );
 
 export const UploadFolderIcon = () => (
   <Icon>
-    <path d="M3 5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm8 13h2v-4h3l-4-4-4 4h3z" fill="currentColor" />
+    <path
+      d="M3 5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm8 13h2v-4h3l-4-4-4 4h3z"
+      fill="currentColor"
+    />
   </Icon>
 );
 
 export const NewFolderIcon = () => (
   <Icon>
-    <path d="M3 5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm8 4v3H8v2h3v3h2v-3h3v-2h-3V9z" fill="currentColor" />
+    <path
+      d="M3 5a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm8 4v3H8v2h3v3h2v-3h3v-2h-3V9z"
+      fill="currentColor"
+    />
   </Icon>
 );
 
@@ -294,18 +306,14 @@ const SHAPES: Record<string, ComponentChildren> = {
   spreadsheet: (
     <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m1.5 8v8h9v-8zm1.5 1.5h2.2v1.8H9zm3.7 0H15v1.8h-2.3zM9 14.7h2.2v1.8H9zm3.7 0H15v1.8h-2.3z" />
   ),
-  presentation: (
-    <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m1.5 8.5v6.5h9v-6.5zm1.5 1.5h6v3.5H9z" />
-  ),
+  presentation: <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m1.5 8.5v6.5h9v-6.5zm1.5 1.5h6v3.5H9z" />,
   pdf: (
     <path d="M6 2h8l6 6v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2m0 9.5v5h1.4v-1.6h.8a1.7 1.7 0 0 0 0-3.4zm1.4 1.2h.8a.5.5 0 0 1 0 1h-.8zM10.3 11.5v5h1.4a2.5 2.5 0 0 0 0-5zm1.4 1.2h.1a1.3 1.3 0 0 1 0 2.6h-.1zM15 11.5v5h1.4v-2h1.4v-1.1h-1.4v-.7H18v-1.2z" />
   ),
   image: (
     <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m3.5 4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6M6 18h12l-3.8-5.2-3 3.9-2-2.4z" />
   ),
-  video: (
-    <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m5 5.5v7l5.5-3.5z" />
-  ),
+  video: <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m5 5.5v7l5.5-3.5z" />,
   audio: (
     <path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2m5.5 4v6.3A2.5 2.5 0 1 0 12 15.6V9.5h3V7z" />
   ),

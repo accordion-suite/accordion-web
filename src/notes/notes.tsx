@@ -228,8 +228,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
     void load();
   }
 
-  const trash = (note: Note) =>
-    act(() => trashNote(note.id), { text: t("notes.trashed"), undo: () => restoreNote(note.id) });
+  const trash = (note: Note) => act(() => trashNote(note.id), { text: t("notes.trashed"), undo: () => restoreNote(note.id) });
   const archive = (note: Note) =>
     act(() => changeNote(note.id, { archived: !note.archived }), {
       text: t(note.archived ? "notes.unarchived" : "notes.archived"),
@@ -362,7 +361,9 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         // The card moves between Pinned and Others, which draws it anew, so
         // the focus follows it there.
         void pin(note).then(() =>
-          requestAnimationFrame(() => document.querySelector<HTMLElement>(`.note-card[data-note="${CSS.escape(note.id)}"]`)?.focus()),
+          requestAnimationFrame(() =>
+            document.querySelector<HTMLElement>(`.note-card[data-note="${CSS.escape(note.id)}"]`)?.focus(),
+          ),
         );
         return true;
       case "archive":
@@ -377,7 +378,13 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         return true;
       case "menu": {
         const place = { under: card };
-        setMenu({ label: t("notes.actionsFor", { name: noteName(note) }), entries: noteEntries(note, place), on: note.id, place, byKeyboard: true });
+        setMenu({
+          label: t("notes.actionsFor", { name: noteName(note) }),
+          entries: noteEntries(note, place),
+          on: note.id,
+          place,
+          byKeyboard: true,
+        });
         return true;
       }
     }
@@ -438,8 +445,7 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
       { label: t("notes.makeCopy"), onSelect: () => void copy(note) },
       {
         label: t("notes.showInDrive"),
-        onSelect: () =>
-          navigate(`${note.folder ? `/drive/folder/${note.folder}` : "/drive/place/notes"}?file=${note.id}`),
+        onSelect: () => navigate(`${note.folder ? `/drive/folder/${note.folder}` : "/drive/place/notes"}?file=${note.id}`),
       },
       SEPARATOR,
       { label: t(note.archived ? "notes.unarchiveNote" : "notes.archiveNote"), onSelect: () => void archive(note) },
@@ -513,9 +519,17 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
           }}
           onMore={(button) => {
             const place = { under: button };
-            setMenu({ label: t("notes.actionsFor", { name: noteName(note) }), entries: noteEntries(note, place), on: note.id, place, byKeyboard: false });
+            setMenu({
+              label: t("notes.actionsFor", { name: noteName(note) }),
+              entries: noteEntries(note, place),
+              on: note.id,
+              place,
+              byKeyboard: false,
+            });
           }}
-          onDrag={note.access === "owner" ? (dragging) => drop.drag(dragging && top ? movableNote(dragging, top) : null) : undefined}
+          onDrag={
+            note.access === "owner" ? (dragging) => drop.drag(dragging && top ? movableNote(dragging, top) : null) : undefined
+          }
         />
       ))}
     </div>
@@ -540,12 +554,12 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         : view.kind === "reminders"
           ? t("notes.reminders")
           : view.kind === "archive"
-          ? t("notes.archive")
-          : view.kind === "label"
-            ? view.label
-            : view.kind === "folder"
-              ? (openFolder?.name ?? t("notes.folders"))
-              : t("notes.searchTitle", { words: view.q });
+            ? t("notes.archive")
+            : view.kind === "label"
+              ? view.label
+              : view.kind === "folder"
+                ? (openFolder?.name ?? t("notes.folders"))
+                : t("notes.searchTitle", { words: view.q });
     const shown = (notes ?? []).filter((note) => {
       switch (view.kind) {
         case "notes":
@@ -573,12 +587,12 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         : view.kind === "reminders"
           ? "notes.emptyReminders"
           : view.kind === "archive"
-          ? "notes.emptyArchive"
-          : view.kind === "label"
-            ? "notes.emptyLabel"
-            : view.kind === "folder"
-              ? "notes.emptyFolder"
-              : "notes.emptySearch";
+            ? "notes.emptyArchive"
+            : view.kind === "label"
+              ? "notes.emptyLabel"
+              : view.kind === "folder"
+                ? "notes.emptyFolder"
+                : "notes.emptySearch";
     page = (
       <main class="page notes-page" onContextMenu={pageMenu}>
         <div class="page-head">
@@ -821,7 +835,13 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
               icon={<LabelIcon />}
               row={{ class: rowClass(`label:${label}`) }}
               onMenu={(event) =>
-                openMenu(event, event.currentTarget, `label:${label}`, t("notes.actionsFor", { name: label }), labelEntries(label))
+                openMenu(
+                  event,
+                  event.currentTarget,
+                  `label:${label}`,
+                  t("notes.actionsFor", { name: label }),
+                  labelEntries(label),
+                )
               }
             >
               {label}
@@ -867,7 +887,13 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
                 ])
               }
               onMenu={(event, folder) =>
-                openMenu(event, event.currentTarget, folder.id, t("notes.actionsFor", { name: folder.name }), folderEntries(folder))
+                openMenu(
+                  event,
+                  event.currentTarget,
+                  folder.id,
+                  t("notes.actionsFor", { name: folder.name }),
+                  folderEntries(folder),
+                )
               }
             />
           )}
@@ -929,7 +955,13 @@ export function Notes({ session, onSignOut }: { session: Session; onSignOut: () 
         />
       )}
       {menu && (
-        <Menu label={menu.label} entries={menu.entries} place={menu.place} byKeyboard={menu.byKeyboard} onClose={() => setMenu(null)} />
+        <Menu
+          label={menu.label}
+          entries={menu.entries}
+          place={menu.place}
+          byKeyboard={menu.byKeyboard}
+          onClose={() => setMenu(null)}
+        />
       )}
       {dialog}
       {editingLabels && (
@@ -1176,7 +1208,13 @@ function LabelRow({ label, onRename, onDelete }: { label: string; onRename: (to:
           }
         }}
       />
-      <button type="button" class="icon-button" title={t("notes.deleteLabel", { label })} aria-label={t("notes.deleteLabel", { label })} onClick={onDelete}>
+      <button
+        type="button"
+        class="icon-button"
+        title={t("notes.deleteLabel", { label })}
+        aria-label={t("notes.deleteLabel", { label })}
+        onClick={onDelete}
+      >
         <TrashIcon />
       </button>
     </li>

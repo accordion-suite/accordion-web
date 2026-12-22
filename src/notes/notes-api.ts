@@ -50,7 +50,7 @@ export interface Note {
   reminder: Reminder | null;
   /** The pictures one of the reader's own notes shows. Empty for others'
    * notes. */
-  images: NoteImage[];  /** The names of its voice memos waiting for transcripts. */
+  images: NoteImage[]; /** The names of its voice memos waiting for transcripts. */
   transcribing: string[];
 }
 

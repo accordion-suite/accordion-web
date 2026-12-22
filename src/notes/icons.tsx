@@ -4,7 +4,13 @@
 
 import { Icon } from "../drive/icons.tsx";
 
-const line = { fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" } as const;
+const line = {
+  fill: "none",
+  stroke: "currentColor",
+  "stroke-width": "1.8",
+  "stroke-linecap": "round",
+  "stroke-linejoin": "round",
+} as const;
 
 export const NoteIcon = () => (
   <Icon>
@@ -25,7 +31,10 @@ export const PinIcon = ({ filled = false }: { filled?: boolean }) => (
 
 export const PaletteIcon = () => (
   <Icon>
-    <path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.6 0-1.2-1-1.4-1-2.5 0-.9.7-1.6 1.6-1.6h2.1a4 4 0 0 0 4-4c0-4.2-3.8-7.3-8.5-7.3Z" {...line} />
+    <path
+      d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.6 0-1.2-1-1.4-1-2.5 0-.9.7-1.6 1.6-1.6h2.1a4 4 0 0 0 4-4c0-4.2-3.8-7.3-8.5-7.3Z"
+      {...line}
+    />
     <circle cx="7.8" cy="11.5" r="1.2" fill="currentColor" />
     <circle cx="10.5" cy="7.6" r="1.2" fill="currentColor" />
     <circle cx="15" cy="8" r="1.2" fill="currentColor" />

@@ -22,15 +22,8 @@ const DRAG_TYPE = "application/x-accordion-items";
 let dragging: readonly Item[] | null = null;
 
 /** "Photo.jpg" for one item, or "3 items" for more. */
-export function naming(
-  items: readonly Item[],
-  one: Parameters<typeof t>[0],
-  many: Parameters<typeof t>[0],
-  to = "",
-): string {
-  return items.length === 1
-    ? t(one, { name: items[0]!.name, folder: to })
-    : t(many, { count: items.length, folder: to });
+export function naming(items: readonly Item[], one: Parameters<typeof t>[0], many: Parameters<typeof t>[0], to = ""): string {
+  return items.length === 1 ? t(one, { name: items[0]!.name, folder: to }) : t(many, { count: items.length, folder: to });
 }
 
 /** Starts dragging `items`. */
@@ -87,9 +80,7 @@ function anywhere(event: DragEvent): void {
  * not when everything is in it already. */
 function takes(folder: { id: string }): boolean {
   return (
-    dragging !== null &&
-    dragging.every((item) => item.id !== folder.id) &&
-    dragging.some((item) => item.parent !== folder.id)
+    dragging !== null && dragging.every((item) => item.id !== folder.id) && dragging.some((item) => item.parent !== folder.id)
   );
 }
 
