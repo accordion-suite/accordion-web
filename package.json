@@ -9,6 +9,7 @@
   },
   "scripts": {
     "check": "tsc -p . && tsc -p scripts",
+    "format": "prettier --write .",
     "test": "esbuild --bundle --platform=node --format=esm --packages=external --log-level=warning --outdir=.build/tests \"src/**/*.test.ts\" && node --test \".build/tests/**/*.test.js\"",
     "build": "esbuild --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=.build/build.js scripts/build.ts && node .build/build.js"
   },
@@ -74,6 +75,7 @@
   "devDependencies": {
     "@types/node": "22.20.8",
     "esbuild": "0.28.2",
+    "prettier": "3.10.3",
     "typescript": "7.0.2"
   }
 }
