@@ -241,6 +241,7 @@ export const mailEn = {
   "mail.sendsAt": "Sends {date}.",
   "mail.cancelSend": "Cancel send",
   "mail.sendCanceled": "Sending canceled.",
+  "mail.alreadySent": "It's been sent already.",
   "mail.wasntSent": "This message wasn't sent. {why}",
   "mail.signature": "Signature",
   "mail.removeSignature": "Remove signature",

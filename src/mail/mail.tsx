@@ -322,6 +322,22 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
     }, problem);
   }
 
+  /** Cancels the soonest message waiting to be sent in a row of Scheduled.
+   * A row of a whole conversation doesn't say which message that is. */
+  function cancelRow(row: Conversation) {
+    if (row.thread) {
+      cancelWaiting(row.id);
+      return;
+    }
+    loadConversation(row.id, "scheduled").then((open) => {
+      const waiting = open.messages
+        .filter((message) => message.send_at)
+        .sort((a, b) => Date.parse(a.send_at!) - Date.parse(b.send_at!));
+      if (waiting[0]) cancelWaiting(waiting[0].id);
+      else setNotice({ text: t("mail.alreadySent") });
+    }, problem);
+  }
+
   function written(ending: Ending) {
     setWriting(null);
     writingDraft.current = null;
@@ -817,6 +833,10 @@ export function Mail({ session, onSignOut }: { session: Session; onSignOut: () =
                     const on = selected.has(row.id) ? chosen : [row];
                     const { main, more } = actionsFor(here, on);
                     const entries: MenuEntry[] = [
+                      // What's waiting can go back to being a draft, one at a time.
+                      ...(here.list === "scheduled" && on.length === 1
+                        ? [{ label: t("mail.cancelSend"), onSelect: () => cancelRow(row) }, SEPARATOR]
+                        : []),
                       ...main.map((action) => ({
                         label: action.label,
                         icon: action.icon,
