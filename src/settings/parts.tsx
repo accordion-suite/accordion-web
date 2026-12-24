@@ -6,20 +6,24 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { ApiError, api } from "../api.ts";
 import { t } from "../i18n.ts";
 import { Dialog, problemText } from "../shell/dialog.tsx";
+import { showNotice } from "../shell/notice.tsx";
 
 /** What a form says after it's sent: done, or what went wrong. */
 export type Outcome = { done: string } | { problem: string } | null;
 
+/** Shows what's done in the bubble at the bottom left, as every app's
+ * notices are, so it's seen wherever the page is scrolled, and a problem
+ * where the line is, beside what it's about. */
 export function OutcomeLine({ outcome }: { outcome: Outcome }) {
+  useEffect(() => {
+    if (outcome && "done" in outcome) showNotice({ text: outcome.done });
+    // "Saved." from before would read as if this went through too.
+    else if (outcome) showNotice(null);
+  }, [outcome]);
   return (
-    <>
-      <p class="done" role="status">
-        {outcome && "done" in outcome ? outcome.done : ""}
-      </p>
-      <p class="error" role="alert">
-        {outcome && "problem" in outcome ? outcome.problem : ""}
-      </p>
-    </>
+    <p class="error" role="alert">
+      {outcome && "problem" in outcome ? outcome.problem : ""}
+    </p>
   );
 }
 

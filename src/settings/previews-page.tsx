@@ -7,6 +7,7 @@ import { useState } from "preact/hooks";
 import { api } from "../api.ts";
 import { formatSize, t, type MessageKey } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
+import { showNotice } from "../shell/notice.tsx";
 import { SettingsPage } from "./layout.tsx";
 import { LoadState, useLoad } from "./parts.tsx";
 
@@ -34,12 +35,10 @@ const SPACES = [5, 10, 20, 30] as const;
 export function PreviewsPage() {
   const previews = useLoad<Previews>("/api/admin/previews");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   const data = previews.data;
 
   async function choose(change: Partial<Pick<Previews, "convert_videos" | "space_percent">>) {
     setError("");
-    setSaved(false);
     try {
       const next = await api<Previews>("PUT", "/api/admin/previews", {
         convert_videos: data!.convert_videos,
@@ -47,8 +46,9 @@ export function PreviewsPage() {
         ...change,
       });
       previews.replace(next);
-      setSaved(true);
+      showNotice({ text: t("previews.saved") });
     } catch (problem) {
+      showNotice(null);
       setError(problemText(problem));
     }
   }
@@ -115,11 +115,6 @@ export function PreviewsPage() {
       {error && (
         <p class="error" role="alert">
           {error}
-        </p>
-      )}
-      {saved && (
-        <p class="hint" role="status">
-          {t("previews.saved")}
         </p>
       )}
     </SettingsPage>

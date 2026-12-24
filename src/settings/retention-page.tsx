@@ -7,6 +7,7 @@ import { api } from "../api.ts";
 import { keptFor, rememberRetention, type Retention } from "../drive/retention.ts";
 import { t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
+import { showNotice } from "../shell/notice.tsx";
 import { SettingsPage } from "./layout.tsx";
 import { LoadState, useLoad } from "./parts.tsx";
 
@@ -15,17 +16,16 @@ const CHOICES = [7, 30, 90, 365] as const;
 export function RetentionPage() {
   const retention = useLoad<Retention>("/api/admin/storage/retention");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
 
   async function choose(change: Partial<Retention>) {
     setError("");
-    setSaved(false);
     try {
       const next = await api<Retention>("PUT", "/api/admin/storage/retention", { ...retention.data!, ...change });
       retention.replace(next);
       rememberRetention(next);
-      setSaved(true);
+      showNotice({ text: t("retention.saved") });
     } catch (problem) {
+      showNotice(null);
       setError(problemText(problem));
     }
   }
@@ -63,11 +63,6 @@ export function RetentionPage() {
       {error && (
         <p class="error" role="alert">
           {error}
-        </p>
-      )}
-      {saved && (
-        <p class="hint" role="status">
-          {t("retention.saved")}
         </p>
       )}
     </SettingsPage>

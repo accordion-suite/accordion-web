@@ -10,6 +10,7 @@ import { api } from "../api.ts";
 import { formatMoment, formatSize, t } from "../i18n.ts";
 import { ConfirmDialog, Dialog, problemText } from "../shell/dialog.tsx";
 import { Face } from "../shell/avatar.tsx";
+import { showNotice } from "../shell/notice.tsx";
 import { Menu, SEPARATOR, type MenuEntry, type MenuPlace } from "../shell/menu.tsx";
 import { MoreIcon } from "../drive/icons.tsx";
 import { usedText } from "../drive/storage-meter.tsx";
@@ -80,7 +81,6 @@ export function PeoplePage() {
   const people = useLoad<People>("/api/people");
   const [open, setOpen] = useState<Open | null>(null);
   const [menu, setMenu] = useState<{ person: Person; place: MenuPlace; byKeyboard: boolean } | null>(null);
-  const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [checked, passwordDialog] = usePasswordCheck();
 
@@ -95,7 +95,6 @@ export function PeoplePage() {
 
   /** Runs a change from the menu, which has no dialog to show problems. */
   async function fromMenu(run: () => Promise<unknown>) {
-    setDone("");
     setError("");
     try {
       await run();
@@ -128,7 +127,7 @@ export function PeoplePage() {
 
   async function cancelSetup(person: Person, id: string) {
     await change("DELETE", `/api/people/${person.id}/device-setup/${id}`);
-    setDone(t("people.setupCanceled", { name: person.display_name }));
+    showNotice({ text: t("people.setupCanceled", { name: person.display_name }) });
   }
 
   function entries(person: Person, data: People): MenuEntry[] {
@@ -177,9 +176,6 @@ export function PeoplePage() {
   const data = people.data;
   return (
     <SettingsPage title={t("settings.people")} intro={t("people.intro")}>
-      <p class="done" role="status">
-        {done}
-      </p>
       <p class="error" role="alert">
         {error}
       </p>
@@ -261,7 +257,7 @@ export function PeoplePage() {
           change={<T,>(method: string, path: string, body?: unknown) => checked(() => api<T>(method, path, body))}
           onDone={(message) => {
             setError("");
-            setDone(message);
+            showNotice({ text: message });
           }}
         />
       )}
@@ -378,13 +374,13 @@ export function PeoplePage() {
             if (!result) return;
             setOpen(null);
             const name = open.person.display_name;
-            setDone(
-              result.folder
+            showNotice({
+              text: result.folder
                 ? t("people.deletedGiven", { name, to: givenTo!, folder: result.folder })
                 : givenTo
                   ? t("people.deletedNoFiles", { name })
                   : t("people.deletedWithFiles", { name }),
-            );
+            });
           }}
           onClose={() => setOpen(null)}
         />

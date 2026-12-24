@@ -4589,14 +4589,6 @@ pre {
   border-radius: var(--radius-control);
 }
 
-.done {
-  color: var(--ok);
-}
-
-.done:empty {
-  display: none;
-}
-
 /* Settings. */
 
 .sidebar .place.back {

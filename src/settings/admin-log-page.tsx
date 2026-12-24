@@ -6,6 +6,7 @@ import { useState } from "preact/hooks";
 import { api } from "../api.ts";
 import { type MessageKey, t } from "../i18n.ts";
 import { problemText } from "../shell/dialog.tsx";
+import { showNotice } from "../shell/notice.tsx";
 import { SettingsPage } from "./layout.tsx";
 import { LogList } from "./log-list.tsx";
 import { LoadState, useLoad } from "./parts.tsx";
@@ -24,18 +25,17 @@ const CHOICES: readonly [number | null, MessageKey][] = [
 export function AdminLogPage({ me }: { me: string }) {
   const settings = useLoad<LogSettings>("/api/admin/log/settings");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
   // The setting change shows in the log, so the list loads again after it.
   const [version, setVersion] = useState(0);
 
   async function choose(keep_days: number | null) {
     setError("");
-    setSaved(false);
     try {
       settings.replace(await api<LogSettings>("PUT", "/api/admin/log/settings", { keep_days }));
-      setSaved(true);
+      showNotice({ text: t("log.keepSaved") });
       setVersion((each) => each + 1);
     } catch (problem) {
+      showNotice(null);
       setError(problemText(problem));
     }
   }
@@ -62,11 +62,6 @@ export function AdminLogPage({ me }: { me: string }) {
         {error && (
           <p class="error" role="alert">
             {error}
-          </p>
-        )}
-        {saved && (
-          <p class="hint" role="status">
-            {t("log.keepSaved")}
           </p>
         )}
       </section>

@@ -14,6 +14,7 @@ import { DocIcon } from "../docs/icons.tsx";
 import { AccountsIcon, AddressesIcon, DraftsIcon, InboxIcon, LayoutIcon, MailIcon, RulesIcon, SpamIcon } from "../mail/icons.tsx";
 import { MicIcon, NoteIcon } from "../notes/icons.tsx";
 import { type App, lastAppPage } from "../shell/last-app.ts";
+import { NoticeArea } from "../shell/notice.tsx";
 import { PageTitle } from "../shell/page.tsx";
 import { followLink, onAddressChange, usePath } from "../shell/router.ts";
 import { AppsIcon } from "../shell/apps.tsx";
@@ -166,6 +167,7 @@ export function SettingsLayout({
       {/* Closes the sidebar on a phone when the reader taps beside it. */}
       <div class="sidebar-scrim" aria-hidden="true" onClick={() => setSidebarOpen(false)} />
       <div class="frame-main">{children}</div>
+      <NoticeArea />
     </div>
   );
 }

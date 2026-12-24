@@ -1,7 +1,7 @@
-// Notices with Undo along the bottom of an app's pages, which Docs and Mail
-// use, and where a right-click menu opens.
+// Notices with Undo along the bottom of an app's pages, which Docs, Mail, and
+// Settings use, and where a right-click menu opens.
 
-import { useEffect } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 
 import { CloseIcon } from "../drive/icons.tsx";
 import { t } from "../i18n.ts";
@@ -81,5 +81,40 @@ export function HomeNoticeView({ notice, onClose }: { notice: HomeNotice; onClos
         <CloseIcon />
       </button>
     </div>
+  );
+}
+
+// One notice at a time for pages that show them through `showNotice`, such
+// as Settings' "Saved.", drawn by the frame's `NoticeArea` so the notice
+// stays when the page that showed it goes.
+let shown: HomeNotice | null = null;
+const listeners = new Set<(notice: HomeNotice | null) => void>();
+
+/** Shows a notice in the bubble at the bottom left, or takes it away. */
+export function showNotice(notice: HomeNotice | null) {
+  shown = notice;
+  for (const listener of listeners) listener(notice);
+}
+
+/** Where `showNotice`'s notices appear. A frame draws one. */
+export function NoticeArea() {
+  const [notice, setNotice] = useState(shown);
+  useEffect(() => {
+    listeners.add(setNotice);
+    return () => {
+      listeners.delete(setNotice);
+      // Leaving the frame leaves its notice behind.
+      if (!listeners.size) shown = null;
+    };
+  }, []);
+  return (
+    <>
+      <div class="notice-area" role="status">
+        {notice && !notice.problem && <HomeNoticeView notice={notice} onClose={() => showNotice(null)} />}
+      </div>
+      <div class="notice-area" role="alert">
+        {notice?.problem && <HomeNoticeView notice={notice} onClose={() => showNotice(null)} />}
+      </div>
+    </>
   );
 }
