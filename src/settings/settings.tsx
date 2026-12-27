@@ -21,6 +21,7 @@ import { MailAddressesPage } from "./mail-addresses-page.tsx";
 import { MailLayoutPage } from "./mail-layout-page.tsx";
 import { MailRulesPage } from "./mail-rules-page.tsx";
 import { MailTabsPage } from "./mail-tabs-page.tsx";
+import { MailAppsPage } from "./mail-apps-page.tsx";
 import { MailWritingPage } from "./mail-writing-page.tsx";
 import { MailPage } from "./mail-page.tsx";
 import { ModulesPage } from "./modules-page.tsx";
@@ -135,6 +136,8 @@ function sectionPage(path: string, session: Session, onSessionChanged: () => Pro
       return <MailAddressesPage key={id} />;
     case "accounts":
       return <MailAccountsPage key={id} />;
+    case "apps":
+      return <MailAppsPage key={id} />;
     case "spam":
       return <MailFilterPage key={id} />;
     case "modules":

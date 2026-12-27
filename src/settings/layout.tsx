@@ -97,6 +97,7 @@ export const SECTIONS: readonly Section[] = [
   { id: "rules", label: "settings.mailRules", icon: RulesIcon, group: "mail" },
   { id: "addresses", label: "settings.mailAddresses", icon: AddressesIcon, group: "mail" },
   { id: "accounts", label: "settings.mailAccounts", icon: AccountsIcon, group: "mail" },
+  { id: "apps", label: "settings.mailApps", icon: DevicesIcon, group: "mail" },
   { id: "spam", label: "settings.mailFilter", icon: SpamIcon, group: "mail" },
   { id: "general", label: "settings.serverGeneral", icon: ServerIcon, group: "server" },
   { id: "people", label: "settings.people", icon: PeopleIcon, group: "server" },

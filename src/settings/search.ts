@@ -56,6 +56,8 @@ export const CARDS: readonly Card[] = [
   { section: "addresses", title: "mailAddresses.aliases", also: ["mailAddresses.aliasesHint"] },
   { section: "addresses", title: "mailAddresses.shared" },
   { section: "accounts", title: "mailAccounts.title", also: ["mailAccounts.hint"] },
+  { section: "apps", title: "mailApps.title", also: ["mailApps.hint", "settingsSearch.mailApps"] },
+  { section: "apps", title: "mailApps.settingsTitle", also: ["settingsSearch.mailSettings"] },
   { section: "spam", title: "mailFilter.title", also: ["settingsSearch.spam"] },
   { section: "spam", title: "mailFilter.sendersTitle" },
   { section: "general", title: "general.nameTitle" },
