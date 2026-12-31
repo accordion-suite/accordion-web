@@ -20,6 +20,8 @@ interface Status {
   failed: UpdateReport | null;
   /** Whether Accordion can install it here, or only with a command. */
   can_install: boolean;
+  /** What installs updates: Accordion, or umbrelOS's App Store. */
+  updated_by: "accordion" | "umbrel";
   /** When the automatic install may start, in milliseconds. */
   installs_from: number | null;
   install_problem: string | null;
@@ -77,6 +79,7 @@ export function UpdatesPage() {
     );
   }
   const newest = data.newest;
+  const umbrel = data.updated_by === "umbrel";
   // While an update installs, the server stops for a while, so the page
   // keeps waiting rather than saying it can't connect.
   const problem = error || data.install_problem || (data.installing ? "" : status.error);
@@ -93,6 +96,7 @@ export function UpdatesPage() {
         ) : data.last_check && !data.last_check.problem ? (
           <p>{t("updates.upToDate")}</p>
         ) : null}
+        {umbrel && <p>{t("updates.umbrel")}</p>}
         <p class="hint">{checkLine(data)}</p>
         <div class="form-buttons">
           <button type="button" class="secondary" disabled={busy !== ""} onClick={() => void send("check")}>
@@ -129,7 +133,9 @@ export function UpdatesPage() {
               {updateLine(data.failed)} {t("updates.wontRetry", { version: newest.version })}
             </p>
           )}
-          {data.can_install ? (
+          {umbrel ? (
+            <p>{t("updates.umbrelInstall")}</p>
+          ) : data.can_install ? (
             <>
               {data.installs_from !== null && (
                 <p>
@@ -156,40 +162,42 @@ export function UpdatesPage() {
         </section>
       )}
 
-      <section class="settings-card">
-        <h2 id="schedule-title">{t("updates.scheduleTitle")}</h2>
-        <fieldset class="choices" aria-labelledby="schedule-title">
-          <label class="choice">
-            <input
-              type="radio"
-              name="automatic"
-              checked={data.automatic}
-              onChange={() => void send("settings", { automatic: true })}
-            />
-            <span class="choice-text">
-              <strong>{t("updates.automatic")}</strong>
-              <span class="hint">
-                {t("updates.automaticHint")}{" "}
-                <a href="/settings/backups" onClick={followLink}>
-                  {t("updates.backupHour")}
-                </a>
+      {!umbrel && (
+        <section class="settings-card">
+          <h2 id="schedule-title">{t("updates.scheduleTitle")}</h2>
+          <fieldset class="choices" aria-labelledby="schedule-title">
+            <label class="choice">
+              <input
+                type="radio"
+                name="automatic"
+                checked={data.automatic}
+                onChange={() => void send("settings", { automatic: true })}
+              />
+              <span class="choice-text">
+                <strong>{t("updates.automatic")}</strong>
+                <span class="hint">
+                  {t("updates.automaticHint")}{" "}
+                  <a href="/settings/backups" onClick={followLink}>
+                    {t("updates.backupHour")}
+                  </a>
+                </span>
               </span>
-            </span>
-          </label>
-          <label class="choice">
-            <input
-              type="radio"
-              name="automatic"
-              checked={!data.automatic}
-              onChange={() => void send("settings", { automatic: false })}
-            />
-            <span class="choice-text">
-              <strong>{t("updates.manual")}</strong>
-              <span class="hint">{t("updates.manualHint")}</span>
-            </span>
-          </label>
-        </fieldset>
-      </section>
+            </label>
+            <label class="choice">
+              <input
+                type="radio"
+                name="automatic"
+                checked={!data.automatic}
+                onChange={() => void send("settings", { automatic: false })}
+              />
+              <span class="choice-text">
+                <strong>{t("updates.manual")}</strong>
+                <span class="hint">{t("updates.manualHint")}</span>
+              </span>
+            </label>
+          </fieldset>
+        </section>
+      )}
 
       {data.history.length > 0 && (
         <section class="settings-card">

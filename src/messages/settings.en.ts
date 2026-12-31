@@ -442,6 +442,8 @@ export const settingsEn = {
   "updates.installHint":
     "Accordion pauses for a few minutes. If the update fails, it goes back to this version with your data as it was.",
   "updates.command": "To install it, run this on the server:",
+  "updates.umbrel": "umbrelOS installs Accordion's updates on this server.",
+  "updates.umbrelInstall": "To install it, update Accordion in umbrelOS's App Store once the update shows there.",
   "updates.scheduleTitle": "When updates install",
   "updates.automatic": "Automatically",
   "updates.automaticHint": "Right after the nightly backup. Updates wait three days after release, except security fixes.",
