@@ -13,6 +13,12 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # Fontsource 6 re-cuts every font Docs bundles, so it waits for a
+      # change of its own that checks Docs' page breaks and print.
+      - dependency-name: "@fontsource/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@fontsource-variable/*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
